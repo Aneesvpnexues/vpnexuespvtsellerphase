@@ -5,6 +5,8 @@ import 'package:seller_app/screens/notifications_screen.dart';
 
 import '../data/product_store.dart';
 import '../data/order_store.dart';
+import '../data/notification_store.dart';
+import '../data/sales_store.dart';
 import '../data/seller_profile_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -30,173 +32,181 @@ class SellerHomeScreen extends StatelessWidget {
   static const double designHeight = 885;
   static const double trimTop = 44;
 
-  
-@override
-Widget build(BuildContext context) {
-  return AnimatedBuilder(
-    animation: ProductStore.instance,
-    builder: (context, _) {
-      final products = ProductStore.instance.products;
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: ProductStore.instance,
+      builder: (context, _) {
+        final products = ProductStore.instance.products;
 
-      return Scaffold(
-        backgroundColor: AppColors.homeBg,
-        body: SafeArea(
-          bottom: false,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: SizedBox(
-                    height: designHeight + -10,
-                    child: DesignCanvas(
-                      designWidth: designWidth,
-                      designHeight: designHeight + -10,
-                      trimTop: trimTop,
-                      child: Stack(
-                        children: [
-                          // Header greeting
-const Positioned(
-  left: 22,
-  top: 58,
-  child: _Greeting(),
-),
-
-// Notification button
-Positioned(
-  right: 75,
-  top: 70,
-  child: _HeaderButton(
-    key: const Key('home-notifications'),
-    icon: Icons.notifications,
-    onTap: () => Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const NotificationsScreen(),
-      ),
-    ),
-    badgeCount: 2, // Replace with actual unread count
-  ),
-),
-
-// Settings button
-Positioned(
-  right: 25,
-  top: 70,
-  child: _HeaderButton(
-    key: const Key('home-settings'),
-    icon: Icons.settings_outlined,
-    onTap: () => goToSettings(context),
-  ),
-),
-
-                          const Positioned(
-                            left: 25,
-                            top: 143,
-                            child: _ActiveOrdersCard(),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 361,
-                            child: _SectionTitle('My Products'),
-                          ),
-
-                          Positioned(
-                            left: 25,
-                            top: 355,
-                            width: 130,
-                            height: 30,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  settings: const RouteSettings(
-                                    name: AppRoutes.products,
-                                  ),
-                                  builder: (_) => const MyProductsScreen(),
-                                ),
-                              ),
-                              child: const SizedBox.expand(),
+        return Scaffold(
+          backgroundColor: AppColors.homeBg,
+          body: SafeArea(
+            bottom: false,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: SizedBox(
+                      height: designHeight + -10,
+                      child: DesignCanvas(
+                        designWidth: designWidth,
+                        designHeight: designHeight + -10,
+                        trimTop: trimTop,
+                        child: Stack(
+                          children: [
+                            // Header greeting
+                            const Positioned(
+                              left: 22,
+                              top: 58,
+                              child: _Greeting(),
                             ),
-                          ),
 
-                          Positioned(
-                            left: 25,
-                            right: 0,
-                            top: 389,
-                            height: 204,
-                            child: _HomeProducts(products: products),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 613,
-                            child: _SectionTitle('Sales Overview'),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 644,
-                            child: _SalesCard(),
-                          ),
-
-                          Positioned(
-                            left: 330,
-                            top: 358,
-                            width: 60,
-                            height: 28,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  settings: const RouteSettings(
-                                    name: AppRoutes.products,
-                                  ),
-                                  builder: (_) => const MyProductsScreen(),
-                                ),
-                              ),
-                              child: HoverPress.chip(
-                                child: Stack(
-                                  children: [
-                                    Positioned(
-                                      left: 19,
-                                      top: 7,
-                                      child: _ViewAll(),
+                            // Notification button
+                            Positioned(
+                              right: 75,
+                              top: 70,
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge(<Listenable>[
+                                  NotificationStore.instance,
+                                  OrderStore.instance,
+                                ]),
+                                builder: (BuildContext context, _) =>
+                                    _HeaderButton(
+                                      key: const Key('home-notifications'),
+                                      icon: Icons.notifications,
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NotificationsScreen(),
+                                        ),
+                                      ),
+                                      badgeCount: NotificationStore
+                                          .instance
+                                          .unreadCount,
                                     ),
-                                  ],
+                              ),
+                            ),
+
+                            // Settings button
+                            Positioned(
+                              right: 25,
+                              top: 70,
+                              child: _HeaderButton(
+                                key: const Key('home-settings'),
+                                icon: Icons.settings_outlined,
+                                onTap: () => goToSettings(context),
+                              ),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 143,
+                              child: _ActiveOrdersCard(),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 361,
+                              child: _SectionTitle('My Products'),
+                            ),
+
+                            Positioned(
+                              left: 25,
+                              top: 355,
+                              width: 130,
+                              height: 30,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    settings: const RouteSettings(
+                                      name: AppRoutes.products,
+                                    ),
+                                    builder: (_) => const MyProductsScreen(),
+                                  ),
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+
+                            Positioned(
+                              left: 25,
+                              right: 0,
+                              top: 389,
+                              height: 204,
+                              child: _HomeProducts(products: products),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 613,
+                              child: _SectionTitle('Sales Overview'),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 644,
+                              child: _SalesCard(),
+                            ),
+
+                            Positioned(
+                              left: 330,
+                              top: 358,
+                              width: 60,
+                              height: 28,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    settings: const RouteSettings(
+                                      name: AppRoutes.products,
+                                    ),
+                                    builder: (_) => const MyProductsScreen(),
+                                  ),
+                                ),
+                                child: HoverPress.chip(
+                                  child: Stack(
+                                    children: [
+                                      Positioned(
+                                        left: 19,
+                                        top: 7,
+                                        child: _ViewAll(),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // Fixed bottom navigation
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: PinnedBottomNav(
-                  selectedIndex: 0,
-                  onHomeTap: () => goToHome(context),
-                  onProductsTap: () => goToProducts(context),
-                  onAddTap: () => goToAddProduct(context),
-                  onOrdersTap: () => goToOrders(context),
-                  onProfileTap: () => goToProfile(context),
+                // Fixed bottom navigation
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: PinnedBottomNav(
+                    selectedIndex: 0,
+                    onHomeTap: () => goToHome(context),
+                    onProductsTap: () => goToProducts(context),
+                    onAddTap: () => goToAddProduct(context),
+                    onOrdersTap: () => goToOrders(context),
+                    onProfileTap: () => goToProfile(context),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
-}
-
+        );
+      },
+    );
+  }
 }
 
 class _Greeting extends StatelessWidget {
@@ -210,12 +220,7 @@ class _Greeting extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-  'Hello,',
-  style: AppTextStyles.homeHello.copyWith(
-    fontSize: 14,
-  ),
-),
+          Text('Hello,', style: AppTextStyles.homeHello.copyWith(fontSize: 14)),
           const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -227,9 +232,7 @@ class _Greeting extends StatelessWidget {
                     SellerProfileStore.instance.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.homeName.copyWith(
-                      fontSize: 15,
-                    ),
+                    style: AppTextStyles.homeName.copyWith(fontSize: 15),
                   ),
                 ),
               ),
@@ -241,11 +244,7 @@ class _Greeting extends StatelessWidget {
                   color: Color(0xFF2E8B4B),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check,
-                  size: 10,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.check, size: 10, color: Colors.white),
               ),
             ],
           ),
@@ -293,11 +292,7 @@ class _HeaderButton extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(
-              icon,
-              size: 21,
-              color: AppColors.iconDark,
-            ),
+            Icon(icon, size: 21, color: AppColors.iconDark),
 
             if (badgeCount > 0)
               Positioned(
@@ -342,17 +337,14 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount =
-            OrderStore.instance.activeOrdersCount;
+        final activeCount = OrderStore.instance.activeOrdersCount;
 
         return Container(
           width: 362,
           height: 205,
           decoration: const BoxDecoration(
             color: AppColors.limeCard,
-            borderRadius: BorderRadius.all(
-              Radius.circular(22),
-            ),
+            borderRadius: BorderRadius.all(Radius.circular(22)),
           ),
           child: Stack(
             children: [
@@ -382,10 +374,7 @@ class _ActiveOrdersCard extends StatelessWidget {
               const Positioned(
                 left: 20,
                 top: 42,
-                child: Text(
-                  'You have',
-                  style: AppTextStyles.homeHeroSmall,
-                ),
+                child: Text('You have', style: AppTextStyles.homeHeroSmall),
               ),
               Positioned(
                 left: 20,
@@ -402,11 +391,9 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Text(
                   activeCount > 0
                       ? 'Review and accept to keep\n'
-                          'your business growing'
+                            'your business growing'
                       : 'No active orders right now',
-                  style: AppTextStyles.homeHeroDesc.copyWith(
-                    height: 1.25,
-                  ),
+                  style: AppTextStyles.homeHeroDesc.copyWith(height: 1.25),
                 ),
               ),
               Positioned(
@@ -420,9 +407,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                     height: 30,
                     decoration: const BoxDecoration(
                       color: AppColors.darkCard,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(19),
-                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(19)),
                     ),
                     child: Stack(
                       children: [
@@ -469,18 +454,11 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Container(
                   width: 126,
                   height: 21,
-                  padding: const EdgeInsets.only(
-                    left: 8,
-                    right: 6,
-                  ),
+                  padding: const EdgeInsets.only(left: 8, right: 6),
                   decoration: BoxDecoration(
                     color: const Color(0xC2DAEFB8),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(14),
-                    ),
-                    border: Border.all(
-                      color: const Color(0x63CDEB6B),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    border: Border.all(color: const Color(0x63CDEB6B)),
                   ),
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -509,9 +487,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: 20 * math.pi / 180,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
                     child: Image.asset(
                       'assets/order/ic_hero_box_dark.png',
                       key: const Key('home-hero-tile-dark'),
@@ -527,9 +503,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: -12 * math.pi / 180,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
                     child: Image.asset(
                       'assets/order/ic_hero_box_white.png',
                       key: const Key('home-hero-tile-white'),
@@ -731,7 +705,10 @@ class _ProductCard extends StatelessWidget {
                 animation: SellerProfileStore.instance,
                 builder: (context, _) => Container(
                   height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xD6CDEB6B),
                     borderRadius: BorderRadius.all(Radius.circular(30)),
@@ -840,64 +817,42 @@ Color _categoryColor(String category) {
   }
 }
 
-
-
 enum _SalesPeriod { weekly, monthly, yearly }
 
+extension _SalesPeriodMapping on _SalesPeriod {
+  SalesPeriod get storePeriod => switch (this) {
+    _SalesPeriod.weekly => SalesPeriod.week,
+    _SalesPeriod.monthly => SalesPeriod.month,
+    _SalesPeriod.yearly => SalesPeriod.year,
+  };
+}
+
+/// Indian-style grouping without introducing a locale dependency into the
+/// dashboard: 1,43,820 rather than 143,820.
+String _formatRupees(double amount) {
+  final int rounded = amount.round();
+  final String digits = rounded.toString();
+  if (digits.length <= 3) return '\u20B9$digits';
+  final String lastThree = digits.substring(digits.length - 3);
+  final String prefix = digits.substring(0, digits.length - 3);
+  final String groupedPrefix = prefix.replaceAllMapped(
+    RegExp(r'\B(?=(\d{2})+(?!\d))'),
+    (Match match) => ',',
+  );
+  return '\u20B9$groupedPrefix,$lastThree';
+}
+
 class _SalesSnapshot {
-  const _SalesSnapshot({
-    required this.label,
-    required this.total,
-    required this.delta,
-    required this.deltaLabel,
-    required this.orders,
-    required this.complete,
-    required this.progress,
-    required this.percent,
-  });
+  const _SalesSnapshot({required this.label});
 
   final String label;
-  final String total;
-  final String delta;
-  final String deltaLabel;
-  final String orders;
-  final String complete;
-  final String progress;
-  final double percent;
 }
 
 const Map<_SalesPeriod, _SalesSnapshot> _salesData =
     <_SalesPeriod, _SalesSnapshot>{
-      _SalesPeriod.weekly: _SalesSnapshot(
-        label: 'Total sales this week',
-        total: '\u20B96,200',
-        delta: '+8%',
-        deltaLabel: 'vs last week',
-        orders: '5',
-        complete: '3',
-        progress: '2',
-        percent: 0.58,
-      ),
-      _SalesPeriod.monthly: _SalesSnapshot(
-        label: 'Total sales this month',
-        total: '\u20B923,850',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '12',
-        complete: '8',
-        progress: '4',
-        percent: 0.72,
-      ),
-      _SalesPeriod.yearly: _SalesSnapshot(
-        label: 'Total sales this year',
-        total: '\u20B91,43,820',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '148',
-        complete: '138',
-        progress: '8',
-        percent: 0.64,
-      ),
+      _SalesPeriod.weekly: _SalesSnapshot(label: 'Total sales this week'),
+      _SalesPeriod.monthly: _SalesSnapshot(label: 'Total sales this month'),
+      _SalesPeriod.yearly: _SalesSnapshot(label: 'Total sales this year'),
     };
 
 class _SalesCard extends StatefulWidget {
@@ -910,122 +865,181 @@ class _SalesCard extends StatefulWidget {
 class _SalesCardState extends State<_SalesCard> {
   _SalesPeriod _period = _SalesPeriod.monthly;
 
+  void _selectPeriod(_SalesPeriod period) {
+    SalesStore.instance.period = period.storePeriod;
+    setState(() => _period = period);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final _SalesSnapshot data = _salesData[_period]!;
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        OrderStore.instance,
+        SalesStore.instance,
+      ]),
+      builder: (BuildContext context, _) {
+        final _SalesSnapshot data = _salesData[_period]!;
+        final OrderCounts counts = OrderStore.instance.dashboardCounts;
+        final bool unavailable =
+            OrderStore.instance.isLoading ||
+            OrderStore.instance.loadError != null;
+        const String placeholder = '\u2014';
 
-    return Container(
-      width: 362,
-      height: 185,
-      decoration: const BoxDecoration(
-        color: AppColors.darkCard,
-        borderRadius: BorderRadius.all(Radius.circular(22)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+        final String totalText = unavailable
+            ? placeholder
+            : counts.total.toString();
+        final String completeText = unavailable
+            ? placeholder
+            : counts.complete.toString();
+        final String progressText = unavailable
+            ? placeholder
+            : counts.progress.toString();
+        final String otherText = unavailable
+            ? placeholder
+            : counts.other.toString();
+        final String salesText = unavailable
+            ? placeholder
+            : _formatRupees(SalesStore.instance.totalSales);
+        final String deltaText = unavailable
+            ? placeholder
+            : '${counts.complete}/${counts.total}';
+        final String deltaLabel = unavailable
+            ? (OrderStore.instance.isLoading
+                  ? 'loading orders'
+                  : 'orders unavailable')
+            : (counts.total == 0 ? 'no orders yet' : 'orders complete');
+        final double completion = counts.total == 0
+            ? 0
+            : counts.complete / counts.total;
+
+        return Container(
+          width: 362,
+          height: 185,
+          decoration: const BoxDecoration(
+            color: AppColors.darkCard,
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            bottom: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+          child: Stack(
+            children: [
+              Positioned(
+                right: -40,
+                bottom: -50,
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 12,
-            child: _SalesSegmentTrack(
-              period: _period,
-              onChanged: (value) => setState(() => _period = value),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            top: 52,
-            child: Text(
-              data.label,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: Color(0xA1FFFFFF),
-                height: 1.0,
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 12,
+                child: _SalesSegmentTrack(
+                  period: _period,
+                  onChanged: _selectPeriod,
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 13,
-            top: 66,
-            child: Text(
-              data.total,
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.limeLight,
-                height: 1.0,
+              Positioned(
+                left: 14,
+                top: 52,
+                child: Text(
+                  data.label,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xA1FFFFFF),
+                    height: 1.0,
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                left: 13,
+                top: 66,
+                child: Text(
+                  salesText,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.limeLight,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: 104,
+                child: _SalesTrendPill(delta: deltaText, label: deltaLabel),
+              ),
+              Positioned(
+                right: 14,
+                top: 52,
+                child: _ProgressRing(percent: completion, size: 56),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 136,
+                child: Container(height: 1, color: const Color(0x26CDEB6B)),
+              ),
+              Positioned(
+                left: 14,
+                top: 146,
+                child: _SalesStat(
+                  key: const ValueKey<String>('home-sales-orders'),
+                  number: totalText,
+                  label: 'Orders',
+                  dot: Colors.white,
+                ),
+              ),
+              Positioned(
+                left: 96,
+                top: 146,
+                child: _SalesStat(
+                  key: const ValueKey<String>('home-sales-complete'),
+                  number: completeText,
+                  label: 'Complete',
+                  dot: AppColors.limeLight,
+                  leadingBar: true,
+                ),
+              ),
+              Positioned(
+                left: 178,
+                top: 146,
+                child: _SalesStat(
+                  key: const ValueKey<String>('home-sales-progress'),
+                  number: progressText,
+                  label: 'Progress',
+                  dot: const Color(0xFFE9B949),
+                  leadingBar: true,
+                ),
+              ),
+              Positioned(
+                left: 260,
+                top: 146,
+                child: _SalesStat(
+                  key: const ValueKey<String>('home-sales-other'),
+                  number: otherText,
+                  label: 'Other',
+                  dot: const Color(0xFFE27A6B),
+                  leadingBar: true,
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            left: 14,
-            top: 104,
-            child: _SalesTrendPill(delta: data.delta, label: data.deltaLabel),
-          ),
-          Positioned(
-            right: 14,
-            top: 52,
-            child: _ProgressRing(percent: data.percent, size: 56),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 136,
-            child: Container(height: 1, color: const Color(0x26CDEB6B)),
-          ),
-          Positioned(
-            left: 14,
-            top: 146,
-            child: _SalesStat(
-              number: data.orders,
-              label: 'Orders',
-              dot: Colors.white,
-            ),
-          ),
-          Positioned(
-            left: 121,
-            top: 146,
-            child: _SalesStat(
-              number: data.complete,
-              label: 'Complete',
-              dot: AppColors.limeLight,
-              leadingBar: true,
-            ),
-          ),
-          Positioned(
-            left: 228,
-            top: 146,
-            child: _SalesStat(
-              number: data.progress,
-              label: 'Progress',
-              dot: const Color(0xFFE9B949),
-              leadingBar: true,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1140,11 +1154,7 @@ class _SalesTrendPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.trending_up,
-            size: 11,
-            color: AppColors.limeLight,
-          ),
+          const Icon(Icons.trending_up, size: 11, color: AppColors.limeLight),
           const SizedBox(width: 4),
           Text(
             '$delta $label',
@@ -1241,6 +1251,7 @@ class _ProgressRingPainter extends CustomPainter {
 
 class _SalesStat extends StatelessWidget {
   const _SalesStat({
+    super.key,
     required this.number,
     required this.label,
     required this.dot,
@@ -1255,6 +1266,7 @@ class _SalesStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget stat = FittedBox(
+      key: key,
       fit: BoxFit.scaleDown,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,78 +1,125 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../data/notification_store.dart';
+import '../data/order_store.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/app_navigation.dart';
 import 'my_orders_screen.dart';
 
-/// What a notification card opens when tapped. Unknown or missing actions are
-/// handled by leaving the card's `onTap` null, so a card without a mapped
-/// action simply stays inert instead of crashing.
-enum _NotificationAction { newOrders, storeVerified }
-
-class NotificationsScreen extends StatelessWidget {
+/// Shows the notifications derived from current app state. Opening the list
+/// marks what was on screen as read, so the Home badge cannot stay stale.
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.trOf(context, 'Notifications')),
-        centerTitle: true,
-        backgroundColor: const Color(0xFFE8F2E0),
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _NotificationCard(
-            title: AppStrings.trOf(context, '2 new orders'),
-            subtitle: AppStrings.trOf(
-              context,
-              'Review and accept to grow your business!',
-            ),
-            icon: Icons.shopping_bag_outlined,
-            onTap: () => _openNotification(context, _NotificationAction.newOrders),
-          ),
-          _NotificationCard(
-            title: AppStrings.trOf(context, 'Your store is verified'),
-            subtitle: AppStrings.trOf(context, 'You can now accept orders.'),
-            icon: Icons.verified_user_outlined,
-            onTap: () => _openNotification(context, _NotificationAction.storeVerified),
-          ),
-        ],
-      ),
-    );
-  }
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-/// Dispatches a notification tap to the screen its type maps to.
-void _openNotification(BuildContext context, _NotificationAction action) {
-  switch (action) {
-    case _NotificationAction.newOrders:
-      // Pushed on top (not switchTab) so Back returns to the list.
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: AppRoutes.orders),
-          builder: (_) => const MyOrdersScreen(),
-        ),
-      );
-    case _NotificationAction.storeVerified:
-      goToVerificationKyc(context);
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(NotificationStore.instance.markAllRead());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        NotificationStore.instance,
+        OrderStore.instance,
+      ]),
+      builder: (BuildContext context, _) {
+        final List<AppNotification> items =
+            NotificationStore.instance.notifications;
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(AppStrings.trOf(context, 'Notifications')),
+            centerTitle: true,
+            backgroundColor: const Color(0xFFE8F2E0),
+            elevation: 0,
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: <Widget>[
+              for (final AppNotification item in items)
+                _NotificationCard(
+                  key: ValueKey<String>(item.id),
+                  title: _titleFor(context, item),
+                  subtitle: _subtitleFor(context, item),
+                  icon: item.kind == NotificationKind.newOrders
+                      ? Icons.shopping_bag_outlined
+                      : Icons.verified_user_outlined,
+                  onTap: () => _openNotification(context, item),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _titleFor(BuildContext context, AppNotification item) {
+    switch (item.kind) {
+      case NotificationKind.newOrders:
+        return item.orderCount == 1
+            ? AppStrings.trOf(context, '1 new order')
+            : AppStrings.trOf(context, '${item.orderCount} new orders');
+      case NotificationKind.storeVerified:
+        return AppStrings.trOf(context, 'Your store is verified');
+    }
+  }
+
+  String _subtitleFor(BuildContext context, AppNotification item) {
+    switch (item.kind) {
+      case NotificationKind.newOrders:
+        return AppStrings.trOf(
+          context,
+          'Review and accept to grow your business!',
+        );
+      case NotificationKind.storeVerified:
+        return AppStrings.trOf(context, 'You can now accept orders.');
+    }
+  }
+
+  /// Dispatches a tap using the selected notification's own order ids, or
+  /// its status when no ids were attached. Both mark the entry as read.
+  void _openNotification(BuildContext context, AppNotification item) {
+    unawaited(NotificationStore.instance.markRead(item.readKey));
+    switch (item.kind) {
+      case NotificationKind.newOrders:
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: AppRoutes.orders),
+            builder: (_) => MyOrdersScreen(
+              focusOrderIds: item.orderIds,
+              focusStatus: OrderStatus.pending,
+            ),
+          ),
+        );
+      case NotificationKind.storeVerified:
+        goToVerificationKyc(context);
+    }
   }
 }
 
 class _NotificationCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback? onTap;
-
   const _NotificationCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,
     this.onTap,
   });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
