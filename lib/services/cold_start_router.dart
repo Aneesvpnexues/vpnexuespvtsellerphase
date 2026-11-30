@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/seller_product_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
@@ -182,6 +184,14 @@ class ColdStartRouter {
         await SellerProductRepository().refresh(ProductStore.instance);
       } catch (_) {
         // Offline start: Home keeps whatever is cached locally.
+      }
+
+      // Orders too — OrderStore is the single list My Orders, Order
+      // Details, the pickup-code and confirmation screens read from.
+      try {
+        await SellerOrderRepository().refresh(OrderStore.instance);
+      } catch (_) {
+        // Offline start: My Orders keeps the sample or cached orders.
       }
 
       // Pull the wallet ledger in the background — Profile reads it later.
