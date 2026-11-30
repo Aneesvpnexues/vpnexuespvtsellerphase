@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/demo_orders.dart';
 import '../data/order_store.dart';
 import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
@@ -22,7 +23,11 @@ import '../widgets/slide_drag_detector.dart';
 /// confirmed in the local status store and hands over to the confirmation
 /// screen.
 class OrderPickupCodeScreen extends StatefulWidget {
-  const OrderPickupCodeScreen({super.key, this.orderId = '#NX4582'});
+  const OrderPickupCodeScreen({
+    super.key,
+    this.orderId = '#NX4582',
+    this.order,
+  });
 
   static const double designWidth = 412;
   static const double designHeight = 1098;
@@ -30,6 +35,10 @@ class OrderPickupCodeScreen extends StatefulWidget {
 
   /// Order this screen belongs to; its status is marked confirmed here.
   final String orderId;
+
+  /// The order behind [orderId] when the caller knew it (navigation passes
+  /// it through), so this screen can show that order's buyer and dates.
+  final Order? order;
 
   @override
   State<OrderPickupCodeScreen> createState() => _OrderPickupCodeScreenState();
@@ -69,19 +78,43 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
     // TEMPORARY: any 4-digit OTP is accepted while there is no backend to
     // check the buyer's code against. The order moves to confirmed in the
     // local status store; replace this block with the real verification.
+    final Order order = _resolveOrder();
     OrderStore.instance.markOrder(widget.orderId, OrderStatus.confirmed);
     goToOrderConfirmation(
       context,
       orderId: widget.orderId,
-      amount: 2840,
-      itemsCount: 3,
+      // The sale recorded on the home Sales Overview is this order's own
+      // total and line count, not a fixed sample pair.
+      amount: order.finalTotal,
+      itemsCount: order.itemCount,
+      order: order,
       dateTime: DateTime.now(),
     );
     return true;
   }
 
+  /// The order this screen is entering a code for: the one navigation
+  /// passed in, the one the store holds, or a minimal shell so the layout
+  /// still renders for an unknown id.
+  Order _resolveOrder() {
+    if (widget.order != null) return widget.order!;
+    final Order? stored = OrderStore.instance.orderById(widget.orderId);
+    if (stored != null) return stored;
+    return Order(
+      id: 0,
+      orderId: widget.orderId,
+      buyerId: '',
+      sellerId: '',
+      totalAmount: 0,
+      deliveryCharges: 0,
+      status: OrderStatus.confirmed,
+      pickupType: PickupType.buyerPickup,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final Order order = _resolveOrder();
     return Scaffold(
       backgroundColor: AppColors.homeBg,
       body: SafeArea(
@@ -99,14 +132,14 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
                     title: AppStrings.trOf(context, 'Order Details'),
                   ),
                 ),
-                const Positioned(left: 22, top: 117, child: _SegmentTabs()),
+                Positioned(left: 22, top: 117, child: _SegmentTabs(pickupType: order.pickupType)),
                 Positioned(
                   left: 25,
                   top: 172,
                   child: _HeroCard(orderId: widget.orderId),
                 ),
-                const Positioned(left: 22, top: 358, child: _BuyerCard()),
-                const Positioned(left: 22, top: 552, child: _DeliveryCard()),
+                Positioned(left: 22, top: 358, child: _BuyerCard(order: order)),
+                Positioned(left: 22, top: 552, child: _DeliveryCard(order: order)),
                 Positioned(
                   left: 22,
                   top: 733,
@@ -168,10 +201,14 @@ class _Label extends StatelessWidget {
 }
 
 class _SegmentTabs extends StatelessWidget {
-  const _SegmentTabs();
+  const _SegmentTabs({required this.pickupType});
+
+  /// The order's own fulfilment mode: which half of the toggle is active.
+  final PickupType pickupType;
 
   @override
   Widget build(BuildContext context) {
+    final bool pickup = pickupType == PickupType.buyerPickup;
     return SizedBox(
       width: 368,
       height: 45,
@@ -187,7 +224,7 @@ class _SegmentTabs extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 4,
+            left: pickup ? 4 : 187,
             top: 4,
             child: Container(
               width: 177,
@@ -198,18 +235,21 @@ class _SegmentTabs extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(23)),
               ),
               child: Text(
-                AppStrings.trOf(context, 'Buyer Pickup'),
+                AppStrings.trOf(
+                  context,
+                  pickup ? 'Buyer Pickup' : 'Delivery',
+                ),
                 style: AppTextStyles.orderSegmentActive,
               ),
             ),
           ),
           Positioned(
-            left: 238,
+            left: pickup ? 238 : 50,
             top: 10,
             child: _Label(
-              AppStrings.trOf(context, 'Delivery'),
+              AppStrings.trOf(context, pickup ? 'Delivery' : 'Buyer Pickup'),
               AppTextStyles.orderSegmentIdle,
-              width: 50,
+              width: pickup ? 50 : 92,
             ),
           ),
         ],
@@ -640,10 +680,27 @@ class _LockPainter extends CustomPainter {
 }
 
 class _BuyerCard extends StatelessWidget {
-  const _BuyerCard();
+  const _BuyerCard({required this.order});
+
+  /// The order being shown — buyer name, location, phone and category are
+  /// read from it, with the same fallbacks Order Details uses.
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
+    final String name = order.buyerName?.isNotEmpty == true
+        ? order.buyerName!
+        : (order.buyerId.isNotEmpty ? order.buyerId : 'Akash Stores');
+    final String location = order.buyerLocation?.isNotEmpty == true
+        ? order.buyerLocation!
+        : SellerProfileStore.instance.locationDisplay;
+    final String phone = order.buyerPhone?.isNotEmpty == true
+        ? order.buyerPhone!
+        : '+91 12345 67890';
+    final String buyerType = order.buyerType?.isNotEmpty == true
+        ? order.buyerType!
+        : 'Retailer';
+
     return Container(
       width: 368,
       height: 181,
@@ -704,13 +761,25 @@ class _BuyerCard extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 95,
             top: 44,
-            child: _Label(
-              'Akash Stores',
-              AppTextStyles.orderStoreName,
-              width: 133,
+            // Scales the name down rather than overflowing: buyer names run
+            // from "Daily Needs" to "Annapoorna Mess".
+            child: SizedBox(
+              width: 140,
+              height: 25,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    style: AppTextStyles.orderStoreName,
+                  ),
+                ),
+              ),
             ),
           ),
           const Positioned(
@@ -726,9 +795,9 @@ class _BuyerCard extends StatelessWidget {
             left: 109,
             top: 75,
             child: _Label(
-              SellerProfileStore.instance.locationDisplay,
+              location,
               AppTextStyles.orderMuted,
-              width: 90,
+              width: 150,
               height: 13,
             ),
           ),
@@ -741,13 +810,13 @@ class _BuyerCard extends StatelessWidget {
               height: 12,
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 109,
             top: 95,
             child: _Label(
-              '+91 12345 67890',
+              phone,
               AppTextStyles.orderMuted,
-              width: 86,
+              width: 130,
               height: 13,
             ),
           ),
@@ -767,7 +836,7 @@ class _BuyerCard extends StatelessWidget {
             left: 253,
             top: 45,
             child: _Label(
-              AppStrings.trOf(context, 'Retailer'),
+              AppStrings.trOf(context, buyerType),
               AppTextStyles.orderBuyerType,
               width: 49,
               height: 20,
@@ -859,10 +928,18 @@ class _BuyerCard extends StatelessWidget {
 }
 
 class _DeliveryCard extends StatelessWidget {
-  const _DeliveryCard();
+  const _DeliveryCard({required this.order});
+
+  /// The order whose fulfilment mode, expected date and waiting copy this
+  /// card describes.
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
+    final bool isDelivery = order.pickupType == PickupType.delivery;
+    final String dateLabel = order.expectedPickupDate == null
+        ? '24 Mar 2024'
+        : DemoOrders.formatDate(order.expectedPickupDate!);
     return Container(
       width: 368,
       height: 166,
@@ -938,7 +1015,9 @@ class _DeliveryCard extends StatelessWidget {
               child: Text(
                 AppStrings.trOf(
                   context,
-                  'Waiting for the buyer to arrive at your\nlocation',
+                  isDelivery
+                      ? 'Waiting for the delivery partner to arrive\nat your location'
+                      : 'Waiting for the buyer to arrive at your\nlocation',
                 ),
                 style: AppTextStyles.orderSubText,
               ),
@@ -984,9 +1063,9 @@ class _DeliveryCard extends StatelessWidget {
             left: 72,
             top: 125,
             child: _Label(
-              '24 Mar 2024',
+              dateLabel,
               AppTextStyles.orderDate.copyWith(fontSize: 14),
-              width: 110,
+              width: 140,
               height: 16,
             ),
           ),
