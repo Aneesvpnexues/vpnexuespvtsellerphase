@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -522,18 +520,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 2,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ContinueButton(
-                buttonKey: const Key('bank-continue'),
-                loading: _saving,
-                onTap: _continue,
-              ),
-            ),
+          ContinueButton(
+            buttonKey: const Key('bank-continue'),
+            loading: _saving,
+            onTap: _continue,
           ),
         ],
       ),
@@ -606,12 +596,13 @@ class _HeaderBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double scale = math
-            .min(
-              constraints.maxWidth / BankDetaileScreen.designWidth,
-              constraints.maxHeight / BankDetaileScreen.designHeight,
-            )
-            .clamp(0.0, Artboard.defaultMaxScale);
+        // The Artboard sits inside a SingleChildScrollView, so it scales by
+        // width (its height constraint is unbounded). Match that scale here
+        // or the header wash ends above/below the sheet seam on short screens.
+        final double scale =
+            (constraints.maxWidth / BankDetaileScreen.designWidth)
+                .clamp(0.0, Artboard.defaultMaxScale)
+                .toDouble();
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -653,7 +644,7 @@ class _StepLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'STEP 02'), style: AppTextStyles.stepLabelMuted);
+    return Text(AppStrings.trOf(context, 'STEP 04'), style: AppTextStyles.stepLabelMuted);
   }
 }
 

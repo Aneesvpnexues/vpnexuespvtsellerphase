@@ -2,49 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
-import '../widgets/profile_shell.dart';
 import 'help_support_screen.dart';
-import 'personal_details_screen.dart';
-import 'profile_business.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 
-/// "Profile / App" — replica of Zeplin "Android Compact - 153"
-/// (project 6a8d49709e27bd8b35213d35, screen 6ad1af876c561fe517e62391).
-///
-/// App tab of the seller profile; shares [ProfileShell] with
-/// [ProfileScreen] (Account) and [ProfileBusinessScreen] (Business). The
-/// list card holds Settings and Help & Support; Settings opens the settings
-/// page, where Log out lives.
+/// Entry point for the App tab of the profile (Zeplin
+/// "Android Compact - 153"). The tabbar and sliding section live in
+/// [ProfileScreen], so this screen simply opens that page on tab 2.
 class ProfileAppScreen extends StatelessWidget {
   const ProfileAppScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ProfileShell(
-      selectedTab: 2,
-      onAccountTab: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const ProfileScreen()),
-        (route) => false,
-      ),
-      onBusinessTab: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const ProfileBusinessScreen()),
-        (route) => false,
-      ),
-      onAppTab: () {},
-      onPersonalDetails: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const PersonalDetailsScreen())),
-      listCard: const _AppListCard(),
-    );
-  }
+  Widget build(BuildContext context) => const ProfileScreen(initialTab: 2);
 }
 
 /// App-tab list card (Zeplin 153): white card x24..388, icon tiles 34x34 at
 /// card-rel x22. Holds Settings and Help & Support split by a divider; Log
 /// out lives in the Settings page instead.
-class _AppListCard extends StatelessWidget {
-  const _AppListCard();
+class ProfileAppListCard extends StatelessWidget {
+  const ProfileAppListCard({super.key});
 
   static const _title = TextStyle(
     fontSize: 14,

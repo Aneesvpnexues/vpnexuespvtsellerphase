@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/product_store.dart';
+import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/wallet_store.dart';
 import '../data/currency.dart';
@@ -25,9 +26,10 @@ import 'page_header.dart';
 /// full screen width instead of inheriting the artboard's letterbox inset).
 /// Built against a
 /// 412x924 artboard (the Zeplin 412x980 frame minus the 56px top-padding
-/// trim above the header); on other viewports the [Artboard] viewport scales
-/// it down on small screens and up (capped at 1.5x) on large ones so nothing
-/// is clipped.
+/// trim above the header); on other viewports the [Artboard] scales by width
+/// — matching the dashboard/other profile screens — and scrolls vertically
+/// when the device is too short to show the whole frame, instead of shrinking
+/// every card and button to fit the height.
 ///
 /// Tab taps call [onAccountTab]/[onBusinessTab]/[onAppTab]. Row taps are
 /// left to the list card content. Balance-card figures come from
@@ -92,6 +94,9 @@ class _ProfileShellState extends State<ProfileShell> {
               child: Artboard(
                 designWidth: ProfileShell.designWidth,
                 designHeight: ProfileShell.designHeight,
+                // Scale with the viewport width like the other screens;
+                // a short viewport scrolls instead of zooming the whole UI out.
+                scrollable: true,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -446,6 +451,26 @@ class _SellerCard extends StatelessWidget {
 
   final VoidCallback? onPersonalDetails;
 
+  ({Color bg, Color fg}) _sellerTypeStyle(SellerType type) {
+    switch (type) {
+      case SellerType.farmer:
+        return (
+          bg: const Color(0xFF78350F),
+          fg: const Color(0xFFFCD34D),
+        );
+      case SellerType.trader:
+        return (
+          bg: const Color(0xFF1E3A5F),
+          fg: const Color(0xFF93C5FD),
+        );
+      case SellerType.fpo:
+        return (
+          bg: const Color(0xFF4C1D95),
+          fg: const Color(0xFFDDD6FE),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -454,6 +479,10 @@ class _SellerCard extends StatelessWidget {
         animation: SellerProfileStore.instance,
         builder: (context, _) {
           final SellerProfileStore store = SellerProfileStore.instance;
+          final ({Color bg, Color fg}) typeStyle =
+              _sellerTypeStyle(store.sellerType);
+          final String location = store.locationDisplay;
+
           return Container(
             width: 378,
             height: 78,
@@ -493,8 +522,8 @@ class _SellerCard extends StatelessWidget {
                 ),
                 Positioned(
                   left: 81,
-                  top: 22,
-                  width: 165,
+                  top: location.isEmpty ? 28 : 20,
+                  width: 155,
                   child: Text(
                     store.name,
                     maxLines: 1,
@@ -502,35 +531,75 @@ class _SellerCard extends StatelessWidget {
                     style: AppTextStyles.sellerName,
                   ),
                 ),
-                Positioned(
-                  left: 81,
-                  top: 46,
-                  width: 200,
-                  child: Text(
-                    store.sellerSummary,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.sellerSub,
+                if (location.isNotEmpty)
+                  Positioned(
+                    left: 81,
+                    top: 44,
+                    width: 155,
+                    child: Text(
+                      location,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.sellerSub,
+                    ),
                   ),
-                ),
                 Positioned(
                   right: 17,
-                  top: 18,
-                  child: Container(
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.sellerVerifiedBg,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                  top: 0,
+                  bottom: 0,
+                  child: IntrinsicWidth(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Dot(color: AppColors.sellerVerifiedText, size: 6),
-                        SizedBox(width: 6),
-                        Text(
-                          AppStrings.trOf(context, 'Verfiled Seller'),
-                          style: AppTextStyles.verifiedBadge,
+                        Container(
+                          height: 24,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          decoration: BoxDecoration(
+                            color: AppColors.sellerVerifiedBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _Dot(
+                                color: AppColors.sellerVerifiedText,
+                                size: 6,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                AppStrings.trOf(context, 'Verified Seller'),
+                                style: AppTextStyles.verifiedBadge,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          height: 24,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          decoration: BoxDecoration(
+                            color: typeStyle.bg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _Dot(color: typeStyle.fg, size: 6),
+                              const SizedBox(width: 6),
+                              Text(
+                                AppStrings.trOf(
+                                  context,
+                                  store.sellerType.label,
+                                ),
+                                style: AppTextStyles.verifiedBadge.copyWith(
+                                  color: typeStyle.fg,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -554,6 +623,7 @@ class _StatsRow extends StatelessWidget {
       listenable: Listenable.merge([
         WalletStore.instance,
         ProductStore.instance,
+        ReviewStore.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
@@ -573,7 +643,7 @@ class _StatsRow extends StatelessWidget {
             SizedBox(width: 12),
             _StatCard(
               width: 104,
-              value: '4.8 ★',
+              value: '${ReviewStore.instance.averageRating.toStringAsFixed(1)} ★',
               label: AppStrings.trOf(context, 'Rating'),
             ),
           ],
