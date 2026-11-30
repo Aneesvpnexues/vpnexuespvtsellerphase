@@ -83,11 +83,40 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   /// [OrderStore.activeOrdersCount] show a non-zero seller while the
   /// backend has not reported orders yet.
   void _syncDemoOrdersToStore() {
-    final activeCount = _orders.where(
-      (order) => _statusOf(order) == 'Accepted',
-    ).length;
-
+    _seedDemoOrdersIfNeeded();
+    final bool hasStoreOrders = OrderStore.instance.orders.isNotEmpty;
+    final int activeCount = hasStoreOrders
+        ? 0
+        : _orders.where((order) => _statusOf(order) == 'Accepted').length;
     OrderStore.instance.setDemoActiveOrdersCount(activeCount);
+  }
+
+  void _seedDemoOrdersIfNeeded() {
+    if (OrderStore.instance.orders.isNotEmpty) return;
+    final DateTime now = DateTime.now();
+    final List<Order> demoOrders = <Order>[
+      for (int i = 0; i < _orders.length; i++)
+        _demoToStoreOrder(_orders[i], i, now),
+    ];
+    OrderStore.instance.setOrders(demoOrders);
+  }
+
+  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
+    final OrderStatus status = OrderStatus.parseLabel(order.status);
+    final DateTime createdAt = now.subtract(Duration(days: index));
+    return Order(
+      id: index + 1,
+      orderId: order.orderId,
+      buyerId: 'demo-buyer-$index',
+      sellerId: 'demo-seller',
+      totalAmount: order.amount.toDouble(),
+      deliveryCharges: 0,
+      status: status,
+      pickupType: PickupType.buyerPickup,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+      buyerName: order.store,
+    );
   }
 
   /// Checks whether an order matches the search query.
@@ -130,9 +159,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     indexed.sort((a, b) {
       final comparison = switch (_sort) {
         _OrderSort.newest =>
-          b.$2.recency.compareTo(a.$2.recency),
+          b.$2.createdAt.compareTo(a.$2.createdAt),
         _OrderSort.oldest =>
-          a.$2.recency.compareTo(b.$2.recency),
+          a.$2.createdAt.compareTo(b.$2.createdAt),
         _OrderSort.priceHigh =>
           b.$2.amount.compareTo(a.$2.amount),
         _OrderSort.priceLow =>
@@ -347,6 +376,7 @@ class _Order {
     required this.store,
     required this.orderId,
     required this.date,
+    required this.createdAt,
     required this.recency,
     required this.iconBg,
     this.iconColor = const Color(0xFF5A4A1A),
@@ -361,6 +391,7 @@ class _Order {
   final String store;
   final String orderId;
   final String date;
+  final DateTime createdAt;
   final int recency;
   final Color iconBg;
   final Color iconColor;
@@ -372,11 +403,12 @@ class _Order {
   final String status;
 }
 
-const _orders = <_Order>[
+final List<_Order> _orders = <_Order>[
   _Order(
     store: 'Akash Stores',
     orderId: '#NX4582',
     date: '12 Mar 2024, 10:30 AM',
+    createdAt: DateTime(2024, 3, 12, 10, 30),
     recency: 4582,
     iconBg: AppColors.orderYellowBg,
     items: '4 items',
@@ -394,6 +426,7 @@ const _orders = <_Order>[
     store: 'Hotel Green Leaf',
     orderId: '#NX4581',
     date: '12 Mar 2024, 4:20 AM',
+    createdAt: DateTime(2024, 3, 12, 4, 20),
     recency: 4581,
     iconBg: AppColors.orderBlueBg,
     items: '2 items',
@@ -410,6 +443,7 @@ const _orders = <_Order>[
     store: 'Annapoorna Mess',
     orderId: '#NX4580',
     date: '9 Mar 2024, 1:20 PM',
+    createdAt: DateTime(2024, 3, 9, 13, 20),
     recency: 4580,
     iconBg: AppColors.darkCard,
     iconColor: Colors.white,
@@ -428,6 +462,7 @@ const _orders = <_Order>[
     store: 'Daily Needs',
     orderId: '#NX4579',
     date: '12 Mar 2024, 4:20 AM',
+    createdAt: DateTime(2024, 3, 12, 4, 20),
     recency: 4579,
     iconBg: AppColors.attentionRedBg,
     items: '4 items',
@@ -445,6 +480,7 @@ const _orders = <_Order>[
     store: 'Daily Needs',
     orderId: '#NX4578',
     date: '12 Mar 2024, 4:20 AM',
+    createdAt: DateTime(2024, 3, 12, 4, 20),
     recency: 4578,
     iconBg: AppColors.orderPurpleBg,
     items: '3 items',

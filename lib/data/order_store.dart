@@ -227,7 +227,12 @@ class Order {
 
 class OrderStore extends ChangeNotifier {
   OrderStore._() {
-    _ready = _loadSavedStatuses();
+    _ready = _init();
+  }
+
+  Future<void> _init() async {
+    await _loadSavedStatuses();
+    _seedDemoOrdersIfEmpty();
   }
 
 
@@ -340,6 +345,80 @@ class OrderStore extends ChangeNotifier {
     notifyListeners();
   }
 
+
+  void _seedDemoOrdersIfEmpty() {
+    if (_orders.isNotEmpty) return;
+    final DateTime now = DateTime.now();
+    _orders = List<Order>.unmodifiable(<Order>[
+      Order(
+        id: 1,
+        orderId: '#NX4582',
+        buyerId: 'demo-buyer-0',
+        sellerId: 'demo-seller',
+        totalAmount: 2400,
+        deliveryCharges: 0,
+        status: OrderStatus.accepted,
+        pickupType: PickupType.buyerPickup,
+        createdAt: now.subtract(const Duration(days: 0)),
+        updatedAt: now.subtract(const Duration(days: 0)),
+        buyerName: 'Akash Stores',
+      ),
+      Order(
+        id: 2,
+        orderId: '#NX4581',
+        buyerId: 'demo-buyer-1',
+        sellerId: 'demo-seller',
+        totalAmount: 1400,
+        deliveryCharges: 0,
+        status: OrderStatus.accepted,
+        pickupType: PickupType.buyerPickup,
+        createdAt: now.subtract(const Duration(days: 1)),
+        updatedAt: now.subtract(const Duration(days: 1)),
+        buyerName: 'Hotel Green Leaf',
+      ),
+      Order(
+        id: 3,
+        orderId: '#NX4580',
+        buyerId: 'demo-buyer-2',
+        sellerId: 'demo-seller',
+        totalAmount: 3400,
+        deliveryCharges: 0,
+        status: OrderStatus.pending,
+        pickupType: PickupType.buyerPickup,
+        createdAt: now.subtract(const Duration(days: 2)),
+        updatedAt: now.subtract(const Duration(days: 2)),
+        buyerName: 'Annapoorna Mess',
+      ),
+      Order(
+        id: 4,
+        orderId: '#NX4579',
+        buyerId: 'demo-buyer-3',
+        sellerId: 'demo-seller',
+        totalAmount: 3000,
+        deliveryCharges: 0,
+        status: OrderStatus.confirmed,
+        pickupType: PickupType.buyerPickup,
+        createdAt: now.subtract(const Duration(days: 3)),
+        updatedAt: now.subtract(const Duration(days: 3)),
+        buyerName: 'Daily Needs',
+      ),
+      Order(
+        id: 5,
+        orderId: '#NX4578',
+        buyerId: 'demo-buyer-4',
+        sellerId: 'demo-seller',
+        totalAmount: 3500,
+        deliveryCharges: 0,
+        status: OrderStatus.delivered,
+        pickupType: PickupType.buyerPickup,
+        createdAt: now.subtract(const Duration(days: 4)),
+        updatedAt: now.subtract(const Duration(days: 4)),
+        buyerName: 'Daily Needs',
+      ),
+    ]);
+    _applyStatusesToOrders();
+    notifyListeners();
+  }
 
   Future<void> clear() async {
     await _ready;

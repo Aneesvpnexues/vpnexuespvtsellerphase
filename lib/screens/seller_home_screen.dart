@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:seller_app/screens/notifications_screen.dart';
 
 import '../data/product_store.dart';
+import '../data/currency.dart';
 import '../data/order_store.dart';
 import '../data/seller_profile_store.dart';
 import '../theme/app_colors.dart';
+import '../services/geo_service.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -866,40 +868,6 @@ class _SalesSnapshot {
   final double percent;
 }
 
-const Map<_SalesPeriod, _SalesSnapshot> _salesData =
-    <_SalesPeriod, _SalesSnapshot>{
-      _SalesPeriod.weekly: _SalesSnapshot(
-        label: 'Total sales this week',
-        total: '\u20B96,200',
-        delta: '+8%',
-        deltaLabel: 'vs last week',
-        orders: '5',
-        complete: '3',
-        progress: '2',
-        percent: 0.58,
-      ),
-      _SalesPeriod.monthly: _SalesSnapshot(
-        label: 'Total sales this month',
-        total: '\u20B923,850',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '12',
-        complete: '8',
-        progress: '4',
-        percent: 0.72,
-      ),
-      _SalesPeriod.yearly: _SalesSnapshot(
-        label: 'Total sales this year',
-        total: '\u20B91,43,820',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '148',
-        complete: '138',
-        progress: '8',
-        percent: 0.64,
-      ),
-    };
-
 class _SalesCard extends StatefulWidget {
   const _SalesCard();
 
@@ -910,122 +878,236 @@ class _SalesCard extends StatefulWidget {
 class _SalesCardState extends State<_SalesCard> {
   _SalesPeriod _period = _SalesPeriod.monthly;
 
+  bool _inPeriod(DateTime? date, _SalesPeriod period, DateTime now) {
+    if (date == null) return true;
+    switch (period) {
+      case _SalesPeriod.weekly:
+        final DateTime weekStart =
+            DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        final DateTime nextWeek = weekStart.add(const Duration(days: 7));
+        return !date.isBefore(weekStart) && date.isBefore(nextWeek);
+      case _SalesPeriod.monthly:
+        return date.year == now.year && date.month == now.month;
+      case _SalesPeriod.yearly:
+        return date.year == now.year;
+    }
+  }
+
+  bool _inPreviousPeriod(DateTime? date, _SalesPeriod period, DateTime now) {
+    if (date == null) return false;
+    switch (period) {
+      case _SalesPeriod.weekly:
+        final DateTime weekStart =
+            DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        final DateTime prevStart = weekStart.subtract(const Duration(days: 7));
+        return !date.isBefore(prevStart) && date.isBefore(weekStart);
+      case _SalesPeriod.monthly:
+        final DateTime prevMonth = DateTime(now.year, now.month - 1, 1);
+        return date.year == prevMonth.year && date.month == prevMonth.month;
+      case _SalesPeriod.yearly:
+        return date.year == now.year - 1;
+    }
+  }
+
+  _SalesSnapshot _snapshotFor(_SalesPeriod period, List<Order> orders) {
+    final DateTime now = DateTime.now();
+    final List<Order> periodOrders = orders
+        .where((Order o) => _inPeriod(o.createdAt, period, now))
+        .toList();
+    final List<Order> previousOrders = orders
+        .where((Order o) => _inPreviousPeriod(o.createdAt, period, now))
+        .toList();
+
+    final int complete =
+        periodOrders.where((Order o) => o.status == OrderStatus.delivered).length;
+    final int inProgress = periodOrders
+        .where((Order o) =>
+            o.status == OrderStatus.pending ||
+            o.status == OrderStatus.accepted ||
+            o.status == OrderStatus.confirmed)
+        .length;
+    final int other =
+        periodOrders.where((Order o) => o.status == OrderStatus.rejected).length;
+    final int total = periodOrders.length;
+    final double amount = periodOrders.fold<double>(
+      0,
+      (double sum, Order o) => sum + o.totalAmount,
+    );
+    final double previousAmount = previousOrders.fold<double>(
+      0,
+      (double sum, Order o) => sum + o.totalAmount,
+    );
+
+    String delta;
+    if (previousAmount <= 0) {
+      delta = amount > 0 ? '+100%' : '0%';
+    } else {
+      final double pct = ((amount - previousAmount) / previousAmount) * 100;
+      final String sign = pct >= 0 ? '+' : '';
+      delta = '$sign${pct.round()}%';
+    }
+
+    final String deltaLabel;
+    final String label;
+    switch (period) {
+      case _SalesPeriod.weekly:
+        label = 'Total sales this week';
+        deltaLabel = 'vs last week';
+        break;
+      case _SalesPeriod.monthly:
+        label = 'Total sales this month';
+        deltaLabel = 'vs last month';
+        break;
+      case _SalesPeriod.yearly:
+        label = 'Total sales this year';
+        deltaLabel = 'vs last year';
+        break;
+    }
+
+    // UI shows 3 stats: Orders, Complete, Progress. Include "other" in
+    // progress count so totals remain consistent.
+    final int progressCount = inProgress + other;
+    final double percent = total == 0 ? 0 : complete / total;
+
+    return _SalesSnapshot(
+      label: label,
+      total: formatCurrency(
+        amount,
+        countryCode: GeoService.instance.countryCode,
+      ),
+      delta: delta,
+      deltaLabel: deltaLabel,
+      orders: '$total',
+      complete: '$complete',
+      progress: '$progressCount',
+      percent: percent,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final _SalesSnapshot data = _salesData[_period]!;
+    return ListenableBuilder(
+      listenable: OrderStore.instance,
+      builder: (context, _) {
+        final _SalesSnapshot data = _snapshotFor(
+          _period,
+          OrderStore.instance.orders,
+        );
 
-    return Container(
-      width: 362,
-      height: 185,
-      decoration: const BoxDecoration(
-        color: AppColors.darkCard,
-        borderRadius: BorderRadius.all(Radius.circular(22)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+        return Container(
+          width: 362,
+          height: 185,
+          decoration: const BoxDecoration(
+            color: AppColors.darkCard,
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            bottom: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+          child: Stack(
+            children: [
+              Positioned(
+                right: -40,
+                bottom: -50,
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 12,
-            child: _SalesSegmentTrack(
-              period: _period,
-              onChanged: (value) => setState(() => _period = value),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            top: 52,
-            child: Text(
-              data.label,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: Color(0xA1FFFFFF),
-                height: 1.0,
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 12,
+                child: _SalesSegmentTrack(
+                  period: _period,
+                  onChanged: (value) => setState(() => _period = value),
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 13,
-            top: 66,
-            child: Text(
-              data.total,
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.limeLight,
-                height: 1.0,
+              Positioned(
+                left: 14,
+                top: 52,
+                child: Text(
+                  data.label,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xA1FFFFFF),
+                    height: 1.0,
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                left: 13,
+                top: 66,
+                child: Text(
+                  data.total,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.limeLight,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: 104,
+                child: _SalesTrendPill(delta: data.delta, label: data.deltaLabel),
+              ),
+              Positioned(
+                right: 14,
+                top: 52,
+                child: _ProgressRing(percent: data.percent, size: 56),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 136,
+                child: Container(height: 1, color: const Color(0x26CDEB6B)),
+              ),
+              Positioned(
+                left: 14,
+                top: 146,
+                child: _SalesStat(
+                  number: data.orders,
+                  label: 'Orders',
+                  dot: Colors.white,
+                ),
+              ),
+              Positioned(
+                left: 121,
+                top: 146,
+                child: _SalesStat(
+                  number: data.complete,
+                  label: 'Complete',
+                  dot: AppColors.limeLight,
+                  leadingBar: true,
+                ),
+              ),
+              Positioned(
+                left: 228,
+                top: 146,
+                child: _SalesStat(
+                  number: data.progress,
+                  label: 'Progress',
+                  dot: const Color(0xFFE9B949),
+                  leadingBar: true,
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            left: 14,
-            top: 104,
-            child: _SalesTrendPill(delta: data.delta, label: data.deltaLabel),
-          ),
-          Positioned(
-            right: 14,
-            top: 52,
-            child: _ProgressRing(percent: data.percent, size: 56),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 136,
-            child: Container(height: 1, color: const Color(0x26CDEB6B)),
-          ),
-          Positioned(
-            left: 14,
-            top: 146,
-            child: _SalesStat(
-              number: data.orders,
-              label: 'Orders',
-              dot: Colors.white,
-            ),
-          ),
-          Positioned(
-            left: 121,
-            top: 146,
-            child: _SalesStat(
-              number: data.complete,
-              label: 'Complete',
-              dot: AppColors.limeLight,
-              leadingBar: true,
-            ),
-          ),
-          Positioned(
-            left: 228,
-            top: 146,
-            child: _SalesStat(
-              number: data.progress,
-              label: 'Progress',
-              dot: const Color(0xFFE9B949),
-              leadingBar: true,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

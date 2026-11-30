@@ -44,6 +44,10 @@ abstract final class StorageKeys {
   /// upload is temporarily disabled the picked photo is encoded as a base64
   /// data URI and kept here so it survives app restarts.
   static const String avatarKey = 'seller_avatar';
+
+  /// Local draft for "Report a problem" form. Preserves in-progress fields
+  /// when the user leaves without submitting, so they can resume later.
+  static const String reportProblemDraftKey = 'report_problem_draft';
 }
 
 /// Minimal synchronous-read / async-write key-value surface the stores

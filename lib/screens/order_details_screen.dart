@@ -437,7 +437,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 20,
-          rate: 30,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -455,7 +455,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 30,
-          rate: 20,
+          rate: 50,
         ),
       ],
       expectedPickupDate: '25 Mar 2024',
@@ -476,7 +476,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 40,
-          rate: 25,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -502,7 +502,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 25,
-          rate: 24,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -520,7 +520,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 30,
-          rate: 30,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -546,7 +546,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 30,
-          rate: 30,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -564,7 +564,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 10,
-          rate: 20,
+          rate: 50,
         ),
       ],
       expectedPickupDate: '15 Mar 2024',
@@ -584,7 +584,7 @@ class OrderDetail {
           image: 'assets/order/tomatoes.png',
           name: 'Fresh Tomatoes',
           quantity: 50,
-          rate: 30,
+          rate: 50,
         ),
         OrderDetailItem(
           image: 'assets/order/chillies.png',
@@ -1690,6 +1690,18 @@ class _SummaryCard extends StatelessWidget {
                 order.totalAmountLabel,
                 AppTextStyles.orderTotalValue,
                 width: 84,
+              ),
+            ),
+            Positioned(
+              left: 32,
+              top: 188,
+              child: _Label(
+                AppStrings.trOf(context, 'Prices shown are at time of purchase'),
+                AppTextStyles.orderRowLabel.copyWith(
+                  fontSize: 10,
+                  color: const Color(0x99000000),
+                ),
+                width: 280,
               ),
             ),
           ],

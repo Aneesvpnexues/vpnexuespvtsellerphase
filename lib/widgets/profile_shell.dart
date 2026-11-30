@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/wallet_store.dart';
@@ -200,6 +201,7 @@ class _BalanceCard extends StatelessWidget {
       listenable: Listenable.merge([
         WalletStore.instance,
         ProductStore.instance,
+        OrderStore.instance,
         GeoService.instance,
       ]),
       builder: (context, _) {
@@ -269,7 +271,7 @@ class _BalanceCard extends StatelessWidget {
                 top: 110,
                 child: Text(
                   '${formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode)} '
-                  'earned from ${ProductStore.instance.count} orders',
+                  'earned from ${store.periodOrders} orders',
                   style: AppTextStyles.balanceSub,
                 ),
               ),
@@ -553,7 +555,7 @@ class _StatsRow extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([
         WalletStore.instance,
-        ProductStore.instance,
+        OrderStore.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
@@ -561,7 +563,7 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${ProductStore.instance.count}',
+              value: '${OrderStore.instance.orders.length}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),
