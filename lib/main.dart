@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/api_config.dart';
 import 'data/app_storage.dart';
+import 'data/notification_preferences_store.dart';
 import 'data/product_store.dart';
 import 'data/secure_session_store.dart';
 import 'data/seller_profile_store.dart';
@@ -69,9 +70,9 @@ Future<void> _initFirebase() async {
 /// Loads the persistent local storage once before the first frame, so the
 /// one-time splash flag, the restored session (whether it was opened by login
 /// or sign-up), every registered sign-up account, the saved onboarding
-/// progress and the products saved on this device are all readable
-/// synchronously from the very first build — which is what lets
-/// [ColdStartRouter.resolve] pick the opening screen without a spinner in
+/// progress, the notification switches and the products saved on this device
+/// are all readable synchronously from the very first build — which is what
+/// lets [ColdStartRouter.resolve] pick the opening screen without a spinner in
 /// between.
 ///
 /// The session record itself is handed to [openSessionStorage], which keeps
@@ -98,6 +99,13 @@ Future<void> _hydrateStorage() async {
     await SessionStore.instance.attachStorage(sessionStorage);
     await UserStore.instance.attachStorage(storage);
     await SellerProfileStore.instance.attachStorage(storage);
+    // Kept in its own guard: a malformed preferences record must not stop
+    // the business stores below from hydrating.
+    try {
+      NotificationPreferencesStore.instance.attachStorage(storage);
+    } catch (error) {
+      debugPrint('Notification preferences unavailable, using defaults: $error');
+    }
     // Last, so a failure here never skips the stores above; product
     // hydration also guards its own decode.
     ProductStore.instance.attachStorage(storage);
