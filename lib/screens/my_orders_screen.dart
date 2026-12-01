@@ -225,9 +225,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     indexed.sort((a, b) {
       final comparison = switch (_sort) {
         _OrderSort.newest =>
-          b.$2.createdAt.compareTo(a.$2.createdAt),
+          b.$2.recency.compareTo(a.$2.recency),
         _OrderSort.oldest =>
-          a.$2.createdAt.compareTo(b.$2.createdAt),
+          a.$2.recency.compareTo(b.$2.recency),
         _OrderSort.priceHigh =>
           b.$2.amount.compareTo(a.$2.amount),
         _OrderSort.priceLow =>
