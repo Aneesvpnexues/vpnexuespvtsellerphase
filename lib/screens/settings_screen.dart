@@ -81,11 +81,12 @@ Positioned(
 
                     await AuthFlow.instance.signOut();
 
-                    navigator.pushReplacement(
+                    navigator.pushAndRemoveUntil(
                       MaterialPageRoute<void>(
                         builder: (_) =>
                             const WelcomeSellerScreen(),
                       ),
+                      (Route<dynamic> _) => false,
                     );
                   },
                 ),

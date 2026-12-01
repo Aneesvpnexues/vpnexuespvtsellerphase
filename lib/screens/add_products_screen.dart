@@ -17,6 +17,7 @@ import '../widgets/bottom_nav_bar.dart';
 import '../widgets/page_header.dart';
 import 'my_orders_screen.dart';
 import 'profile_screen.dart';
+import 'report_problem_screen.dart';
 
 export '../data/product_store.dart' show ProductPhoto;
 
@@ -534,6 +535,41 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   : AppStrings.trOf(context, 'Add Products'),
                             ),
                           ),
+                          if (!_isEditing)
+                            Positioned(
+                              right: 24,
+                              top: 24,
+                              child: Semantics(
+                                button: true,
+                                label: 'Report a problem',
+                                child: GestureDetector(
+                                  key: const Key('add-products-report'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const ReportProblemScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.listIconTile,
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    child: const Icon(
+                                      Icons.flag_outlined,
+                                      size: 18,
+                                      color: AppColors.listIconInk,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           Positioned(
                             left: 24,
                             top: 76,

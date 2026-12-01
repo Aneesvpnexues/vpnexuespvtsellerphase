@@ -54,6 +54,10 @@ enum ColdStart {
 class ColdStartRouter {
   const ColdStartRouter._();
 
+  /// TEMPORARY DEV BYPASS: skip login/auth gate for UI bugfix work.
+  /// Set to `false` (or remove this block) to restore normal login flow.
+  static const bool kTempBypassLogin = false;
+
   /// Where this launch continues, decided purely from what this device has
   /// persisted. No awaits, no network.
   ///
@@ -77,7 +81,12 @@ class ColdStartRouter {
     if (!SplashScreen.hasSeenSplash) return ColdStart.firstRunSplash;
 
     final SessionStore session = SessionStore.instance;
-    if (!session.isAuthenticated) return ColdStart.welcome;
+    if (!session.isAuthenticated) {
+      // TEMPORARY DEV BYPASS: open Home without login for UI work.
+      // Restore normal behavior by setting kTempBypassLogin = false.
+      if (kTempBypassLogin) return ColdStart.home;
+      return ColdStart.welcome;
+    }
 
     // Login (OTP) sessions — and any session from an older build that
     // recorded no method — open Home outright: a seller who signed in is

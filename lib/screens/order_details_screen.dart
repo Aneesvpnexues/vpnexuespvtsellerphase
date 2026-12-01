@@ -131,6 +131,16 @@ class OrderDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The order this page renders: the demo row with this id, or a neutral
+    // placeholder when the id is not one of the seeded orders. The items
+    // card grows with the line count (see [_ItemsCard.heightFor]); every
+    // card below it shifts by the same delta and the artboard grows with
+    // it, so the design spacing — and therefore scrolling — stays intact
+    // for 2-, 4- or 5-line orders.
+    final OrderDetail detail =
+        OrderDetail.byOrderId(orderId) ?? OrderDetail.fallback(orderId);
+    final double delta =
+        _ItemsCard.heightFor(detail.items.length) - _ItemsCard.designHeight;
     // TEMPORARY: rebuild straight from the local status store so the page
     // (hero, progress strip, actions) reflects the move immediately.
     return AnimatedBuilder(
@@ -397,6 +407,321 @@ class _RejectConfirmDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Order data shown by this screen
+// ---------------------------------------------------------------------------
+
+/// One product line of an order, exactly as the Order Items card lists it.
+class OrderDetailItem {
+  const OrderDetailItem({
+    required this.image,
+    required this.name,
+    required this.quantity,
+    required this.rate,
+  });
+
+  /// Thumbnail shown in the row (and in the My Orders list tile).
+  final String image;
+  final String name;
+
+  /// Quantity in kilograms and rate in rupees per kilogram. The line total
+  /// is derived from them so the Order Summary can never disagree with the
+  /// items displayed above it.
+  final int quantity;
+  final int rate;
+
+  int get total => quantity * rate;
+  String get quantityLabel => '$quantity kg';
+  String get rateLabel => '\u20B9$rate/kg';
+  String get totalLabel => _rupees(total);
+}
+
+/// Everything the Order Details screen displays for one selected order:
+/// identity, buyer, products, totals, status and progress stage.
+class OrderDetail {
+  const OrderDetail({
+    required this.orderId,
+    required this.date,
+    required this.status,
+    required this.pickupType,
+    required this.buyerName,
+    required this.buyerLocation,
+    required this.buyerPhone,
+    required this.buyerType,
+    required this.items,
+    required this.expectedPickupDate,
+    required this.buyerNote,
+    this.deliveryCharges = 0,
+  });
+
+  /// Order id including the leading '#', e.g. `#NX4582`.
+  final String orderId;
+
+  /// Placed-on timestamp shown in the hero card.
+  final String date;
+
+  final OrderStatus status;
+  final PickupType pickupType;
+
+  final String buyerName;
+  final String buyerLocation;
+  final String buyerPhone;
+  final String buyerType;
+
+  final List<OrderDetailItem> items;
+  final String expectedPickupDate;
+  final String buyerNote;
+
+  /// Flat delivery fee in rupees (0 for buyer-pickup orders).
+  final int deliveryCharges;
+
+  int get itemsTotal =>
+      items.fold(0, (int sum, OrderDetailItem item) => sum + item.total);
+  int get totalAmount => itemsTotal + deliveryCharges;
+
+  String get itemsTotalLabel => _rupees(itemsTotal);
+  String get deliveryChargesLabel => _rupees(deliveryCharges);
+  String get totalAmountLabel => _rupees(totalAmount);
+
+  /// The seeded demo orders My Orders can open. Every row of the list maps
+  /// to exactly one entry here, so opening a different row always shows that
+  /// order's own buyer, products and totals (SELLER-020).
+  static const List<OrderDetail> samples = <OrderDetail>[
+    OrderDetail(
+      orderId: '#NX4582',
+      date: '12 Mar 2024, 10:30 AM',
+      status: OrderStatus.accepted,
+      pickupType: PickupType.buyerPickup,
+      buyerName: 'Akash Stores',
+      buyerLocation: 'Salem, Tamil Nadu',
+      buyerPhone: '+91 98765 43210',
+      buyerType: 'Retailer',
+      items: <OrderDetailItem>[
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 20,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 15,
+          rate: 40,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies2.png',
+          name: 'Green Chillies',
+          quantity: 25,
+          rate: 24,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 30,
+          rate: 50,
+        ),
+      ],
+      expectedPickupDate: '25 Mar 2024',
+      buyerNote:
+          'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
+    ),
+    OrderDetail(
+      orderId: '#NX4581',
+      date: '12 Mar 2024, 4:20 AM',
+      status: OrderStatus.accepted,
+      pickupType: PickupType.buyerPickup,
+      buyerName: 'Hotel Green Leaf',
+      buyerLocation: 'Erode, Tamil Nadu',
+      buyerPhone: '+91 98450 12345',
+      buyerType: 'Hotel',
+      items: <OrderDetailItem>[
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 40,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 10,
+          rate: 40,
+        ),
+      ],
+      expectedPickupDate: '14 Mar 2024',
+      buyerNote: 'Please pack the leaves separately.\nReach before 11 AM.',
+    ),
+    OrderDetail(
+      orderId: '#NX4580',
+      date: '9 Mar 2024, 1:20 PM',
+      status: OrderStatus.pending,
+      pickupType: PickupType.delivery,
+      buyerName: 'Annapoorna Mess',
+      buyerLocation: 'Trichy, Tamil Nadu',
+      buyerPhone: '+91 90031 22448',
+      buyerType: 'Mess',
+      items: <OrderDetailItem>[
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 25,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 20,
+          rate: 40,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies2.png',
+          name: 'Green Chillies',
+          quantity: 30,
+          rate: 22,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 30,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 11,
+          rate: 40,
+        ),
+      ],
+      expectedPickupDate: '13 Mar 2024',
+      buyerNote: 'Deliver to the mess kitchen gate.\nCall on arrival.',
+    ),
+    OrderDetail(
+      orderId: '#NX4579',
+      date: '12 Mar 2024, 4:20 AM',
+      status: OrderStatus.confirmed,
+      pickupType: PickupType.buyerPickup,
+      buyerName: 'Daily Needs',
+      buyerLocation: 'Pollachi, Tamil Nadu',
+      buyerPhone: '+91 90255 66778',
+      buyerType: 'Shop',
+      items: <OrderDetailItem>[
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 30,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 20,
+          rate: 40,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies2.png',
+          name: 'Green Chillies',
+          quantity: 50,
+          rate: 22,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 10,
+          rate: 50,
+        ),
+      ],
+      expectedPickupDate: '15 Mar 2024',
+      buyerNote: 'Need clean retail packaging.\nNo plastic covers please.',
+    ),
+    OrderDetail(
+      orderId: '#NX4578',
+      date: '12 Mar 2024, 4:20 AM',
+      status: OrderStatus.delivered,
+      pickupType: PickupType.buyerPickup,
+      buyerName: 'Daily Needs',
+      buyerLocation: 'Karur, Tamil Nadu',
+      buyerPhone: '+91 93456 88990',
+      buyerType: 'Trader',
+      items: <OrderDetailItem>[
+        OrderDetailItem(
+          image: 'assets/order/tomatoes.png',
+          name: 'Fresh Tomatoes',
+          quantity: 50,
+          rate: 50,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies.png',
+          name: 'Green Chillies',
+          quantity: 40,
+          rate: 40,
+        ),
+        OrderDetailItem(
+          image: 'assets/order/chillies2.png',
+          name: 'Green Chillies',
+          quantity: 20,
+          rate: 20,
+        ),
+      ],
+      expectedPickupDate: '12 Mar 2024',
+      buyerNote: 'Same quality expected for next week\'s order.',
+    ),
+  ];
+
+  /// The seeded order with [orderId], or null when the id is not one of the
+  /// demo rows (e.g. an id handed over by the backend later).
+  static OrderDetail? byOrderId(String orderId) {
+    for (final OrderDetail order in samples) {
+      if (order.orderId == orderId) return order;
+    }
+    return null;
+  }
+
+  /// Placeholder shown for an order id the demo list does not carry, so the
+  /// screen still renders a complete summary instead of crashing.
+  static OrderDetail fallback(String orderId) => OrderDetail(
+    orderId: orderId,
+    date: '12 Mar 2024, 10:24 AM',
+    status: OrderStatus.pending,
+    pickupType: PickupType.buyerPickup,
+    buyerName: 'Akash Stores',
+    buyerLocation: 'Salem, Tamil Nadu',
+    buyerPhone: '+91 12345 67890',
+    buyerType: 'Retailer',
+    items: const <OrderDetailItem>[
+      OrderDetailItem(
+        image: 'assets/order/tomatoes.png',
+        name: 'Fresh Tomatoes',
+        quantity: 50,
+        rate: 24,
+      ),
+      OrderDetailItem(
+        image: 'assets/order/chillies.png',
+        name: 'Green Chillies',
+        quantity: 30,
+        rate: 40,
+      ),
+      OrderDetailItem(
+        image: 'assets/order/chillies2.png',
+        name: 'Green Chillies',
+        quantity: 20,
+        rate: 22,
+      ),
+    ],
+    expectedPickupDate: '25 Mar 2024',
+    buyerNote:
+        'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
+  );
+}
+
+/// Groups the last three digits so totals read like the design (`\u20B92,840`).
+String _rupees(int value) {
+  final String digits = value.toString();
+  if (digits.length <= 3) return '\u20B9$digits';
+  final int cut = digits.length - 3;
+  return '\u20B9${digits.substring(0, cut)},${digits.substring(cut)}';
 }
 
 /// Small helper that places a text inside the exact Zeplin text box so the
@@ -1574,6 +1899,18 @@ class _SummaryCard extends StatelessWidget {
                 key: const Key('order-summary-total-amount'),
                 width: 84,
                 alignment: Alignment.centerRight,
+              ),
+            ),
+            Positioned(
+              left: 32,
+              top: 188,
+              child: _Label(
+                AppStrings.trOf(context, 'Prices shown are at time of purchase'),
+                AppTextStyles.orderRowLabel.copyWith(
+                  fontSize: 10,
+                  color: const Color(0x99000000),
+                ),
+                width: 280,
               ),
             ),
           ],

@@ -156,6 +156,34 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return true;
   }
 
+  void _seedDemoOrdersIfNeeded() {
+    if (OrderStore.instance.orders.isNotEmpty) return;
+    final DateTime now = DateTime.now();
+    final List<Order> demoOrders = <Order>[
+      for (int i = 0; i < _orders.length; i++)
+        _demoToStoreOrder(_orders[i], i, now),
+    ];
+    OrderStore.instance.setOrders(demoOrders);
+  }
+
+  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
+    final OrderStatus status = OrderStatus.parseLabel(order.status);
+    final DateTime createdAt = now.subtract(Duration(days: index));
+    return Order(
+      id: index + 1,
+      orderId: order.orderId,
+      buyerId: 'demo-buyer-$index',
+      sellerId: 'demo-seller',
+      totalAmount: order.amount.toDouble(),
+      deliveryCharges: 0,
+      status: status,
+      pickupType: PickupType.buyerPickup,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+      buyerName: order.store,
+    );
+  }
+
   /// Checks whether an order matches the search query.
   ///
   /// Searches across:
@@ -197,9 +225,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     indexed.sort((a, b) {
       final comparison = switch (_sort) {
         _OrderSort.newest =>
-          b.$2.recency.compareTo(a.$2.recency),
+          b.$2.createdAt.compareTo(a.$2.createdAt),
         _OrderSort.oldest =>
-          a.$2.recency.compareTo(b.$2.recency),
+          a.$2.createdAt.compareTo(b.$2.createdAt),
         _OrderSort.priceHigh =>
           b.$2.amount.compareTo(a.$2.amount),
         _OrderSort.priceLow =>

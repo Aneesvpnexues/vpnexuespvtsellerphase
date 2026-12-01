@@ -45,6 +45,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Android release signing (do not commit)
+/android/key.properties
+/android/upload-keystore.jks
+/android/app/upload-keystore.jks
+*.jks
+*.keystore
+
 # Widget Preview related
 .widget_preview/
 
@@ -54,6 +61,9 @@ app.*.map.json
 # Local runtime config (use assets/config/*.example.json)
 assets/config/supabase.json
 assets/config/cloudinary.json
+
+# Local env file containing real API/secret keys (never commit)
+env.example.txt
 
 # Local-only folders (not pushed)
 .kilo/

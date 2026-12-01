@@ -511,7 +511,7 @@ Future<void> seedDemoProducts() async {
   if (store.count > 0) return;
 
   const List<(String, double, String)> demo = <(String, double, String)>[
-    ('Tomatoes', 48, 'assets/products/tomato.jpg'),
+    ('Tomatoes', 50, 'assets/products/tomato.jpg'),
     ('Spinach', 25, 'assets/products/spinach.jpg'),
     ('Carrots', 40, 'assets/products/carrots.jpg'),
   ];
