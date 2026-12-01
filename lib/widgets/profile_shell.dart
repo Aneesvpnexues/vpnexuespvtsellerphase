@@ -269,7 +269,7 @@ class _BalanceCard extends StatelessWidget {
                 top: 110,
                 child: Text(
                   '${formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode)} '
-                  'earned from ${ProductStore.instance.count} orders',
+                  'earned from ${store.periodOrders} orders',
                   style: AppTextStyles.balanceSub,
                 ),
               ),
@@ -561,7 +561,7 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${ProductStore.instance.count}',
+              value: '${store.periodOrders}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),

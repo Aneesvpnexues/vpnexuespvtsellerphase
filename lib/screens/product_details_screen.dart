@@ -312,13 +312,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final String subtitle = product == null
         ? 'Vegetables, salem, Tamil Nadu'
         : '${product.category}, ${product.quantityLabel}';
+    final String rawDescription = product?.description.trim() ?? '';
+    final String generatedSubtitle = product == null
+        ? ''
+        : '${product.category}, ${product.quantityLabel}';
+    final bool descriptionLooksGenerated = rawDescription.isNotEmpty &&
+        (rawDescription == generatedSubtitle ||
+            rawDescription == product?.quantityLabel);
     final String description = product == null
         ? 'Farm-fresh tomatoes, hand-picked every\n'
               'morning from our fields in Salem, Firm, juicy\n'
               'and packed with care.'
-        : product.description.trim().isEmpty
+        : rawDescription.isEmpty || descriptionLooksGenerated
         ? 'No description added yet.'
-        : product.description.trim();
+        : rawDescription;
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,

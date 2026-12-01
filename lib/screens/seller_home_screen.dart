@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:seller_app/screens/notifications_screen.dart';
 
+import '../data/currency.dart';
 import '../data/product_store.dart';
 import '../data/order_store.dart';
 import '../data/seller_profile_store.dart';
+import '../data/wallet_store.dart';
+import '../services/geo_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_navigation.dart';
@@ -842,190 +845,158 @@ Color _categoryColor(String category) {
 
 
 
-enum _SalesPeriod { weekly, monthly, yearly }
-
-class _SalesSnapshot {
-  const _SalesSnapshot({
-    required this.label,
-    required this.total,
-    required this.delta,
-    required this.deltaLabel,
-    required this.orders,
-    required this.complete,
-    required this.progress,
-    required this.percent,
-  });
-
-  final String label;
-  final String total;
-  final String delta;
-  final String deltaLabel;
-  final String orders;
-  final String complete;
-  final String progress;
-  final double percent;
-}
-
-const Map<_SalesPeriod, _SalesSnapshot> _salesData =
-    <_SalesPeriod, _SalesSnapshot>{
-      _SalesPeriod.weekly: _SalesSnapshot(
-        label: 'Total sales this week',
-        total: '\u20B96,200',
-        delta: '+8%',
-        deltaLabel: 'vs last week',
-        orders: '5',
-        complete: '3',
-        progress: '2',
-        percent: 0.58,
-      ),
-      _SalesPeriod.monthly: _SalesSnapshot(
-        label: 'Total sales this month',
-        total: '\u20B923,850',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '12',
-        complete: '8',
-        progress: '4',
-        percent: 0.72,
-      ),
-      _SalesPeriod.yearly: _SalesSnapshot(
-        label: 'Total sales this year',
-        total: '\u20B91,43,820',
-        delta: '+12%',
-        deltaLabel: 'vs last week',
-        orders: '148',
-        complete: '138',
-        progress: '8',
-        percent: 0.64,
-      ),
-    };
-
-class _SalesCard extends StatefulWidget {
+class _SalesCard extends StatelessWidget {
   const _SalesCard();
 
-  @override
-  State<_SalesCard> createState() => _SalesCardState();
-}
 
-class _SalesCardState extends State<_SalesCard> {
-  _SalesPeriod _period = _SalesPeriod.monthly;
+
+  static String _totalSalesLabel(WalletPeriod period) {
+    switch (period) {
+      case WalletPeriod.week:
+        return 'Total sales this week';
+      case WalletPeriod.month:
+        return 'Total sales this month';
+      case WalletPeriod.year:
+        return 'Total sales this year';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final _SalesSnapshot data = _salesData[_period]!;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        WalletStore.instance,
+        GeoService.instance,
+      ]),
+      builder: (context, _) {
+        final WalletStore store = WalletStore.instance;
+        final WalletPeriod period = store.period;
+        final String countryCode = GeoService.instance.countryCode ?? 'IN';
+        // Use credited seller transactions as the shared source of truth so
+        // Home and Profile show the same monthly earnings/order counts.
+        final double totalSales = store.earnedIn(period);
+        final int orders = store.ordersIn(period);
+        final int complete = orders;
+        final int progressCount = 0;
+        final double percent = orders == 0 ? 0.0 : 1.0;
 
-    return Container(
-      width: 362,
-      height: 185,
-      decoration: const BoxDecoration(
-        color: AppColors.darkCard,
-        borderRadius: BorderRadius.all(Radius.circular(22)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 18,
-            offset: Offset(0, 8),
+        return Container(
+          width: 362,
+          height: 185,
+          decoration: const BoxDecoration(
+            color: AppColors.darkCard,
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            bottom: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+          child: Stack(
+            children: [
+              Positioned(
+                right: -40,
+                bottom: -50,
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 12,
-            child: _SalesSegmentTrack(
-              period: _period,
-              onChanged: (value) => setState(() => _period = value),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            top: 52,
-            child: Text(
-              data.label,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: Color(0xA1FFFFFF),
-                height: 1.0,
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 12,
+                child: _SalesSegmentTrack(
+                  period: period,
+                  onChanged: (value) => WalletStore.instance.period = value,
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 13,
-            top: 66,
-            child: Text(
-              data.total,
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.limeLight,
-                height: 1.0,
+              Positioned(
+                left: 14,
+                top: 52,
+                child: Text(
+                  _totalSalesLabel(period),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xA1FFFFFF),
+                    height: 1.0,
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                left: 13,
+                top: 66,
+                child: Text(
+                  formatCurrency(totalSales, countryCode: countryCode),
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.limeLight,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: 104,
+                child: _SalesTrendPill(
+                  delta: orders == 0 ? '0%' : '100%',
+                  label: 'completed',
+                ),
+              ),
+              Positioned(
+                right: 14,
+                top: 52,
+                child: _ProgressRing(percent: percent, size: 56),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 136,
+                child: Container(height: 1, color: const Color(0x26CDEB6B)),
+              ),
+              Positioned(
+                left: 14,
+                top: 146,
+                child: _SalesStat(
+                  number: '$orders',
+                  label: 'Orders',
+                  dot: Colors.white,
+                ),
+              ),
+              Positioned(
+                left: 121,
+                top: 146,
+                child: _SalesStat(
+                  number: '$complete',
+                  label: 'Complete',
+                  dot: AppColors.limeLight,
+                  leadingBar: true,
+                ),
+              ),
+              Positioned(
+                left: 228,
+                top: 146,
+                child: _SalesStat(
+                  number: '$progressCount',
+                  label: 'Progress',
+                  dot: const Color(0xFFE9B949),
+                  leadingBar: true,
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            left: 14,
-            top: 104,
-            child: _SalesTrendPill(delta: data.delta, label: data.deltaLabel),
-          ),
-          Positioned(
-            right: 14,
-            top: 52,
-            child: _ProgressRing(percent: data.percent, size: 56),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 136,
-            child: Container(height: 1, color: const Color(0x26CDEB6B)),
-          ),
-          Positioned(
-            left: 14,
-            top: 146,
-            child: _SalesStat(
-              number: data.orders,
-              label: 'Orders',
-              dot: Colors.white,
-            ),
-          ),
-          Positioned(
-            left: 121,
-            top: 146,
-            child: _SalesStat(
-              number: data.complete,
-              label: 'Complete',
-              dot: AppColors.limeLight,
-              leadingBar: true,
-            ),
-          ),
-          Positioned(
-            left: 228,
-            top: 146,
-            child: _SalesStat(
-              number: data.progress,
-              label: 'Progress',
-              dot: const Color(0xFFE9B949),
-              leadingBar: true,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1033,8 +1004,8 @@ class _SalesCardState extends State<_SalesCard> {
 class _SalesSegmentTrack extends StatelessWidget {
   const _SalesSegmentTrack({required this.period, required this.onChanged});
 
-  final _SalesPeriod period;
-  final ValueChanged<_SalesPeriod> onChanged;
+  final WalletPeriod period;
+  final ValueChanged<WalletPeriod> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1049,18 +1020,18 @@ class _SalesSegmentTrack extends StatelessWidget {
         children: [
           _SalesSegment(
             label: 'Weekly',
-            selected: period == _SalesPeriod.weekly,
-            onTap: () => onChanged(_SalesPeriod.weekly),
+            selected: period == WalletPeriod.week,
+            onTap: () => onChanged(WalletPeriod.week),
           ),
           _SalesSegment(
             label: 'Monthly',
-            selected: period == _SalesPeriod.monthly,
-            onTap: () => onChanged(_SalesPeriod.monthly),
+            selected: period == WalletPeriod.month,
+            onTap: () => onChanged(WalletPeriod.month),
           ),
           _SalesSegment(
             label: 'Yearly',
-            selected: period == _SalesPeriod.yearly,
-            onTap: () => onChanged(_SalesPeriod.yearly),
+            selected: period == WalletPeriod.year,
+            onTap: () => onChanged(WalletPeriod.year),
           ),
         ],
       ),
