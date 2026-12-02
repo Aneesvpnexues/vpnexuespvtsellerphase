@@ -3,12 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:seller_app/screens/notifications_screen.dart';
 
-import '../data/product_store.dart';
 import '../data/currency.dart';
+import '../data/product_store.dart';
 import '../data/order_store.dart';
 import '../data/seller_profile_store.dart';
-import '../theme/app_colors.dart';
+import '../data/wallet_store.dart';
 import '../services/geo_service.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -844,155 +845,38 @@ Color _categoryColor(String category) {
 
 
 
-enum _SalesPeriod { weekly, monthly, yearly }
-
-class _SalesSnapshot {
-  const _SalesSnapshot({
-    required this.label,
-    required this.total,
-    required this.delta,
-    required this.deltaLabel,
-    required this.orders,
-    required this.complete,
-    required this.progress,
-    required this.percent,
-  });
-
-  final String label;
-  final String total;
-  final String delta;
-  final String deltaLabel;
-  final String orders;
-  final String complete;
-  final String progress;
-  final double percent;
-}
-
-class _SalesCard extends StatefulWidget {
+class _SalesCard extends StatelessWidget {
   const _SalesCard();
 
-  @override
-  State<_SalesCard> createState() => _SalesCardState();
-}
-
-class _SalesCardState extends State<_SalesCard> {
-  _SalesPeriod _period = _SalesPeriod.monthly;
-
-  bool _inPeriod(DateTime? date, _SalesPeriod period, DateTime now) {
-    if (date == null) return true;
+  static String _totalSalesLabel(WalletPeriod period) {
     switch (period) {
-      case _SalesPeriod.weekly:
-        final DateTime weekStart =
-            DateTime(now.year, now.month, now.day - (now.weekday - 1));
-        final DateTime nextWeek = weekStart.add(const Duration(days: 7));
-        return !date.isBefore(weekStart) && date.isBefore(nextWeek);
-      case _SalesPeriod.monthly:
-        return date.year == now.year && date.month == now.month;
-      case _SalesPeriod.yearly:
-        return date.year == now.year;
+      case WalletPeriod.week:
+        return 'Total sales this week';
+      case WalletPeriod.month:
+        return 'Total sales this month';
+      case WalletPeriod.year:
+        return 'Total sales this year';
     }
-  }
-
-  bool _inPreviousPeriod(DateTime? date, _SalesPeriod period, DateTime now) {
-    if (date == null) return false;
-    switch (period) {
-      case _SalesPeriod.weekly:
-        final DateTime weekStart =
-            DateTime(now.year, now.month, now.day - (now.weekday - 1));
-        final DateTime prevStart = weekStart.subtract(const Duration(days: 7));
-        return !date.isBefore(prevStart) && date.isBefore(weekStart);
-      case _SalesPeriod.monthly:
-        final DateTime prevMonth = DateTime(now.year, now.month - 1, 1);
-        return date.year == prevMonth.year && date.month == prevMonth.month;
-      case _SalesPeriod.yearly:
-        return date.year == now.year - 1;
-    }
-  }
-
-  _SalesSnapshot _snapshotFor(_SalesPeriod period, List<Order> orders) {
-    final DateTime now = DateTime.now();
-    final List<Order> periodOrders = orders
-        .where((Order o) => _inPeriod(o.createdAt, period, now))
-        .toList();
-    final List<Order> previousOrders = orders
-        .where((Order o) => _inPreviousPeriod(o.createdAt, period, now))
-        .toList();
-
-    final int complete =
-        periodOrders.where((Order o) => o.status == OrderStatus.delivered).length;
-    final int inProgress = periodOrders
-        .where((Order o) =>
-            o.status == OrderStatus.pending ||
-            o.status == OrderStatus.accepted ||
-            o.status == OrderStatus.confirmed)
-        .length;
-    final int other =
-        periodOrders.where((Order o) => o.status == OrderStatus.rejected).length;
-    final int total = periodOrders.length;
-    final double amount = periodOrders.fold<double>(
-      0,
-      (double sum, Order o) => sum + o.totalAmount,
-    );
-    final double previousAmount = previousOrders.fold<double>(
-      0,
-      (double sum, Order o) => sum + o.totalAmount,
-    );
-
-    String delta;
-    if (previousAmount <= 0) {
-      delta = amount > 0 ? '+100%' : '0%';
-    } else {
-      final double pct = ((amount - previousAmount) / previousAmount) * 100;
-      final String sign = pct >= 0 ? '+' : '';
-      delta = '$sign${pct.round()}%';
-    }
-
-    final String deltaLabel;
-    final String label;
-    switch (period) {
-      case _SalesPeriod.weekly:
-        label = 'Total sales this week';
-        deltaLabel = 'vs last week';
-        break;
-      case _SalesPeriod.monthly:
-        label = 'Total sales this month';
-        deltaLabel = 'vs last month';
-        break;
-      case _SalesPeriod.yearly:
-        label = 'Total sales this year';
-        deltaLabel = 'vs last year';
-        break;
-    }
-
-    // UI shows 3 stats: Orders, Complete, Progress. Include "other" in
-    // progress count so totals remain consistent.
-    final int progressCount = inProgress + other;
-    final double percent = total == 0 ? 0 : complete / total;
-
-    return _SalesSnapshot(
-      label: label,
-      total: formatCurrency(
-        amount,
-        countryCode: GeoService.instance.countryCode,
-      ),
-      delta: delta,
-      deltaLabel: deltaLabel,
-      orders: '$total',
-      complete: '$complete',
-      progress: '$progressCount',
-      percent: percent,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: OrderStore.instance,
+      listenable: Listenable.merge([
+        WalletStore.instance,
+        GeoService.instance,
+      ]),
       builder: (context, _) {
-        final _SalesSnapshot data = _snapshotFor(
-          _period,
-          OrderStore.instance.orders,
-        );
+        final WalletStore store = WalletStore.instance;
+        final WalletPeriod period = store.period;
+        final String countryCode = GeoService.instance.countryCode ?? 'IN';
+        // Use credited seller transactions as the shared source of truth so
+        // Home and Profile show the same monthly earnings/order counts.
+        final double totalSales = store.earnedIn(period);
+        final int orders = store.ordersIn(period);
+        final int complete = orders;
+        final int progressCount = 0;
+        final double percent = orders == 0 ? 0.0 : 1.0;
 
         return Container(
           width: 362,
@@ -1029,15 +913,15 @@ class _SalesCardState extends State<_SalesCard> {
                 right: 14,
                 top: 12,
                 child: _SalesSegmentTrack(
-                  period: _period,
-                  onChanged: (value) => setState(() => _period = value),
+                  period: period,
+                  onChanged: (value) => WalletStore.instance.period = value,
                 ),
               ),
               Positioned(
                 left: 14,
                 top: 52,
                 child: Text(
-                  data.label,
+                  _totalSalesLabel(period),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -1050,7 +934,7 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 13,
                 top: 66,
                 child: Text(
-                  data.total,
+                  formatCurrency(totalSales, countryCode: countryCode),
                   style: const TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
@@ -1062,12 +946,15 @@ class _SalesCardState extends State<_SalesCard> {
               Positioned(
                 left: 14,
                 top: 104,
-                child: _SalesTrendPill(delta: data.delta, label: data.deltaLabel),
+                child: _SalesTrendPill(
+                  delta: orders == 0 ? '0%' : '100%',
+                  label: 'completed',
+                ),
               ),
               Positioned(
                 right: 14,
                 top: 52,
-                child: _ProgressRing(percent: data.percent, size: 56),
+                child: _ProgressRing(percent: percent, size: 56),
               ),
               Positioned(
                 left: 14,
@@ -1079,7 +966,7 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 14,
                 top: 146,
                 child: _SalesStat(
-                  number: data.orders,
+                  number: '$orders',
                   label: 'Orders',
                   dot: Colors.white,
                 ),
@@ -1088,7 +975,7 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 121,
                 top: 146,
                 child: _SalesStat(
-                  number: data.complete,
+                  number: '$complete',
                   label: 'Complete',
                   dot: AppColors.limeLight,
                   leadingBar: true,
@@ -1098,7 +985,7 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 228,
                 top: 146,
                 child: _SalesStat(
-                  number: data.progress,
+                  number: '$progressCount',
                   label: 'Progress',
                   dot: const Color(0xFFE9B949),
                   leadingBar: true,
@@ -1115,8 +1002,8 @@ class _SalesCardState extends State<_SalesCard> {
 class _SalesSegmentTrack extends StatelessWidget {
   const _SalesSegmentTrack({required this.period, required this.onChanged});
 
-  final _SalesPeriod period;
-  final ValueChanged<_SalesPeriod> onChanged;
+  final WalletPeriod period;
+  final ValueChanged<WalletPeriod> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1131,18 +1018,18 @@ class _SalesSegmentTrack extends StatelessWidget {
         children: [
           _SalesSegment(
             label: 'Weekly',
-            selected: period == _SalesPeriod.weekly,
-            onTap: () => onChanged(_SalesPeriod.weekly),
+            selected: period == WalletPeriod.week,
+            onTap: () => onChanged(WalletPeriod.week),
           ),
           _SalesSegment(
             label: 'Monthly',
-            selected: period == _SalesPeriod.monthly,
-            onTap: () => onChanged(_SalesPeriod.monthly),
+            selected: period == WalletPeriod.month,
+            onTap: () => onChanged(WalletPeriod.month),
           ),
           _SalesSegment(
             label: 'Yearly',
-            selected: period == _SalesPeriod.yearly,
-            onTap: () => onChanged(_SalesPeriod.yearly),
+            selected: period == WalletPeriod.year,
+            onTap: () => onChanged(WalletPeriod.year),
           ),
         ],
       ),
