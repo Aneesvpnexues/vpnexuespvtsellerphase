@@ -156,14 +156,10 @@ class OrderDetailsScreen extends StatelessWidget {
             status == OrderStatus.pending || status == OrderStatus.accepted;
 
         // Delivered orders show the moment the status changed, not the
-        // original order date (BUG-002). Prefer the backend timestamp, then
-        // the local stamp, then older rows' last-update/creation time.
-        final DateTime? heroDate = status == OrderStatus.delivered
-            ? order.deliveredAt ??
-                OrderStore.instance.deliveredAtOf(orderId) ??
-                order.updatedAt ??
-                order.createdAt
-            : order.createdAt;
+        // original order date (BUG-002); My Orders renders the exact same
+        // timestamp through the same shared helper (BUG-019).
+        final DateTime? heroDate =
+            OrderStore.instance.displayTimestampFor(order, status: status);
 
         // The Order Items card grows with the order's line count (see
         // [_ItemsCard.heightFor]); every card below it — and the two bottom

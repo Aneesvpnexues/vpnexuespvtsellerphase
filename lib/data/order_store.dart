@@ -506,6 +506,31 @@ class OrderStore extends ChangeNotifier {
   /// Completion time captured for [orderId], when one has been recorded.
   DateTime? deliveredAtOf(String orderId) => _deliveryTimes[orderId];
 
+  /// The single timestamp every order screen renders for [order], so My
+  /// Orders and Order Details can never disagree (BUG-019, extending BUG-002).
+  ///
+  /// Completed (delivered) orders show *when the order was completed* — the
+  /// authoritative backend `delivered_at`, then the locally captured
+  /// completion time, then last update, then creation. Every other status
+  /// shows `createdAt`. [status] lets callers pass the effective status they
+  /// already resolved; otherwise the local override, then [Order.status], is
+  /// used.
+  ///
+  /// The returned [DateTime] is handed back untouched — no UTC/local
+  /// conversion happens here. Rendering converts exactly once with
+  /// `DemoOrders.formatDateTime`, which uses the device's local timezone.
+  DateTime? displayTimestampFor(Order order, {OrderStatus? status}) {
+    final OrderStatus effective =
+        status ?? _localStatus[order.orderId] ?? order.status;
+    if (effective == OrderStatus.delivered) {
+      return order.deliveredAt ??
+          _deliveryTimes[order.orderId] ??
+          order.updatedAt ??
+          order.createdAt;
+    }
+    return order.createdAt;
+  }
+
   Future<void> _loadSavedOverrides() async {
     await _loadSavedStatuses();
     await _loadSavedDeliveryTimes();

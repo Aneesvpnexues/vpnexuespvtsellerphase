@@ -202,6 +202,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       order.orderId,
       order.orderId.replaceAll('#', ''),
       order.date,
+      order.createdLabel,
       order.items,
       order.price,
       order.amount.toString(),
@@ -484,7 +485,21 @@ class _Order {
 
   String get orderId => order.orderId;
 
-  String get date => order.createdAt == null
+  /// Same timestamp and timezone handling as Order Details (BUG-019):
+  /// completed orders show the completion instant, everything else shows
+  /// `createdAt`, rendered once through [DemoOrders.formatDateTime].
+  String get date {
+    final OrderStore store = OrderStore.instance;
+    final OrderStatus status =
+        store.statusFor(order.orderId) ?? order.status;
+    final DateTime? timestamp = store.displayTimestampFor(order, status: status);
+    return timestamp == null ? '' : DemoOrders.formatDateTime(timestamp);
+  }
+
+  /// Creation timestamp label, kept separate from [date] so searching still
+  /// matches an order by when it was placed even when a completed order now
+  /// displays its completion time instead.
+  String get createdLabel => order.createdAt == null
       ? ''
       : DemoOrders.formatDateTime(order.createdAt!);
 
