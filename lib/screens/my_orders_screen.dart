@@ -1,6 +1,12 @@
+
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../data/currency.dart';
+import '../data/demo_orders.dart';
 import '../data/order_store.dart';
+import '../data/seller_order_repository.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -8,6 +14,7 @@ import '../widgets/app_navigation.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/hover_press.dart';
+import '../widgets/order_item_image.dart';
 import '../widgets/page_header.dart';
 import 'order_details_screen.dart';
 
@@ -53,6 +60,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _syncOrdersToStore();
+        _refreshFromSupabase();
       }
     });
   }
@@ -80,6 +88,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     _ => _OrderFilter.all,
   };
 
+  /// Loads the orders this screen lists: the sample catalog first (so the
+  /// list is never blank), then Supabase. Mirrors `_refreshFromSupabase` on
+  /// My Products — a failure keeps whatever is already on screen.
+  Future<void> _refreshFromSupabase() async {
+    try {
+      await SellerOrderRepository().refresh(OrderStore.instance);
+    } catch (_) {
+      // Offline or backend unreachable — the list already holds whatever
+      // the repository restored.
+    }
+  }
+
   /// Updates search results immediately while typing.
   void _onSearchChanged(String value) {
     setState(() {
@@ -97,7 +117,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 
   String _statusOf(_Order order) =>
-      OrderStore.instance.statusFor(order.orderId)?.label ?? order.status;
+      (OrderStore.instance.statusFor(order.orderId) ?? order.order.status)
+          .label;
+
+  /// Every loaded order, projected onto the row view-model.
+  ///
+  /// This is the *only* list the page renders, and each row derives its item
+  /// count, thumbnails and total from that order's own item lines — the same
+  /// lines Order Details renders — so the two screens cannot disagree
+  /// (BUG-015).
+  List<_Order> get _orders => <_Order>[
+    for (final Order order in OrderStore.instance.orders) _Order(order),
+  ];
 
   /// Publishes the orders this screen actually shows (with the persisted
   /// status moves applied) as the single source for dashboard and
@@ -220,6 +251,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final orders = _visibleOrders;
+    // The artboard grows with the row count so orders past the design
+    // height scroll into view instead of being clipped away.
+    final double contentHeight = math.max(
+      MyOrdersScreen.designHeight,
+      orders.isEmpty ? MyOrdersScreen.designHeight : 241 + orders.length * 166.0 + 40,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
@@ -230,7 +267,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             Positioned.fill(
               child: DesignCanvas(
                 designWidth: MyOrdersScreen.designWidth,
-                designHeight: MyOrdersScreen.designHeight,
+                designHeight: contentHeight,
                 trimTop: MyOrdersScreen.trimTop,
                 child: Stack(
                   children: [
@@ -358,128 +395,82 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 }
 
-/// One order in the list.
+/// One order in the list — a thin projection over the stored [Order].
+///
+/// Nothing here is authored data: every field is derived from the order the
+/// store holds, so the count on this row is by construction the same count
+/// Order Details renders (BUG-015).
 class _Order {
-  const _Order({
-    required this.store,
-    required this.orderId,
-    required this.date,
-    required this.createdAt,
-    required this.recency,
-    required this.iconBg,
-    this.iconColor = const Color(0xFF5A4A1A),
-    required this.items,
-    required this.thumbImages,
-    required this.extra,
-    required this.price,
-    required this.amount,
-    required this.status,
-  });
+  _Order(this.order) {
+    final Color tile = _tileColors[_tileIndex(order.orderId)];
+    iconBg = tile;
+    iconColor =
+        tile == AppColors.darkCard ? Colors.white : const Color(0xFF5A4A1A);
+  }
 
-  final String store;
-  final String orderId;
-  final String date;
-  final DateTime createdAt;
-  final int recency;
-  final Color iconBg;
-  final Color iconColor;
-  final String items;
-  final List<String> thumbImages;
-  final String extra;
-  final String price;
-  final int amount;
-  final String status;
+  final Order order;
+
+  /// Tile colours cycled by order id, so the list keeps its varied look
+  /// without any particular order being special-cased.
+  static const List<Color> _tileColors = <Color>[
+    AppColors.orderYellowBg,
+    AppColors.orderBlueBg,
+    AppColors.darkCard,
+    AppColors.attentionRedBg,
+    AppColors.orderPurpleBg,
+  ];
+
+  static int _tileIndex(String orderId) {
+    if (orderId.isEmpty) return 0;
+    int hash = 0;
+    for (final int unit in orderId.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return hash % _tileColors.length;
+  }
+
+  late final Color iconBg;
+  late final Color iconColor;
+
+  String get store =>
+      (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
+
+  String get orderId => order.orderId;
+
+  String get date => order.createdAt == null
+      ? ''
+      : DemoOrders.formatDateTime(order.createdAt!);
+
+  DateTime get createdAt => order.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Order number used by newest/oldest sorting (#NX4582 -> 4582); falls
+  /// back to the creation instant for ids without digits.
+  int get recency {
+    final int digits =
+        int.tryParse(orderId.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    if (digits != 0) return digits;
+    return order.createdAt?.millisecondsSinceEpoch ?? 0;
+  }
+
+  /// Item count label — the order's own line count, the same number the
+  /// Order Items card draws.
+  String get items => '${order.itemCount} items';
+
+  /// First three product photos, like the design tile.
+  List<String> get thumbImages => <String>[
+    for (final OrderItem item in order.items.take(3)) item.imageUrl ?? '',
+  ];
+
+  /// Overflow chip shown when the order has more than three products.
+  String get extra =>
+      order.itemCount > 3 ? '+${order.itemCount - 3}' : '';
+
+  String get price => formatCurrency(order.finalTotal);
+
+  double get amount => order.finalTotal;
+
+  String get status => order.status.label;
 }
-
-final List<_Order> _orders = <_Order>[
-  _Order(
-    store: 'Akash Stores',
-    orderId: '#NX4582',
-    date: '12 Mar 2024, 10:30 AM',
-    createdAt: DateTime(2024, 3, 12, 10, 30),
-    recency: 4582,
-    iconBg: AppColors.orderYellowBg,
-    items: '4 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+1',
-    price: '\u20B92,400',
-    amount: 2400,
-    status: 'Accepted',
-  ),
-  _Order(
-    store: 'Hotel Green Leaf',
-    orderId: '#NX4581',
-    date: '12 Mar 2024, 4:20 AM',
-    createdAt: DateTime(2024, 3, 12, 4, 20),
-    recency: 4581,
-    iconBg: AppColors.orderBlueBg,
-    items: '2 items',
-    thumbImages: ['assets/order/tomatoes.png', 'assets/order/chillies.png'],
-    extra: '',
-    price: '\u20B91,400',
-    amount: 1400,
-    status: 'Accepted',
-  ),
-  _Order(
-    store: 'Annapoorna Mess',
-    orderId: '#NX4580',
-    date: '9 Mar 2024, 1:20 PM',
-    createdAt: DateTime(2024, 3, 9, 13, 20),
-    recency: 4580,
-    iconBg: AppColors.darkCard,
-    iconColor: Colors.white,
-    items: '5 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+2',
-    price: '\u20B93,400',
-    amount: 3400,
-    status: 'Pending',
-  ),
-  _Order(
-    store: 'Daily Needs',
-    orderId: '#NX4579',
-    date: '12 Mar 2024, 4:20 AM',
-    createdAt: DateTime(2024, 3, 12, 4, 20),
-    recency: 4579,
-    iconBg: AppColors.attentionRedBg,
-    items: '4 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+1',
-    price: '\u20B93,000',
-    amount: 3000,
-    status: 'Confirmed',
-  ),
-  _Order(
-    store: 'Daily Needs',
-    orderId: '#NX4578',
-    date: '12 Mar 2024, 4:20 AM',
-    createdAt: DateTime(2024, 3, 12, 4, 20),
-    recency: 4578,
-    iconBg: AppColors.orderPurpleBg,
-    items: '3 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '',
-    price: '\u20B93,500',
-    amount: 3500,
-    status: 'Delivered',
-  ),
-];
 
 enum _OrderFilter {
   all('All'),
@@ -1024,13 +1015,14 @@ class _OrderBlock extends StatelessWidget {
                     borderRadius: const BorderRadius.all(Radius.circular(10)),
                     border: Border.all(color: const Color(0x12000000)),
                   ),
-                  child: Image.asset(
-                    thumbImages[i],
-                    key: ValueKey<String>('order-thumb-$i'),
+                  child: OrderItemImage(
+                    key: ValueKey<String>(
+                      'order-thumb-$i',
+                    ),
+                    imageUrl: thumbImages[i],
                     width: 46,
                     height: 46,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
+                    fallback: const Icon(
                       Icons.eco_outlined,
                       size: 20,
                       color: Colors.white,

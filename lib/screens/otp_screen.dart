@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
+import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/seller_product_repository.dart';
 import '../data/session_store.dart';
@@ -28,11 +30,13 @@ import 'seller_home_screen.dart';
 /// the design, so on a matching device the layout renders 1:1; on shorter or
 /// wider viewports it scales down uniformly instead of overflowing.
 ///
-/// Nothing here advances on its own: verification only continues after
-/// [AuthFlow.verifyOtp] confirms the code with Firebase (or Android
-/// auto-retrieves it and [_routeAfterVerification] fires from the auto-verify
-/// handler). A verified login always lands on the home page — the onboarding
-/// steps are walked by the sign-up flow instead.
+/// Verification starts as soon as all six digits are typed; the Verify
+/// button stays available as an explicit alternative, but is no longer
+/// required. Verification only continues after [AuthFlow.verifyOtp] confirms
+/// the code with Firebase (or Android auto-retrieves it and
+/// [_routeAfterVerification] fires from the auto-verify handler). A verified
+/// login always lands on the home page — the onboarding steps are walked by
+/// the sign-up flow instead.
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key, required this.phone});
 
@@ -108,11 +112,20 @@ class _OtpScreenState extends State<OtpScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _verify() async {
-    if (_verifying || _code.length != OtpFieldRow.boxCount) return;
+  /// Keeps the displayed code in sync and starts verification the moment the
+  /// sixth digit arrives, so the button becomes a convenience rather than a
+  /// required second step.
+  void _onOtpChanged(String value) {
+    setState(() => _code = value);
+    if (value.length == OtpFieldRow.boxCount) _verify(value);
+  }
+
+  Future<void> _verify([String? code]) async {
+    final String enteredCode = code ?? _code;
+    if (_verifying || enteredCode.length != OtpFieldRow.boxCount) return;
     FocusScope.of(context).unfocus();
     setState(() => _verifying = true);
-    final String? error = await AuthFlow.instance.verifyOtp(_code);
+    final String? error = await AuthFlow.instance.verifyOtp(enteredCode);
     if (!mounted) return;
     setState(() => _verifying = false);
     if (error != null) {
@@ -185,6 +198,14 @@ class _OtpScreenState extends State<OtpScreen> {
       await SellerProductRepository().refresh(ProductStore.instance);
     } catch (_) {
       // Home still opens with whatever products are cached locally.
+    }
+
+    // And this seller's orders — OrderStore feeds My Orders, Order
+    // Details, the pickup-code state and the confirmation state alike.
+    try {
+      await SellerOrderRepository().refresh(OrderStore.instance);
+    } catch (_) {
+      // Offline login: My Orders keeps whatever it already holds.
     }
 
     // Pull the wallet ledger in the background — Profile reads it later.
@@ -527,8 +548,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     const SizedBox(height: 42),
                     OtpFieldRow(
                       key: _rowKey,
-                      onChanged: (String value) =>
-                          setState(() => _code = value),
+                      onChanged: _onOtpChanged,
                     ),
                     const SizedBox(height: 16),
                     Center(
@@ -569,8 +589,9 @@ class _VerifyButton extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Six digits typed — otherwise the tap would ask Firebase to verify a
-  /// partial code.
+  /// Kept as an explicit fallback even though the sixth digit already starts
+  /// verification. Six digits are still required, so a tap never asks Firebase
+  /// to verify a partial code.
   final bool enabled;
 
   final bool verifying;

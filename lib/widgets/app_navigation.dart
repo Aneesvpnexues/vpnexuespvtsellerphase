@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/sales_store.dart';
 import '../screens/add_products_screen.dart';
 import '../screens/bank_detaile.dart';
@@ -109,9 +112,13 @@ void goToOrders(BuildContext context) {
 /// Pass [completedOrderId] to move that order to delivered — the
 /// confirmation screen is the "order completed / collected" state.
 void goToOrdersRoot(BuildContext context, {String? completedOrderId}) {
-  // TEMPORARY: local status move until the database write exists.
   if (completedOrderId != null) {
-    OrderStore.instance.markOrder(completedOrderId, OrderStatus.delivered);
+    // The confirmation screen may be the first place the seller actually
+    // completes the order; stamp it before dropping back to the list.
+    // markDelivered is a no-op when the details slide already did so.
+    unawaited(
+      SellerOrderRepository.instance.markDelivered(completedOrderId),
+    );
   }
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
@@ -182,11 +189,15 @@ void goToProductDetails(BuildContext context, {Product? product}) {
 }
 
 /// Opens the pickup code entry state (Zeplin 154) for [orderId].
-void goToOrderPickupCode(BuildContext context, {String orderId = '#NX4582'}) {
+void goToOrderPickupCode(
+  BuildContext context, {
+  String orderId = '#NX4582',
+  Order? order,
+}) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderPickupCode),
-      builder: (_) => OrderPickupCodeScreen(orderId: orderId),
+      builder: (_) => OrderPickupCodeScreen(orderId: orderId, order: order),
     ),
   );
 }
@@ -194,23 +205,28 @@ void goToOrderPickupCode(BuildContext context, {String orderId = '#NX4582'}) {
 /// Opens the completed confirmation state (Zeplin 259) after the correct
 /// pickup code has been entered, recording the sale into [SalesStore] so
 /// the home Sales Overview reflects the purchase.
+///
+/// [order] carries the real total and line count when the caller has it;
+/// without it the sale falls back to [amount]/[itemsCount] and the screen
+/// keeps its design-copy defaults.
 void goToOrderConfirmation(
   BuildContext context, {
   double amount = 2840,
   int itemsCount = 3,
   String orderId = '#NX4582',
   DateTime? dateTime,
+  Order? order,
 }) {
   SalesStore.instance.recordSale(
-    amount: amount,
-    itemsCount: itemsCount,
+    amount: order?.finalTotal ?? amount,
+    itemsCount: order?.itemCount ?? itemsCount,
     orderId: orderId,
     dateTime: dateTime ?? DateTime.now(),
   );
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),
-      builder: (_) => OrderConfirmationScreen(orderId: orderId),
+      builder: (_) => OrderConfirmationScreen(orderId: orderId, order: order),
     ),
   );
 }

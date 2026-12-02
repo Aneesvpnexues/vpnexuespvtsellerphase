@@ -26,6 +26,11 @@ abstract final class StorageKeys {
   /// survives logout and splash re-display.
   static const String languageKey = 'language';
 
+  /// JSON `{newOrders, stockAlerts}` for the Settings notification switches.
+  /// Not session data, so a seller's choices survive logout and app restarts.
+  static const String notificationPreferencesKey =
+      'notification_preferences';
+
   /// Set once the one-time splash screen has been dismissed. Uninstalling
   /// the app clears the preferences, so a fresh install shows the splash
   /// exactly once again.

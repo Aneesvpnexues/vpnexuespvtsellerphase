@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import '../widgets/page_header.dart';
 import '../data/review_store.dart';
+import '../data/session_store.dart';
+import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -74,29 +76,18 @@ class _RatingSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ReviewStore.instance,
+      // The seller id comes from the active session/profile, so switching
+      // accounts must rebuild the summary with that account's numbers.
+      listenable: Listenable.merge(<Listenable>[
+        ReviewStore.instance,
+        SessionStore.instance,
+        SellerProfileStore.instance,
+      ]),
       builder: (context, _) {
-        final List<int> ratings = [
-          for (final ReviewEntry r in ReviewStore.instance.reviews)
-            r.rating,
-          for (final _Review r in _ReviewsCard.reviews)
-            r.rating,
-        ];
-
-        final int totalCount = ratings.length;
-
-        final double average = totalCount == 0
-            ? 0
-            : ratings.fold<int>(0, (a, b) => a + b) /
-                totalCount;
-
-        final List<int> starCounts = List<int>.filled(5, 0);
-
-        for (final int rating in ratings) {
-          if (rating >= 1 && rating <= 5) {
-            starCounts[5 - rating]++;
-          }
-        }
+        final ReviewStore store = ReviewStore.instance;
+        final int totalCount = store.reviewCount;
+        final double average = store.averageRating;
+        final List<int> starCounts = store.starCounts;
 
         final int maxCount = starCounts.fold<int>(
           0,
@@ -292,41 +283,6 @@ class _ReviewsCard extends StatelessWidget {
     color: AppColors.textPrimary,
   );
 
-  static const List<_Review> reviews = [
-    _Review(
-      initials: 'AN',
-      name: 'Anees',
-      rating: 5,
-      date: '14 Mar 2024',
-      comment:
-          'Fresh tomatoes every time and quick delivery. Excellent quality!',
-    ),
-    _Review(
-      initials: 'JH',
-      name: 'Jhon',
-      rating: 5,
-      date: '10 Mar 2024',
-      comment:
-          'Best seller in the market. Always delivers on time.',
-    ),
-    _Review(
-      initials: 'AJ',
-      name: 'Anjith',
-      rating: 4,
-      date: '2 Mar 2024',
-      comment:
-          'Good produce overall. Packing could be better.',
-    ),
-    _Review(
-      initials: 'SE',
-      name: 'Senthil',
-      rating: 5,
-      date: '25 Feb 2024',
-      comment:
-          'Consistent quality on every single order.',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -354,10 +310,15 @@ class _ReviewsCard extends StatelessWidget {
           const SizedBox(height: 12),
 
           ListenableBuilder(
-            listenable: ReviewStore.instance,
+            listenable: Listenable.merge(<Listenable>[
+              ReviewStore.instance,
+              SessionStore.instance,
+              SellerProfileStore.instance,
+            ]),
             builder: (context, _) {
-              final List<_Review> submitted =
-                  ReviewStore.instance.reviews.map((r) {
+              // Only this account's submitted + placeholder reviews.
+              final List<_Review> all = ReviewStore.instance.allReviews
+                  .map((ReviewEntry r) {
                 return _Review(
                   initials: r.initials,
                   name: r.name,
@@ -366,11 +327,6 @@ class _ReviewsCard extends StatelessWidget {
                   comment: r.comment,
                 );
               }).toList();
-
-              final List<_Review> all = [
-                ...submitted,
-                ...reviews,
-              ].take(reviews.length).toList();
 
               if (all.isEmpty) {
                 return const Padding(

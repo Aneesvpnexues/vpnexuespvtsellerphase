@@ -4,6 +4,16 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Backend rows may carry either a legacy integer id or a UUID string. The
+/// app only uses [Order.id] for display/keys; `order_id` is the stable identity
+/// everywhere else, so an unconvertible id simply becomes 0 instead of
+/// throwing while parsing a whole orders response (BUG-002).
+int _parseNumericId(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
 enum OrderStatus {
   pending('pending', 'Pending'),
   accepted('accepted', 'Accepted'),
@@ -133,6 +143,7 @@ class OrderItem {
     required this.rate,
     required this.totalPrice,
     required this.productName,
+    this.imageUrl,
   });
 
   final int id;
@@ -144,15 +155,33 @@ class OrderItem {
   final double totalPrice;
   final String productName;
 
+  /// Product photo for this line, stored next to [productName] on
+  /// `order_items.product_image` (same denormalisation, so one round trip
+  /// renders the whole card). Null for rows written before that column
+  /// existed — the UI then falls back to its placeholder tile.
+  final String? imageUrl;
+
+  /// What this line costs. `total_price` wins when the row carries one;
+  /// quantity x rate is computed instead so a row whose total was never
+  /// written still renders a correct price instead of `₹0`.
+  double get lineTotal =>
+      totalPrice != 0 ? totalPrice : quantity.toDouble() * rate;
+
+  /// `"20 kg"` style quantity label used by the Order Items card.
+  String get quantityLabel => unit.isEmpty ? '$quantity' : '$quantity $unit';
+
   factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
-    id: json['id'] as int? ?? 0,
-    orderId: json['order_id'] as int? ?? 0,
-    productId: json['product_id'] as int? ?? 0,
+    id: _parseNumericId(json['id']),
+    orderId: _parseNumericId(json['order_id']),
+    productId: _parseNumericId(json['product_id']),
     quantity: json['quantity'] as int? ?? 0,
     unit: json['unit'] as String? ?? 'kg',
     rate: (json['rate'] as num?)?.toDouble() ?? 0.0,
     totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
     productName: json['product_name'] as String? ?? '',
+    imageUrl: (json['product_image'] as String?)?.trim().isEmpty ?? true
+        ? null
+        : (json['product_image'] as String).trim(),
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -164,6 +193,7 @@ class OrderItem {
     'rate': rate,
     'total_price': totalPrice,
     'product_name': productName,
+    if (imageUrl != null) 'product_image': imageUrl,
   };
 }
 
@@ -185,9 +215,11 @@ class Order {
     this.items = const <OrderItem>[],
     this.createdAt,
     this.updatedAt,
+    this.deliveredAt,
     this.buyerName,
     this.buyerLocation,
     this.buyerPhone,
+    this.buyerType,
   });
 
   final int id;
@@ -206,15 +238,32 @@ class Order {
   final List<OrderItem> items;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// When the order actually moved to Delivered. Written by the backend
+  /// trigger on the status transition; the app only falls back to a local
+  /// timestamp while offline (BUG-002).
+  final DateTime? deliveredAt;
   final String? buyerName;
   final String? buyerLocation;
   final String? buyerPhone;
 
-  double get subtotal => items.fold(0.0, (sum, item) => sum + item.totalPrice);
+  /// Buyer category badge ("Retailer", "Mess", …). Optional: the `orders`
+  /// table does not carry it, so screens fall back to a neutral default.
+  final String? buyerType;
+
+  double get subtotal => items.fold(0.0, (sum, item) => sum + item.lineTotal);
   double get finalTotal => subtotal + deliveryCharges;
 
+  /// Number of product lines on this order — the single value both the
+  /// My Orders list ("5 items") and the Order Details card count from, so
+  /// the two can never disagree (BUG-015).
+  int get itemCount => items.length;
+
+  /// True when [items] carries at least one line.
+  bool get hasItems => items.isNotEmpty;
+
   factory Order.fromJson(Map<String, dynamic> json) => Order(
-    id: json['id'] as int? ?? 0,
+    id: _parseNumericId(json['id']),
     orderId: json['order_id'] as String? ?? '',
     buyerId: json['buyer_id'] as String? ?? '',
     sellerId: json['seller_id'] as String? ?? '',
@@ -229,15 +278,25 @@ class Order {
     sellerNote: json['seller_note'] as String?,
     buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? true,
     deliveryEnabled: json['delivery_enabled'] as bool? ?? false,
+    // Embedded `order_items(*)` rows — dropping these (as this parser used
+    // to) is what made Order Details fall back to a fixed item list.
+    items: <OrderItem>[
+      for (final Object? raw in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
+        if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
+    ],
     createdAt: json['created_at'] != null
         ? DateTime.parse(json['created_at'])
         : null,
     updatedAt: json['updated_at'] != null
         ? DateTime.parse(json['updated_at'])
         : null,
+    deliveredAt: json['delivered_at'] != null
+        ? DateTime.parse(json['delivered_at'] as String)
+        : null,
     buyerName: json['buyer_name'] as String?,
     buyerLocation: json['buyer_location'] as String?,
     buyerPhone: json['buyer_phone'] as String?,
+    buyerType: json['buyer_type'] as String?,
   );
 
   Order copyWith({
@@ -257,9 +316,11 @@ class Order {
     List<OrderItem>? items,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? deliveredAt,
     String? buyerName,
     String? buyerLocation,
     String? buyerPhone,
+    String? buyerType,
   }) => Order(
     id: id ?? this.id,
     orderId: orderId ?? this.orderId,
@@ -277,9 +338,11 @@ class Order {
     items: items ?? this.items,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    deliveredAt: deliveredAt ?? this.deliveredAt,
     buyerName: buyerName ?? this.buyerName,
     buyerLocation: buyerLocation ?? this.buyerLocation,
     buyerPhone: buyerPhone ?? this.buyerPhone,
+    buyerType: buyerType ?? this.buyerType,
   );
 }
 
@@ -294,20 +357,22 @@ class OrderSummary {
 
 class OrderStore extends ChangeNotifier {
   OrderStore._() {
-    _ready = _init();
-  }
-
-  Future<void> _init() async {
-    await _loadSavedStatuses();
+    _ready = _loadSavedOverrides();
   }
 
   static final OrderStore instance = OrderStore._();
   static const String _statusStorageKey = 'seller_order_statuses_v1';
 
+  /// Delivery completion instants, kept apart from statuses so a status-only
+  /// write can never erase the time an order was marked Delivered (BUG-002).
+  static const String _deliveryTimeStorageKey =
+      'seller_order_delivery_times_v1';
+
   List<Order> _orders = <Order>[];
   bool _isLoading = false;
   String? _loadError;
   Map<String, OrderStatus> _localStatus = <String, OrderStatus>{};
+  Map<String, DateTime> _deliveryTimes = <String, DateTime>{};
   late final Future<void> _ready;
 
   /// Order ids and statuses published by the visible order list. Both the
@@ -426,53 +491,126 @@ class OrderStore extends ChangeNotifier {
     return null;
   }
 
+  /// Alias kept for the screens that already resolve orders by id.
+  Order? orderById(String orderId) => orderForId(orderId);
+
+  /// Whether anything has been loaded yet.
+  bool get hasOrders => _orders.isNotEmpty;
+
   OrderStatus? statusFor(String orderId) => _localStatus[orderId];
   OrderStatus statusOf(
     String orderId, {
     OrderStatus fallback = OrderStatus.pending,
   }) => _localStatus[orderId] ?? fallback;
 
-  Future<void> _loadSavedStatuses() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_statusStorageKey);
-    if (saved == null || saved.isEmpty) return;
+  /// Completion time captured for [orderId], when one has been recorded.
+  DateTime? deliveredAtOf(String orderId) => _deliveryTimes[orderId];
 
-    final decoded = Map<String, dynamic>.from(
-      // Stored JSON is decoded below using dart:convert.
-      jsonDecode(saved) as Map,
-    );
-    _localStatus = decoded.map(
-      (key, value) => MapEntry(key, OrderStatus.parseStatus(value as String?)),
-    );
-    _applyStatusesToOrders();
-    notifyListeners();
+  Future<void> _loadSavedOverrides() async {
+    await _loadSavedStatuses();
+    await _loadSavedDeliveryTimes();
+  }
+
+  Future<void> _loadSavedStatuses() async {
+    // Never let a missing/broken prefs store poison `_ready`: every writer
+    // awaits it, and a rejected future here would surface as an unhandled
+    // async error (notably under `flutter test`, where no plugin exists).
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_statusStorageKey);
+      if (saved == null || saved.isEmpty) return;
+
+      final decoded = Map<String, dynamic>.from(
+        // Stored JSON is decoded below using dart:convert.
+        jsonDecode(saved) as Map,
+      );
+      final Map<String, OrderStatus> loaded = decoded.map(
+        (key, value) => MapEntry(key, OrderStatus.parseStatus(value as String?)),
+      );
+      // Statuses marked in this session — possibly before storage became
+      // readable — are newer than the snapshot on disk, so they win.
+      loaded.addAll(_localStatus);
+      _localStatus = loaded;
+      _applyStatusesToOrders();
+      notifyListeners();
+    } catch (_) {
+      // Unreadable storage — start with no saved overrides.
+    }
+  }
+
+  Future<void> _loadSavedDeliveryTimes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_deliveryTimeStorageKey);
+      if (saved == null || saved.isEmpty) return;
+
+      final decoded = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+      final Map<String, DateTime> loaded = <String, DateTime>{};
+      decoded.forEach((String key, dynamic value) {
+        final DateTime? parsed = DateTime.tryParse(value as String? ?? '');
+        if (parsed != null) loaded[key] = parsed.toUtc();
+      });
+      // Times stamped in this session are newer than the disk snapshot.
+      loaded.addAll(_deliveryTimes);
+      _deliveryTimes = loaded;
+      _applyStatusesToOrders();
+      notifyListeners();
+    } catch (_) {
+      // Unreadable storage — keep the in-memory timestamps.
+    }
   }
 
   Future<void> _saveStatuses() async {
-    final prefs = await SharedPreferences.getInstance();
-    final serialized = _localStatus.map(
-      (key, status) => MapEntry(key, status.value),
-    );
-    await prefs.setString(_statusStorageKey, jsonEncode(serialized));
+    // Fire-and-forget from the callers' perspective: an unreachable prefs
+    // plugin (widget tests, a wedged store) must never block the in-memory
+    // status move the caller is waiting on.
+    try {
+      // Let the disk snapshot load first so this write merges with it
+      // instead of replacing saved values with a partial map.
+      await _ready;
+      final prefs = await SharedPreferences.getInstance();
+      final serialized = _localStatus.map(
+        (key, status) => MapEntry(key, status.value),
+      );
+      await prefs.setString(_statusStorageKey, jsonEncode(serialized));
+      final serializedTimes = _deliveryTimes.map(
+        (key, value) => MapEntry(key, value.toIso8601String()),
+      );
+      await prefs.setString(
+        _deliveryTimeStorageKey,
+        jsonEncode(serializedTimes),
+      );
+    } catch (_) {
+      // Nothing to persist to — the in-memory override still applies.
+    }
   }
 
   void _applyStatusesToOrders() {
-    if (_orders.isEmpty || _localStatus.isEmpty) return;
+    if (_orders.isEmpty ||
+        (_localStatus.isEmpty && _deliveryTimes.isEmpty)) {
+      return;
+    }
     _orders = List<Order>.unmodifiable(
       _orders.map((order) {
         final savedStatus = _localStatus[order.orderId];
-        return savedStatus == null
-            ? order
-            : order.copyWith(status: savedStatus);
+        final savedTime = _deliveryTimes[order.orderId];
+        if (savedStatus == null && savedTime == null) return order;
+        return order.copyWith(
+          status: savedStatus ?? order.status,
+          // A backend timestamp wins; the local one is the offline fallback.
+          deliveredAt: order.deliveredAt ?? savedTime,
+        );
       }),
     );
   }
 
   Future<void> markOrder(String orderId, OrderStatus status) async {
     if (orderId.isEmpty) return;
-    await _ready;
     if (_localStatus[orderId] == status) return;
 
+    // In-memory move first: the UI listens for this, and it must never wait
+    // on a prefs store that may be slow or unavailable (BUG-015 fix — the
+    // order screens drive their status straight off this store).
     _localStatus[orderId] = status;
     final index = _orders.indexWhere((order) => order.orderId == orderId);
     if (index != -1) {
@@ -480,44 +618,127 @@ class OrderStore extends ChangeNotifier {
       updated[index] = updated[index].copyWith(status: status);
       _orders = List<Order>.unmodifiable(updated);
     }
-    await _saveStatuses();
     notifyListeners();
+
+    // Persistence is best-effort; `_saveStatuses` waits for the disk
+    // snapshot to load first so this write cannot drop saved values.
+    await _saveStatuses();
   }
 
+  /// Marks [orderId] Delivered and captures the exact moment it happened.
+  ///
+  /// The timestamp is stored in UTC and used as the local fallback until the
+  /// backend's own `delivered_at` arrives (BUG-002). A second call never
+  /// overwrites the first completion time.
+  Future<void> markDelivered(String orderId, DateTime timestamp) async {
+    if (orderId.isEmpty) return;
+    if (_localStatus[orderId] == OrderStatus.delivered &&
+        _deliveryTimes[orderId] != null) {
+      return;
+    }
+
+    final DateTime utc = timestamp.toUtc();
+    _localStatus[orderId] = OrderStatus.delivered;
+    _deliveryTimes.putIfAbsent(orderId, () => utc);
+    final DateTime completion = _deliveryTimes[orderId]!;
+
+    final index = _orders.indexWhere((order) => order.orderId == orderId);
+    if (index != -1) {
+      final updated = List<Order>.of(_orders);
+      updated[index] = updated[index].copyWith(
+        status: OrderStatus.delivered,
+        deliveredAt: completion,
+        updatedAt: completion,
+      );
+      _orders = List<Order>.unmodifiable(updated);
+    }
+    notifyListeners();
+    await _saveStatuses();
+  }
+
+  /// Replaces a loaded order with the row returned by the backend, keeping
+  /// the server-generated delivery time as the display source of truth.
+  Future<void> applyRemoteOrder(Order remote) async {
+    final String id = remote.orderId;
+    final int index = _orders.indexWhere(
+      (Order order) => id.isNotEmpty
+          ? order.orderId == id
+          : remote.id != 0 && order.id == remote.id,
+    );
+    if (index == -1) return;
+
+    DateTime? completion = remote.deliveredAt?.toUtc();
+    if (completion != null) {
+      _deliveryTimes[id] = completion;
+    } else {
+      completion = _deliveryTimes[id];
+    }
+    _localStatus[id] = remote.status;
+
+    final List<Order> updated = List<Order>.of(_orders);
+    updated[index] = remote.copyWith(
+      status: _localStatus[id],
+      deliveredAt: completion,
+    );
+    _orders = List<Order>.unmodifiable(updated);
+    notifyListeners();
+    await _saveStatuses();
+  }
+
+  /// Replaces the order list. Applies whatever statuses and delivery times
+  /// are known so far; values still loading from disk are applied by
+  /// [_loadSavedOverrides] via [_applyStatusesToOrders] when they arrive.
   Future<void> setOrders(List<Order> orders) async {
     await _ready;
     _loadError = null;
     _orders = List<Order>.unmodifiable(
-      orders.map((order) {
+      orders.map((Order order) {
         final savedStatus = _localStatus[order.orderId];
-        return savedStatus == null
-            ? order
-            : order.copyWith(status: savedStatus);
+        final savedTime = _deliveryTimes[order.orderId];
+        if (savedStatus == null && savedTime == null) return order;
+        return order.copyWith(
+          status: savedStatus ?? order.status,
+          deliveredAt: order.deliveredAt ?? savedTime,
+        );
       }),
     );
     notifyListeners();
   }
 
   Future<void> addOrder(Order order) async {
-    await _ready;
     _loadError = null;
     final savedStatus = _localStatus[order.orderId];
-    final orderToAdd = savedStatus == null
+    final savedTime = _deliveryTimes[order.orderId];
+    final Order orderToAdd = savedStatus == null && savedTime == null
         ? order
-        : order.copyWith(status: savedStatus);
+        : order.copyWith(
+            status: savedStatus ?? order.status,
+            deliveredAt: order.deliveredAt ?? savedTime,
+          );
     _orders = <Order>[orderToAdd, ..._orders];
     notifyListeners();
+    await _saveStatuses();
   }
 
   Future<void> clear() async {
-    await _ready;
     _orders = <Order>[];
     _feed.clear();
     _localStatus.clear();
+    _deliveryTimes.clear();
     _loadError = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_statusStorageKey);
+    await prefs.remove(_deliveryTimeStorageKey);
     notifyListeners();
+    // Best-effort erase: the in-memory state is already cleared even when
+    // the prefs plugin is unavailable (e.g. under widget tests).
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_statusStorageKey);
+      await prefs.remove(_deliveryTimeStorageKey);
+    } catch (_) {
+      // Nothing to erase.
+    }
   }
 
   void setLoading(bool loading) {

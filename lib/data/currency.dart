@@ -124,3 +124,28 @@ String _formatNumber(int value, bool useIndianGrouping) {
     return '${buf.toString().split('').reversed.join()}.00';
   }
 }
+
+/// Formats a money amount the way the order surfaces do: `₹2,840` for whole
+/// rupees and `₹24.50` when the value carries paise, with 3-digit grouping.
+///
+/// Used by *both* My Orders and Order Details so a total can never print as
+/// `₹2,400` in one place and `₹2,400.00` in another (BUG-015).
+String formatAmount(num amount) {
+  final bool negative = amount < 0;
+  final num abs = negative ? -amount : amount;
+  final bool whole = abs == abs.roundToDouble();
+  final String plain = whole
+      ? abs.round().toString()
+      : abs.toStringAsFixed(2);
+
+  final int dot = plain.indexOf('.');
+  final String intPart = dot < 0 ? plain : plain.substring(0, dot);
+  final String fraction = dot < 0 ? '' : plain.substring(dot);
+
+  final StringBuffer grouped = StringBuffer();
+  for (int i = 0; i < intPart.length; i++) {
+    if (i > 0 && (intPart.length - i) % 3 == 0) grouped.write(',');
+    grouped.write(intPart[i]);
+  }
+  return '${negative ? '-' : ''}₹$grouped$fraction';
+}

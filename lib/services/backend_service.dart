@@ -116,8 +116,9 @@ class BackendService {
   /// Uploads one KYC document (AADHAAR, PAN or BUSINESS_REGISTRATION).
   ///
   /// The file is stored in the backend's private Supabase bucket; only a
-  /// pointer row comes back.
-  static Future<void> uploadKycDocument(
+  /// pointer row comes back. The backend replaces an existing document of the
+  /// same type and returns the new row, whose review status starts as PENDING.
+  static Future<Map<String, dynamic>> uploadKycDocument(
     String idToken, {
     required String docType,
     required List<int> bytes,
@@ -143,6 +144,75 @@ class BackendService {
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, _messageOf(res.body));
     }
+
+    final Map<String, dynamic> body = _decode(res.body);
+    if (body.isNotEmpty) return body;
+
+    // A 204/empty body still means the upload succeeded. The backend's
+    // SellerKycDocument is created with status PENDING, so that is the only
+    // status we may infer without a response body.
+    return <String, dynamic>{
+      'docType': docType,
+      'filename': filename,
+      'status': 'PENDING',
+      'sizeBytes': bytes.length,
+    };
+  }
+
+  /// Every KYC document row the authenticated seller has on record.
+  ///
+  /// `GET /onboarding/status` includes the same list, but this dedicated call
+  /// keeps the Profile/KYC screen independent of onboarding-step state.
+  static Future<List<Map<String, dynamic>>> getKycDocuments(
+    String idToken,
+  ) async {
+    final res = await http.get(
+      Uri.parse('$base/onboarding/kyc/documents'),
+      headers: _authHeaders(idToken),
+    );
+    if (res.statusCode >= 400) {
+      throw ApiException(res.statusCode, _messageOf(res.body));
+    }
+
+    final Object? decoded = _decodeList(res.body);
+    final List<Object?> rows = switch (decoded) {
+      // Older deployments expose the same rows through onboarding status.
+      Map<String, dynamic> map when map['documents'] is List =>
+        List<Object?>.from(map['documents'] as List),
+      List<Object?> list => list,
+      _ => const <Object?>[],
+    };
+    return rows
+        .whereType<Map>()
+        .map((Map row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  /// Short-lived, authenticated preview URL for one stored KYC document.
+  ///
+  /// The backend must authorize the document id against the caller's UID and
+  /// return a signed URL; storage paths are never sent to the app. A 404 here
+  /// simply means the deployed backend has not added the secure view endpoint.
+  static Future<String?> getKycDocumentViewUrl(
+    String idToken,
+    String documentId,
+  ) async {
+    final String encodedId = Uri.encodeComponent(documentId);
+    final res = await http.get(
+      Uri.parse('$base/onboarding/kyc/documents/$encodedId/view'),
+      headers: _authHeaders(idToken),
+    );
+    if (res.statusCode >= 400) {
+      throw ApiException(res.statusCode, _messageOf(res.body));
+    }
+    final Map<String, dynamic> body = _decode(res.body);
+    final String url = (body['url'] ??
+            body['signedUrl'] ??
+            body['viewUrl'] ??
+            '')
+        .toString()
+        .trim();
+    return url.isEmpty ? null : url;
   }
 
   /// Which onboarding step is next — use this after login so a returning
@@ -182,6 +252,15 @@ class BackendService {
       return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
     } catch (_) {
       return <String, dynamic>{};
+    }
+  }
+
+  static Object? _decodeList(String body) {
+    if (body.trim().isEmpty) return const <dynamic>[];
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return const <dynamic>[];
     }
   }
 

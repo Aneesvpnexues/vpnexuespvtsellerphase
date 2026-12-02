@@ -4,7 +4,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
+import '../data/kyc_document.dart';
 import '../data/seller_profile_store.dart';
+import '../data/supabase_kyc_storage.dart';
 import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../services/kyc_document_validator.dart';
@@ -19,7 +21,12 @@ typedef DocumentPicker = Future<PickedDocument?> Function();
 
 /// A document selected from the device's file browser.
 class PickedDocument {
-  const PickedDocument({required this.name, this.path, this.bytes, this.mimeType});
+  const PickedDocument({
+    required this.name,
+    this.path,
+    this.bytes,
+    this.mimeType,
+  });
 
   final String name;
   final String? path;
@@ -86,9 +93,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   _DocumentSlot? _pickingSlot;
   bool _saving = false;
 
-  /// Set when the seller taps Continue while a document is still missing:
-  /// each empty card's upload icon then turns into the red warning icon
-  /// (same button, same position) until it is filled.
+  /// Set when the seller taps Continue while a mandatory document is still
+  /// missing: that empty card's upload icon then turns into the red warning
+  /// icon (same button, same position) until it is filled. The optional
+  /// business/GST card never warns.
   bool _missingWarned = false;
 
   /// True once the KYC row has actually been read back from Supabase. Only
@@ -98,17 +106,24 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   /// never trap them (they could not re-upload offline either).
   bool _serverRowRead = false;
 
+  /// Only these documents gate the onboarding step. The business/GST card is
+  /// optional ("if available"), so its absence never blocks Continue.
+  static const List<_DocumentSlot> _mandatorySlots = <_DocumentSlot>[
+    _DocumentSlot.aadhaar,
+    _DocumentSlot.pan,
+  ];
+
   /// Which Supabase columns hold each card's document (metadata first, the
   /// legacy Cloudinary URL column as the second chance).
   static const Map<_DocumentSlot, List<String>> _slotKeys =
       <_DocumentSlot, List<String>>{
-    _DocumentSlot.aadhaar: <String>['aadhaar_file_name', 'aadhaar_card'],
-    _DocumentSlot.pan: <String>['pan_file_name', 'pan_card'],
-    _DocumentSlot.business: <String>[
-      'business_file_name',
-      'business_registration',
-    ],
-  };
+        _DocumentSlot.aadhaar: <String>['aadhaar_file_name', 'aadhaar_card'],
+        _DocumentSlot.pan: <String>['pan_file_name', 'pan_card'],
+        _DocumentSlot.business: <String>[
+          'business_file_name',
+          'business_registration',
+        ],
+      };
 
   @override
   void initState() {
@@ -145,8 +160,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
       // carries a value, so a row from before the column existed (or a
       // fallback select that missed it) keeps null and the cards fall back
       // to a conservative state instead of a guess.
-      final String status =
-          (row['kyc_status'] ?? '').toString().trim().toLowerCase();
+      final String status = (row['kyc_status'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
       setState(() {
         // The server answered, so the gate may now trust the (possibly
         // empty) record instead of the login-time completion flag.
@@ -196,7 +213,11 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppStrings.trOf(context, 'Could not open the file picker.'))),
+            SnackBar(
+              content: Text(
+                AppStrings.trOf(context, 'Could not open the file picker.'),
+              ),
+            ),
           );
         }
       }
@@ -213,7 +234,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                AppStrings.trOf(context, KycDocumentValidator.messageFor(issue)),
+                AppStrings.trOf(
+                  context,
+                  KycDocumentValidator.messageFor(issue),
+                ),
               ),
             ),
           );
@@ -357,20 +381,20 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
     }
   }
 
-  /// True when every one of the three mandatory documents is present — a
-  /// validated pick from this visit or a file already on record. STEP 03
-  /// cannot be left until all three cards are filled.
-  bool get _allDocumentsPresent =>
-      _DocumentSlot.values.every(_slotHasDocument);
+  /// True when Aadhaar and PAN are present — a validated pick from this visit
+  /// or a file already on record. STEP 03 cannot be left until both mandatory
+  /// cards are filled; the business/GST document is optional.
+  bool get _mandatoryDocumentsPresent =>
+      _mandatorySlots.every(_slotHasDocument);
 
-  /// The Continue gate. Normally all three documents must be present; the
+  /// The Continue gate. Normally Aadhaar and PAN must be present; the
   /// completion flag restored at login only stands in for them while the KYC
   /// row could not be read at all, so a failed load can never trap a seller
   /// who already finished this section (they could not re-upload offline
-  /// either). Once the row has been read the record is authoritative and all
-  /// three documents are required.
+  /// either). Once the row has been read the record is authoritative and both
+  /// mandatory documents are required.
   bool get _canContinue {
-    if (_allDocumentsPresent) return true;
+    if (_mandatoryDocumentsPresent) return true;
     if (_serverRowRead) return false;
     return SellerProfileStore.instance.verificationComplete;
   }
@@ -382,7 +406,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
     if (_saving || _canContinue) return;
     setState(() => _missingWarned = true);
     _showMessage(
-      AppStrings.trOf(context, 'Upload all three documents to continue.'),
+      AppStrings.trOf(context, 'Upload Aadhaar and PAN documents to continue.'),
     );
   }
 
@@ -396,20 +420,26 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
       final KycDocumentIssue? issue = await _validate(document);
       if (issue != null) {
         if (!mounted) return;
-        _showMessage(AppStrings.trOf(context, KycDocumentValidator.messageFor(issue)));
+        _showMessage(
+          AppStrings.trOf(context, KycDocumentValidator.messageFor(issue)),
+        );
         return;
       }
     }
 
-    // All three documents are mandatory: a missing one blocks the step and
-    // marks its card, instead of letting the seller walk on with a gap or
-    // being told a fake success. The button is disabled in that state as
-    // well — this guard covers a stale tap.
+    // Aadhaar and PAN are mandatory: a missing one blocks the step and marks
+    // its card, instead of letting the seller walk on with a gap or being told
+    // a fake success. The business/GST document is optional, so it is not
+    // checked here. The button is disabled in that state as well — this guard
+    // covers a stale tap.
     if (!_canContinue) {
       if (!mounted) return;
       setState(() => _missingWarned = true);
       _showMessage(
-        AppStrings.trOf(context, 'Upload all three documents to continue.'),
+        AppStrings.trOf(
+          context,
+          'Upload Aadhaar and PAN documents to continue.',
+        ),
       );
       return;
     }
@@ -419,15 +449,54 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
     setState(() => _saving = true);
 
     try {
-      // Metadata only: the files themselves stay on this device in this
-      // phase (no Cloudinary upload yet), but their names and the review
-      // status go to Supabase so any device can show what is on file. Only
-      // the slots picked now are written — earlier documents are untouched.
+      // Upload newly picked files to the private Supabase KYC bucket and store
+      // their file names + storage paths. Existing on-record documents are not
+      // overwritten when the seller did not pick a new file in this visit.
       if (_documents.isNotEmpty) {
+        final SupabaseKycStorage storage = SupabaseKycStorage();
+        final SellerProfileStore store = SellerProfileStore.instance;
+        final String ownerId = store.userId.trim().isNotEmpty
+            ? store.userId.trim()
+            : store.registrationId.trim();
+
+        String? aadhaarPath;
+        String? panPath;
+        String? businessPath;
+
+        Future<String?> uploadSlot(_DocumentSlot slot) async {
+          final PickedDocument? doc = _documents[slot];
+          if (doc == null) return null;
+          final Uint8List? bytes = _bytesOf(doc);
+          if (bytes == null) {
+            throw ApiException(
+              'Could not read ${doc.name}. Please pick it again.',
+            );
+          }
+          final KycDocumentSlot kycSlot = switch (slot) {
+            _DocumentSlot.aadhaar => KycDocumentSlot.aadhaar,
+            _DocumentSlot.pan => KycDocumentSlot.pan,
+            _DocumentSlot.business => KycDocumentSlot.business,
+          };
+          return storage.upload(
+            ownerId: ownerId,
+            slot: kycSlot,
+            filename: doc.name,
+            bytes: bytes,
+            contentType: doc.mimeType ?? _mimeFromName(doc.name),
+          );
+        }
+
+        aadhaarPath = await uploadSlot(_DocumentSlot.aadhaar);
+        panPath = await uploadSlot(_DocumentSlot.pan);
+        businessPath = await uploadSlot(_DocumentSlot.business);
+
         await SupabaseProductApi().saveVerifyDetails(
           aadhaarFileName: _fileNameOf(_DocumentSlot.aadhaar),
           panFileName: _fileNameOf(_DocumentSlot.pan),
           businessFileName: _fileNameOf(_DocumentSlot.business),
+          aadhaarStoragePath: aadhaarPath,
+          panStoragePath: panPath,
+          businessStoragePath: businessPath,
           kycStatus: 'submitted',
         );
       }
@@ -442,7 +511,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       _showMessage(
-        AppStrings.trOf(context, 'Could not save your documents. Please try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not save your documents. Please try again.',
+        ),
       );
       debugPrint('[Verify] saveVerifyDetails failed: $error');
       return;
@@ -515,11 +587,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 384.37,
                   child: _PcPercent(percent: percent),
                 ),
-                Positioned(
-                  left: 34,
-                  top: 406,
-                  child: _PcBar(percent: percent),
-                ),
+                Positioned(left: 34, top: 406, child: _PcBar(percent: percent)),
                 // Verification details section.
                 const Positioned(left: 26, top: 452, child: _SectionTick()),
                 const Positioned(
@@ -538,7 +606,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 532.94,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.aadhaar)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(context, 'For individual farmers'),
+                    defaultText: AppStrings.trOf(
+                      context,
+                      'For individual farmers',
+                    ),
                     text: _fileNameOf(_DocumentSlot.aadhaar),
                   ),
                 ),
@@ -560,7 +631,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 609.81,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.pan)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(context, 'For businesses / traders'),
+                    defaultText: AppStrings.trOf(
+                      context,
+                      'For businesses / traders',
+                    ),
                     text: _fileNameOf(_DocumentSlot.pan),
                   ),
                 ),
@@ -585,7 +659,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 686.49,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.business)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(context, 'FSSAI / Udyam / GST (if available)'),
+                    defaultText: AppStrings.trOf(
+                      context,
+                      'FSSAI / Udyam / GST (if available)',
+                    ),
                     text: _fileNameOf(_DocumentSlot.business),
                   ),
                 ),
@@ -594,9 +671,6 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 672,
                   child: _DocStatusBadge(
                     status: _statusOf(_DocumentSlot.business),
-                    warnMissing:
-                        _missingWarned &&
-                        !_slotHasDocument(_DocumentSlot.business),
                   ),
                 ),
                 // Transparent hit targets covering each full card so taps on
@@ -645,7 +719,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
               ],
             ),
           ),
-          // The CTA stays disabled until all three documents are present.
+          // The CTA stays disabled until Aadhaar and PAN are present.
           // A disabled ContinueButton drops its own onTap, so this outer
           // detector is what lets a blocked tap still surface the missing
           // document warnings; while enabled it stays inert (null onTap) and
@@ -725,7 +799,10 @@ class _StepLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'STEP 03'), style: AppTextStyles.stepLabel);
+    return Text(
+      AppStrings.trOf(context, 'STEP 03'),
+      style: AppTextStyles.stepLabel,
+    );
   }
 }
 
@@ -734,7 +811,10 @@ class _TitleLead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Verify your'), style: AppTextStyles.headingLarge);
+    return Text(
+      AppStrings.trOf(context, 'Verify your'),
+      style: AppTextStyles.headingLarge,
+    );
   }
 }
 
@@ -743,7 +823,10 @@ class _TitleAccent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'details'), style: AppTextStyles.headingMint);
+    return Text(
+      AppStrings.trOf(context, 'details'),
+      style: AppTextStyles.headingMint,
+    );
   }
 }
 
@@ -841,7 +924,10 @@ class _PcLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Profile Completion'), style: AppTextStyles.pcLabel);
+    return Text(
+      AppStrings.trOf(context, 'Profile Completion'),
+      style: AppTextStyles.pcLabel,
+    );
   }
 }
 
@@ -853,7 +939,10 @@ class _PcPercent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, '$percent%'), style: AppTextStyles.pcPercent);
+    return Text(
+      AppStrings.trOf(context, '$percent%'),
+      style: AppTextStyles.pcPercent,
+    );
   }
 }
 
@@ -938,7 +1027,7 @@ class _PillNote extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          AppStrings.trOf(context, 'All fields are required'),
+          AppStrings.trOf(context, 'Aadhaar & PAN required'),
           style: AppTextStyles.verifyPillNote,
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -1154,7 +1243,10 @@ class _TitleAadhaar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Aadhaar card'), style: AppTextStyles.docCardTitle);
+    return Text(
+      AppStrings.trOf(context, 'Aadhaar card'),
+      style: AppTextStyles.docCardTitle,
+    );
   }
 }
 
@@ -1187,7 +1279,10 @@ class _TitlePan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'PAN Card'), style: AppTextStyles.docCardTitle);
+    return Text(
+      AppStrings.trOf(context, 'PAN Card'),
+      style: AppTextStyles.docCardTitle,
+    );
   }
 }
 
