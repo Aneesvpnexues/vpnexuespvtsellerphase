@@ -72,7 +72,7 @@ class ColdStartRouter {
   /// Those flags are written the moment each step succeeds and are re-merged
   /// from Supabase in the background, so they are a faithful resume point for
   /// a sign-up session on this device. A *reinstall* has no local session at
-  /// all — it is routed by the OTP flow instead, which always opens Home.
+  /// all, so the seller must sign in again.
   static ColdStart resolve() {
     if (!SplashScreen.hasSeenSplash) return ColdStart.firstRunSplash;
 

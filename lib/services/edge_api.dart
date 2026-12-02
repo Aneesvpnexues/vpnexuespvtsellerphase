@@ -10,7 +10,8 @@ import '../data/api_error.dart';
 /// depends on:
 ///
 ///  * `seller-registration-status` — "does this number have an account?"
-///    called by the Login tab BEFORE any OTP is sent.
+///    called by Login before requesting OTP and by Sign Up before creating a
+///    pending registration.
 ///  * `seller-link-account` — called once, right after OTP verification, to
 ///    link the pending registration to the verified Firebase UID (the server
 ///    reads the phone from the verified token, never from this client).

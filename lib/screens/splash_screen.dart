@@ -129,8 +129,8 @@ class _SplashScreenState extends State<SplashScreen> {
   /// both the OTP login flow and the Sign Up form, and removed only by
   /// Logout, so an authenticated seller is never sent back to the Welcome
   /// screen. Firebase Auth is consulted only to enrich that record with the
-  /// live UID and verified phone number ΓÇö a sign-up session has no Firebase
-  /// user, and a Firebase session that failed to restore is not a logout.
+  /// live UID and verified phone number; a Firebase session that failed to
+  /// restore is not a logout.
   ///
   /// A session opened by **login** (OTP) continues straight on Home ΓÇö exactly
   /// like the OTP flow ΓÇö after that seller's rows have been re-fetched. A
@@ -219,10 +219,9 @@ class _SplashScreenState extends State<SplashScreen> {
     ProductStore.instance.hydrateFromStorage();
     WalletStore.instance.reset();
 
-    // Set the user_id for product queries and all user-scoped lookups. A
-    // sign-up session has no Firebase UID yet ΓÇö keeping the pending
-    // registration id recorded at sign-up (instead of wiping it to "")
-    // is what lets every pre-OTP write stay keyed to the same seller.
+    // Set the user_id for product queries and all user-scoped lookups. When
+    // no UID is available, retain the pending registration id recorded at
+    // sign-up instead of wiping it, so pre-OTP writes stay with that seller.
     ProductStore.instance.userId = uid;
     if (uid.isNotEmpty) store.userId = uid;
 
@@ -256,10 +255,9 @@ class _SplashScreenState extends State<SplashScreen> {
       // Number-agnostic: exact E.164 -> last 10 digits -> Firebase UID, and
       // bank/KYC are always checked under both candidate ids.
       //
-      // A sign-up session usually has neither a UID nor a Firebase user, and
-      // then no lookup runs at all: its route comes from the flags persisted
-      // on this device, and a phone-only match could land on somebody else's
-      // row.
+      // Older sign-up sessions may have no UID, in which case no lookup runs:
+      // their route comes from device flags, and a phone-only match could
+      // land on somebody else's row.
       if (mounted) {
         try {
           final api = SupabaseProductApi();
