@@ -18,7 +18,38 @@ void main() {
 
     // Two pending orders (one originally accepted, moved by the seller),
     // plus orders that must never be presented as new.
+    Order makeOrder(String orderId, OrderStatus status) => Order(
+      id: orderId.hashCode,
+      orderId: orderId,
+      buyerId: 'buyer-$orderId',
+      sellerId: 'seller-1',
+      totalAmount: 100,
+      deliveryCharges: 0,
+      status: status,
+      pickupType: PickupType.buyerPickup,
+      buyerName: 'Buyer $orderId',
+      items: <OrderItem>[
+        OrderItem(
+          id: 1,
+          orderId: 1,
+          productId: 1,
+          quantity: 1,
+          unit: 'kg',
+          rate: 100,
+          totalPrice: 100,
+          productName: 'Item',
+        ),
+      ],
+    );
+
     await OrderStore.instance.markOrder('#NX4582', OrderStatus.pending);
+    await OrderStore.instance.setOrders(<Order>[
+      makeOrder('#NX4582', OrderStatus.pending),
+      makeOrder('#NX4580', OrderStatus.pending),
+      makeOrder('#NX4581', OrderStatus.accepted),
+      makeOrder('#NX4579', OrderStatus.confirmed),
+      makeOrder('#NX4578', OrderStatus.delivered),
+    ]);
     OrderStore.instance.setFeed(<OrderSummary>[
       const OrderSummary(orderId: '#NX4582', status: OrderStatus.pending),
       const OrderSummary(orderId: '#NX4580', status: OrderStatus.pending),

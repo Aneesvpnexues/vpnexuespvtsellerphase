@@ -1,5 +1,6 @@
-package com.vpnexues.seller
+package com.vpnexues
 
 import io.flutter.embedding.android.FlutterActivity
 
 class MainActivity : FlutterActivity()
+

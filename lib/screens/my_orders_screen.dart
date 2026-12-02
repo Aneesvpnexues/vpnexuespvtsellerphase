@@ -143,10 +143,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     ]);
   }
 
-  /// Notification focus: exact ids win, otherwise the status is the filter.
-  bool _matchesFocus(_Order order) {
-    if (_focusOrderIds.isNotEmpty && !_focusOrderIds.contains(order.orderId)) {
-      return false;
+  /// Notification focus: exact ids win, otherwise the status is the fallback.
+  bool _matchesFocus(_Order order, {required bool hasFocusedIdMatch}) {
+    if (_focusOrderIds.isNotEmpty && hasFocusedIdMatch) {
+      return _focusOrderIds.contains(order.orderId);
     }
     if (_focusStatus != null &&
         OrderStatus.parseLabel(_statusOf(order)) != _focusStatus) {
@@ -185,9 +185,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   /// Returns orders matching both the selected tab and search query.
   List<_Order> get _visibleOrders {
+    final bool hasFocusedIdMatch = _focusOrderIds.isNotEmpty &&
+        _orders.any((order) => _focusOrderIds.contains(order.orderId));
     final indexed = <(int, _Order)>[
       for (final (index, order) in _orders.indexed)
-        if (_matchesFocus(order) &&
+        if (_matchesFocus(order, hasFocusedIdMatch: hasFocusedIdMatch) &&
             _filter.matches(_statusOf(order)) &&
             _matchesSearch(order))
           (index, order),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/kyc_store.dart';
 import '../data/session_store.dart';
 import '../screens/welcome_seller_screen.dart';
 import 'auth_flow.dart';
@@ -148,6 +149,7 @@ class SessionGuard {
   /// secure record too, so the next launch routes to Welcome on its own.
   Future<void> endInvalidSession() async {
     debugPrint('[SessionGuard] session is genuinely invalid — signing out.');
+    KycStore.instance.clear();
     SessionStore.instance.endSession();
     await AuthFlow.instance.signOut();
 

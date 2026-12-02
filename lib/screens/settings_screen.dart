@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../data/kyc_store.dart';
 import '../data/notification_preferences_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
@@ -73,6 +74,7 @@ Positioned(
                   onTap: () async {
                     final navigator = Navigator.of(context);
 
+                    KycStore.instance.clear();
                     ProductStore.instance.clear();
                     SellerProfileStore.instance.reset();
                     WalletStore.instance.reset();
