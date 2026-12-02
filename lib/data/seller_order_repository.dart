@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../services/auth_flow.dart';
 import 'api_config.dart';
 import 'demo_orders.dart';
+import 'order_errors.dart';
 import 'order_store.dart';
 import 'supabase_order_api.dart';
 
@@ -44,6 +45,120 @@ class SellerOrderRepository {
         await store.setOrders(remote);
       }
     });
+  }
+
+  /// Moves an order to [status], locally first and then in Supabase.
+  ///
+  /// Used by Accepted / Confirmed / Rejected / Cancelled. Delivered keeps its
+  /// own [markDelivered] path because that transition also captures the
+  /// authoritative completion instant. The local stamp always happens so the
+  /// UI works offline; a failed backend write leaves the local value in place
+  /// and the next refresh picks the server row up.
+  Future<void> updateStatus(
+    String orderId,
+    OrderStatus status, {
+    Order? order,
+  }) async {
+    if (orderId.isEmpty) return;
+    final OrderStore store = OrderStore.instance;
+    final Order? source = order ?? store.orderById(orderId);
+    final OrderStatus effective = store.statusOf(
+      orderId,
+      fallback: source?.status ?? status,
+    );
+    if (effective == status) return;
+
+    await store.markOrder(orderId, status);
+
+    // The live table uses a UUID for `id` and a text `order_id` (e.g.
+    // "#ONa8a7c4"). Always PATCH by the stable business key.
+    final String? businessKey = source?.orderId;
+    final String backendOrderId =
+        businessKey != null && businessKey.isNotEmpty
+            ? businessKey
+            : (source?.id.toString() ?? orderId);
+    if (backendOrderId.isEmpty) return;
+    if (!ApiConfig.hasSupabaseCredentials) return;
+    final String? userId = AuthFlow.instance.firebaseUid?.trim();
+    if (userId == null || userId.isEmpty) return;
+
+    try {
+      _api.setUserId(userId);
+      final Order updated = await _api.updateOrderStatus(
+        orderId: backendOrderId,
+        status: status,
+        expectedStatus: effective,
+      );
+      await store.applyRemoteOrder(updated);
+    } catch (error) {
+      // The local move still stands; a later refresh brings the server row.
+      debugPrint('Could not sync order $orderId to $status: $error');
+    }
+  }
+
+  /// Verifies the buyer's 4-digit completion code before the order moves to
+  /// Confirmed (BUG-023).
+  ///
+  /// Online, the backend RPC performs the comparison and the status write in
+  /// one locked transaction, so a wrong code can never advance the order.
+  /// An order without a reachable backend fails closed instead of accepting
+  /// any four digits.
+  ///
+  /// Throws [InvalidCompletionCodeException] for a wrong code and
+  /// [PickupVerificationException] when the check itself could not run. The
+  /// local status is only changed after the check succeeds.
+  Future<Order> confirmPickup(
+    String orderId,
+    String code, {
+    Order? order,
+  }) async {
+    if (orderId.isEmpty) {
+      throw const PickupVerificationException('Order not found.');
+    }
+
+    final String normalized = code.trim();
+    if (!RegExp(r'^[0-9]{4}$').hasMatch(normalized)) {
+      throw const InvalidCompletionCodeException();
+    }
+
+    final OrderStore store = OrderStore.instance;
+    final Order? source = order ?? store.orderById(orderId);
+    final String backendOrderId =
+        source != null && source.orderId.isNotEmpty
+            ? source.orderId
+            : orderId;
+
+    final String? userId = AuthFlow.instance.firebaseUid?.trim();
+    if (!ApiConfig.hasSupabaseCredentials || userId == null || userId.isEmpty) {
+      throw const PickupVerificationException(
+        'Internet needed to verify code.',
+      );
+    }
+
+    _api.setUserId(userId);
+
+    try {
+      final Order updated = await _api.confirmOrderPickup(
+        orderId: backendOrderId,
+        code: normalized,
+      );
+      await store.applyRemoteOrder(updated);
+      // The RPC response has no embedded order_items, so return the stored
+      // row (which kept its items) rather than the bare response.
+      return store.orderById(
+            updated.orderId.isNotEmpty ? updated.orderId : backendOrderId,
+          ) ??
+          updated;
+    } on InvalidCompletionCodeException {
+      rethrow;
+    } on PickupVerificationException {
+      rethrow;
+    } catch (error) {
+      debugPrint('Could not verify pickup code for $orderId: $error');
+      throw const PickupVerificationException(
+        'Could not verify code. Try again.',
+      );
+    }
   }
 
   /// Marks an order Delivered and captures the exact completion time.
@@ -90,6 +205,11 @@ class SellerOrderRepository {
       final Order updated = await _api.updateOrderStatus(
         orderId: backendOrderId,
         status: OrderStatus.delivered,
+        // A row that already says Delivered may only need its timestamp
+        // backfilled, so it must not be filtered out.
+        expectedStatus: effectiveStatus == OrderStatus.delivered
+            ? null
+            : effectiveStatus,
       );
       await store.applyRemoteOrder(updated);
     } catch (error) {

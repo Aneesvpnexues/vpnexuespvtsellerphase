@@ -127,11 +127,16 @@ class SupabaseKycRepository implements KycRepository {
     String? contentType,
   }) async {
     // Server-side guard, not just a hidden UI button: an already submitted
-    // document must never be replaced while it is under review.
+    // document must never be replaced while it is under review. Legacy rows
+    // with no stored object (empty id) are the exception: there is nothing to
+    // preserve, and re-uploading is the only way to make the document
+    // viewable again (BUG-020).
     final List<KycDocumentInfo> existing = await loadDocuments();
     for (final KycDocumentInfo document in existing) {
+      final bool hasStoredObject = (document.id ?? '').trim().isNotEmpty;
       if (document.slot == slot &&
-          document.state != KycDocumentState.rejected) {
+          document.state != KycDocumentState.rejected &&
+          hasStoredObject) {
         throw ApiException(
           409,
           'This document is already uploaded and under review. '

@@ -215,6 +215,7 @@ class Order {
     this.items = const <OrderItem>[],
     this.createdAt,
     this.updatedAt,
+    this.statusChangedAt,
     this.deliveredAt,
     this.buyerName,
     this.buyerLocation,
@@ -238,6 +239,11 @@ class Order {
   final List<OrderItem> items;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// When the order entered its *current* status. Written by the backend
+  /// trigger on a real status change; the app records a local fallback while
+  /// offline. Pending orders keep displaying [createdAt] instead.
+  final DateTime? statusChangedAt;
 
   /// When the order actually moved to Delivered. Written by the backend
   /// trigger on the status transition; the app only falls back to a local
@@ -290,6 +296,9 @@ class Order {
     updatedAt: json['updated_at'] != null
         ? DateTime.parse(json['updated_at'])
         : null,
+    statusChangedAt: json['status_changed_at'] != null
+        ? DateTime.parse(json['status_changed_at'] as String)
+        : null,
     deliveredAt: json['delivered_at'] != null
         ? DateTime.parse(json['delivered_at'] as String)
         : null,
@@ -316,6 +325,7 @@ class Order {
     List<OrderItem>? items,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? statusChangedAt,
     DateTime? deliveredAt,
     String? buyerName,
     String? buyerLocation,
@@ -338,6 +348,7 @@ class Order {
     items: items ?? this.items,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    statusChangedAt: statusChangedAt ?? this.statusChangedAt,
     deliveredAt: deliveredAt ?? this.deliveredAt,
     buyerName: buyerName ?? this.buyerName,
     buyerLocation: buyerLocation ?? this.buyerLocation,
@@ -368,11 +379,16 @@ class OrderStore extends ChangeNotifier {
   static const String _deliveryTimeStorageKey =
       'seller_order_delivery_times_v1';
 
+  /// Per-order instants of the last real status move. Kept apart from
+  /// statuses so a status-only write can never erase the time it happened.
+  static const String _statusTimeStorageKey = 'seller_order_status_times_v1';
+
   List<Order> _orders = <Order>[];
   bool _isLoading = false;
   String? _loadError;
   Map<String, OrderStatus> _localStatus = <String, OrderStatus>{};
   Map<String, DateTime> _deliveryTimes = <String, DateTime>{};
+  Map<String, DateTime> _statusTimes = <String, DateTime>{};
   late final Future<void> _ready;
 
   /// Order ids and statuses published by the visible order list. Both the
@@ -506,15 +522,21 @@ class OrderStore extends ChangeNotifier {
   /// Completion time captured for [orderId], when one has been recorded.
   DateTime? deliveredAtOf(String orderId) => _deliveryTimes[orderId];
 
+  /// Local instant captured for the current status of [orderId], when known.
+  DateTime? statusChangedAtOf(String orderId) => _statusTimes[orderId];
+
   /// The single timestamp every order screen renders for [order], so My
   /// Orders and Order Details can never disagree (BUG-019, extending BUG-002).
   ///
-  /// Completed (delivered) orders show *when the order was completed* — the
-  /// authoritative backend `delivered_at`, then the locally captured
-  /// completion time, then last update, then creation. Every other status
-  /// shows `createdAt`. [status] lets callers pass the effective status they
-  /// already resolved; otherwise the local override, then [Order.status], is
-  /// used.
+  /// - Pending keeps the original `createdAt` — the order has not moved yet.
+  /// - Delivered shows *when the order was completed*: authoritative backend
+  ///   `delivered_at`, then the locally captured completion time, then the
+  ///   status instant, last update, creation.
+  /// - Every other status shows when it was entered: backend
+  ///   `status_changed_at`, then the local status instant, then creation.
+  ///
+  /// [status] lets callers pass the effective status they already resolved;
+  /// otherwise the local override, then [Order.status], is used.
   ///
   /// The returned [DateTime] is handed back untouched — no UTC/local
   /// conversion happens here. Rendering converts exactly once with
@@ -522,18 +544,25 @@ class OrderStore extends ChangeNotifier {
   DateTime? displayTimestampFor(Order order, {OrderStatus? status}) {
     final OrderStatus effective =
         status ?? _localStatus[order.orderId] ?? order.status;
+    final DateTime? statusTime =
+        order.statusChangedAt ?? _statusTimes[order.orderId];
+    if (effective == OrderStatus.pending) {
+      return order.createdAt ?? statusTime;
+    }
     if (effective == OrderStatus.delivered) {
       return order.deliveredAt ??
           _deliveryTimes[order.orderId] ??
+          statusTime ??
           order.updatedAt ??
           order.createdAt;
     }
-    return order.createdAt;
+    return statusTime ?? order.createdAt;
   }
 
   Future<void> _loadSavedOverrides() async {
     await _loadSavedStatuses();
     await _loadSavedDeliveryTimes();
+    await _loadSavedStatusTimes();
   }
 
   Future<void> _loadSavedStatuses() async {
@@ -585,6 +614,28 @@ class OrderStore extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadSavedStatusTimes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_statusTimeStorageKey);
+      if (saved == null || saved.isEmpty) return;
+
+      final decoded = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+      final Map<String, DateTime> loaded = <String, DateTime>{};
+      decoded.forEach((String key, dynamic value) {
+        final DateTime? parsed = DateTime.tryParse(value as String? ?? '');
+        if (parsed != null) loaded[key] = parsed.toUtc();
+      });
+      // Times stamped in this session are newer than the disk snapshot.
+      loaded.addAll(_statusTimes);
+      _statusTimes = loaded;
+      _applyStatusesToOrders();
+      notifyListeners();
+    } catch (_) {
+      // Unreadable storage — keep the in-memory timestamps.
+    }
+  }
+
   Future<void> _saveStatuses() async {
     // Fire-and-forget from the callers' perspective: an unreachable prefs
     // plugin (widget tests, a wedged store) must never block the in-memory
@@ -605,42 +656,94 @@ class OrderStore extends ChangeNotifier {
         _deliveryTimeStorageKey,
         jsonEncode(serializedTimes),
       );
+      final serializedStatusTimes = _statusTimes.map(
+        (key, value) => MapEntry(key, value.toIso8601String()),
+      );
+      await prefs.setString(
+        _statusTimeStorageKey,
+        jsonEncode(serializedStatusTimes),
+      );
     } catch (_) {
       // Nothing to persist to — the in-memory override still applies.
     }
   }
 
+  /// Picks the status instant when a local move and a server row disagree.
+  ///
+  /// A saved status that differs from the incoming row means the local move
+  /// has not reached Supabase yet, so its newer stamp must survive the
+  /// refresh. Otherwise the backend value is authoritative.
+  DateTime? _mergedStatusTime(
+    Order order,
+    OrderStatus? savedStatus,
+    DateTime? savedStatusTime,
+  ) {
+    final bool localMovePending =
+        savedStatus != null && savedStatus != order.status;
+    if (localMovePending) {
+      return savedStatusTime ?? order.statusChangedAt;
+    }
+    return order.statusChangedAt ?? savedStatusTime;
+  }
+
   void _applyStatusesToOrders() {
     if (_orders.isEmpty ||
-        (_localStatus.isEmpty && _deliveryTimes.isEmpty)) {
+        (_localStatus.isEmpty &&
+            _deliveryTimes.isEmpty &&
+            _statusTimes.isEmpty)) {
       return;
     }
     _orders = List<Order>.unmodifiable(
       _orders.map((order) {
         final savedStatus = _localStatus[order.orderId];
         final savedTime = _deliveryTimes[order.orderId];
-        if (savedStatus == null && savedTime == null) return order;
+        final savedStatusTime = _statusTimes[order.orderId];
+        if (savedStatus == null &&
+            savedTime == null &&
+            savedStatusTime == null) {
+          return order;
+        }
         return order.copyWith(
           status: savedStatus ?? order.status,
-          // A backend timestamp wins; the local one is the offline fallback.
+          // Backend timestamps win; the local ones are offline fallbacks.
+          statusChangedAt:
+              _mergedStatusTime(order, savedStatus, savedStatusTime),
           deliveredAt: order.deliveredAt ?? savedTime,
         );
       }),
     );
   }
 
-  Future<void> markOrder(String orderId, OrderStatus status) async {
+  /// Moves [orderId] to [status] and records when the move happened.
+  ///
+  /// The instant is stored in UTC and persisted alongside the status. A call
+  /// that would not change the effective status is ignored, so the original
+  /// timestamp of a status is never overwritten. [at] exists for tests.
+  Future<void> markOrder(
+    String orderId,
+    OrderStatus status, {
+    DateTime? at,
+  }) async {
     if (orderId.isEmpty) return;
-    if (_localStatus[orderId] == status) return;
+
+    final int index = _orders.indexWhere((order) => order.orderId == orderId);
+    final OrderStatus? current = _localStatus[orderId] ??
+        (index != -1 ? _orders[index].status : null);
+    if (current == status) return;
+
+    final DateTime utc = (at ?? DateTime.now()).toUtc();
 
     // In-memory move first: the UI listens for this, and it must never wait
     // on a prefs store that may be slow or unavailable (BUG-015 fix — the
     // order screens drive their status straight off this store).
     _localStatus[orderId] = status;
-    final index = _orders.indexWhere((order) => order.orderId == orderId);
+    _statusTimes[orderId] = utc;
     if (index != -1) {
       final updated = List<Order>.of(_orders);
-      updated[index] = updated[index].copyWith(status: status);
+      updated[index] = updated[index].copyWith(
+        status: status,
+        statusChangedAt: utc,
+      );
       _orders = List<Order>.unmodifiable(updated);
     }
     notifyListeners();
@@ -665,6 +768,7 @@ class OrderStore extends ChangeNotifier {
     final DateTime utc = timestamp.toUtc();
     _localStatus[orderId] = OrderStatus.delivered;
     _deliveryTimes.putIfAbsent(orderId, () => utc);
+    _statusTimes[orderId] = utc;
     final DateTime completion = _deliveryTimes[orderId]!;
 
     final index = _orders.indexWhere((order) => order.orderId == orderId);
@@ -672,6 +776,7 @@ class OrderStore extends ChangeNotifier {
       final updated = List<Order>.of(_orders);
       updated[index] = updated[index].copyWith(
         status: OrderStatus.delivered,
+        statusChangedAt: utc,
         deliveredAt: completion,
         updatedAt: completion,
       );
@@ -698,11 +803,26 @@ class OrderStore extends ChangeNotifier {
     } else {
       completion = _deliveryTimes[id];
     }
+
+    // The backend's own status instant wins; the local stamp is the offline
+    // fallback when the response predates migration 029.
+    DateTime? statusTime = remote.statusChangedAt?.toUtc();
+    if (statusTime != null) {
+      _statusTimes[id] = statusTime;
+    } else {
+      statusTime = _statusTimes[id];
+    }
     _localStatus[id] = remote.status;
 
     final List<Order> updated = List<Order>.of(_orders);
+    final Order local = _orders[index];
+    // Status PATCH / RPC responses carry the row but not its embedded
+    // `order_items`, so an empty list means "not returned", not "no items".
+    // Keep the loaded lines or the order would suddenly count zero items.
     updated[index] = remote.copyWith(
+      items: remote.hasItems ? remote.items : local.items,
       status: _localStatus[id],
+      statusChangedAt: statusTime,
       deliveredAt: completion,
     );
     _orders = List<Order>.unmodifiable(updated);
@@ -719,9 +839,16 @@ class OrderStore extends ChangeNotifier {
       orders.map((Order order) {
         final savedStatus = _localStatus[order.orderId];
         final savedTime = _deliveryTimes[order.orderId];
-        if (savedStatus == null && savedTime == null) return order;
+        final savedStatusTime = _statusTimes[order.orderId];
+        if (savedStatus == null &&
+            savedTime == null &&
+            savedStatusTime == null) {
+          return order;
+        }
         return order.copyWith(
           status: savedStatus ?? order.status,
+          statusChangedAt:
+              _mergedStatusTime(order, savedStatus, savedStatusTime),
           deliveredAt: order.deliveredAt ?? savedTime,
         );
       }),
@@ -733,12 +860,16 @@ class OrderStore extends ChangeNotifier {
     _loadError = null;
     final savedStatus = _localStatus[order.orderId];
     final savedTime = _deliveryTimes[order.orderId];
-    final Order orderToAdd = savedStatus == null && savedTime == null
-        ? order
-        : order.copyWith(
-            status: savedStatus ?? order.status,
-            deliveredAt: order.deliveredAt ?? savedTime,
-          );
+    final savedStatusTime = _statusTimes[order.orderId];
+    final Order orderToAdd =
+        savedStatus == null && savedTime == null && savedStatusTime == null
+            ? order
+            : order.copyWith(
+                status: savedStatus ?? order.status,
+                statusChangedAt:
+                    _mergedStatusTime(order, savedStatus, savedStatusTime),
+                deliveredAt: order.deliveredAt ?? savedTime,
+              );
     _orders = <Order>[orderToAdd, ..._orders];
     notifyListeners();
     await _saveStatuses();
@@ -749,6 +880,7 @@ class OrderStore extends ChangeNotifier {
     _feed.clear();
     _localStatus.clear();
     _deliveryTimes.clear();
+    _statusTimes.clear();
     _loadError = null;
     notifyListeners();
     // Best-effort erase: the in-memory state is already cleared even when
@@ -757,6 +889,7 @@ class OrderStore extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_statusStorageKey);
       await prefs.remove(_deliveryTimeStorageKey);
+      await prefs.remove(_statusTimeStorageKey);
     } catch (_) {
       // Nothing to erase.
     }

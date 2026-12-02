@@ -78,8 +78,13 @@ class OrderDetailsScreen extends StatelessWidget {
       builder: (BuildContext dialogContext) => const _RejectConfirmDialog(),
     );
     if (reject == true && context.mounted) {
-      // TEMPORARY: local status only — swap for the backend write later.
-      OrderStore.instance.markOrder(orderId, OrderStatus.rejected);
+      // Local first, then Supabase when signed in (see updateStatus).
+      unawaited(
+        SellerOrderRepository.instance.updateStatus(
+          orderId,
+          OrderStatus.rejected,
+        ),
+      );
       Navigator.of(context).pop();
     }
   }
@@ -92,7 +97,14 @@ class OrderDetailsScreen extends StatelessWidget {
   void _onSlide(BuildContext context, OrderStatus status, Order order) {
     switch (status) {
       case OrderStatus.pending:
-        OrderStore.instance.markOrder(orderId, OrderStatus.accepted);
+        // Local first, then Supabase when signed in (see updateStatus).
+        unawaited(
+          SellerOrderRepository.instance.updateStatus(
+            orderId,
+            OrderStatus.accepted,
+            order: order,
+          ),
+        );
         goToOrderPickupCode(context, orderId: orderId, order: order);
       case OrderStatus.accepted:
         goToOrderPickupCode(context, orderId: orderId, order: order);

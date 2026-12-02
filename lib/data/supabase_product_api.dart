@@ -877,7 +877,7 @@ class SupabaseProductApi {
     final Set<String> wanted = <String>{
       for (final String id in userIds)
         if (id.trim().isNotEmpty) id.trim(),
-      if (presented != null) presented,
+      ?presented,
     };
     if (wanted.isEmpty) return const <Map<String, dynamic>>[];
     return EdgeApi.instance.bankRead(
@@ -1239,8 +1239,8 @@ class SupabaseProductApi {
       // (and linked to the Firebase UID) after the login verification.
       if (resolvedPhone.isNotEmpty) 'phone_number': resolvedPhone,
       if (knownName.isNotEmpty) 'display_name': knownName,
-      if (latitude != null) 'latitude': latitude,
-      if (longitude != null) 'longitude': longitude,
+      'latitude': ?latitude,
+      'longitude': ?longitude,
     };
 
     final String existing = await _existingProfileId(phone: resolvedPhone);

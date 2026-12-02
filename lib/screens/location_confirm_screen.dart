@@ -570,8 +570,8 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
         jsonEncode(<String, Object?>{
           'label': label,
           'address': address,
-          if (latitude != null) 'latitude': latitude,
-          if (longitude != null) 'longitude': longitude,
+          'latitude': ?latitude,
+          'longitude': ?longitude,
         }),
       );
     } catch (_) {

@@ -79,7 +79,7 @@ void main() {
       expect(fromStore, expected, reason: order.orderId);
     }
 
-    // Non-completed statuses keep createdAt and are untouched.
+    // Pending orders keep createdAt and are untouched by status times.
     final Order pending = _order(
       id: 9,
       orderId: '#NX9099',

@@ -558,8 +558,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         onTap: _secondsLeft == 0 ? _resend : null,
                           child: Text(
                             _secondsLeft > 0
-                                ? AppStrings.trOf(context, 'Resent OTP in 00:') +
-                                    '${_secondsLeft.toString().padLeft(2, '0')}'
+                                ? '${AppStrings.trOf(context, 'Resent OTP in 00:')}${_secondsLeft.toString().padLeft(2, '0')}'
                                 : AppStrings.trOf(context, 'Resend OTP'),
                             style: AppTextStyles.resend,
                           ),

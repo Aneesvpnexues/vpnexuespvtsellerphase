@@ -691,9 +691,20 @@ class _DocSheetState extends State<_DocSheet> {
   bool get _isEmpty =>
       _document == null || _document!.state == KycDocumentState.notSubmitted;
   bool get _isRejected => _document?.state == KycDocumentState.rejected;
-  bool get _canReplace =>
-      _document?.state == KycDocumentState.rejected ||
-      _document?.state == KycDocumentState.notSubmitted;
+
+  bool get _hasLocalPreview {
+    final Uint8List? bytes = widget.localBytes;
+    return bytes != null && bytes.isNotEmpty;
+  }
+
+  /// A document row exists but has no retrievable Storage object (legacy rows
+  /// saved only a file name). It can never be viewed, so offer a re-upload
+  /// instead of leaving the seller with a dead-end "not available" message.
+  bool get _needsReupload =>
+      !_isEmpty &&
+      !_isRejected &&
+      !_hasLocalPreview &&
+      (_document?.id ?? '').trim().isEmpty;
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;
@@ -733,7 +744,7 @@ class _DocSheetState extends State<_DocSheet> {
   /// One action: pick, validate and upload/replace in a single step.
   Future<void> _attach({required bool replacing}) async {
     if (_saving || _viewing) return;
-    if (!_isEmpty && !_isRejected) {
+    if (!_isEmpty && !_isRejected && !_needsReupload) {
       _showMessage(
         AppStrings.trOf(
           context,
@@ -759,11 +770,9 @@ class _DocSheetState extends State<_DocSheet> {
       if (pickedFiles.isEmpty || !mounted || !context.mounted) return;
       final PlatformFile picked = pickedFiles.first;
 
-      final List<int>? rawBytes = await picked.readAsBytes();
-      if (rawBytes == null ||
-          rawBytes.isEmpty ||
-          !mounted ||
-          !context.mounted) {
+      final Uint8List bytes = await picked.readAsBytes();
+      if (!mounted || !context.mounted) return;
+      if (bytes.isEmpty) {
         _showMessage(
           AppStrings.trOf(
             context,
@@ -772,7 +781,6 @@ class _DocSheetState extends State<_DocSheet> {
         );
         return;
       }
-      final Uint8List bytes = Uint8List.fromList(rawBytes);
       final String mimeType = _mimeFromName(picked.name);
 
       final KycDocumentIssue? issue = await KycDocumentValidator.check(
@@ -1085,8 +1093,9 @@ class _DocSheetState extends State<_DocSheet> {
                     ),
             ),
           ),
-          // Under review / verified documents cannot be uploaded again.
-          if (_isRejected) ...[
+          // Under review / verified documents cannot be uploaded again, but a
+          // legacy row with no stored file can be recovered by re-uploading.
+          if (_isRejected || _needsReupload) ...[
             const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
@@ -1094,7 +1103,12 @@ class _DocSheetState extends State<_DocSheet> {
                 onPressed: _saving || _viewing
                     ? null
                     : () => _attach(replacing: true),
-                child: Text(AppStrings.trOf(context, 'Replace Document')),
+                child: Text(
+                  AppStrings.trOf(
+                    context,
+                    _isRejected ? 'Replace Document' : 'Re-upload Document',
+                  ),
+                ),
               ),
             ),
           ],
