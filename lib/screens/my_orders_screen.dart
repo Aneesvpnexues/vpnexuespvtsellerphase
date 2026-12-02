@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/order_store.dart';
@@ -13,11 +12,19 @@ import '../widgets/page_header.dart';
 import 'order_details_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
-  const MyOrdersScreen({super.key});
+  const MyOrdersScreen({super.key, this.focusOrderIds, this.focusStatus});
 
   static const double designWidth = 412;
   static const double designHeight = 1154;
   static const double trimTop = 49;
+
+  /// Set when opened from a notification: show only these order ids when
+  /// present. Falls back to the status filter when no ids were supplied.
+  final List<String>? focusOrderIds;
+
+  /// Status of the notification that opened this list (e.g. pending "new"
+  /// orders). Ids take precedence; the status is the reliable fallback.
+  final OrderStatus? focusStatus;
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -26,20 +33,26 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   _OrderFilter _filter = _OrderFilter.all;
   _OrderSort _sort = _OrderSort.newest;
+  late final Set<String> _focusOrderIds;
+  late final OrderStatus? _focusStatus;
 
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
+    _focusOrderIds = Set<String>.from(widget.focusOrderIds ?? const <String>[]);
+    _focusStatus = widget.focusStatus;
+    if (_focusStatus != null) {
+      _filter = _filterForStatus(_focusStatus);
+    }
     OrderStore.instance.addListener(_onOrdersChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _syncDemoOrdersToStore();
+        _syncOrdersToStore();
       }
     });
   }
@@ -54,9 +67,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _onOrdersChanged() {
     if (mounted) {
       setState(() {});
-      _syncDemoOrdersToStore();
+      _syncOrdersToStore();
     }
   }
+
+  /// Maps a status carried by a notification to the matching tab, so a
+  /// "new orders" tap cannot land on accepted or delivered orders.
+  _OrderFilter _filterForStatus(OrderStatus? status) => switch (status) {
+    OrderStatus.pending => _OrderFilter.pending,
+    OrderStatus.accepted => _OrderFilter.active,
+    OrderStatus.confirmed => _OrderFilter.confirmed,
+    _ => _OrderFilter.all,
+  };
 
   /// Updates search results immediately while typing.
   void _onSearchChanged(String value) {
@@ -75,48 +97,31 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 
   String _statusOf(_Order order) =>
-      OrderStore.instance.statusFor(order.orderId)?.label ??
-      order.status;
+      OrderStore.instance.statusFor(order.orderId)?.label ?? order.status;
 
-  /// Feeds the demo-orders counter ([OrderStore.setDemoActiveOrdersCount])
-  /// from the seeded list so the home/stats surfaces that read
-  /// [OrderStore.activeOrdersCount] show a non-zero seller while the
-  /// backend has not reported orders yet.
-  void _syncDemoOrdersToStore() {
-    _seedDemoOrdersIfNeeded();
-    final bool hasStoreOrders = OrderStore.instance.orders.isNotEmpty;
-    final int activeCount = hasStoreOrders
-        ? 0
-        : _orders.where((order) => _statusOf(order) == 'Accepted').length;
-    OrderStore.instance.setDemoActiveOrdersCount(activeCount);
+  /// Publishes the orders this screen actually shows (with the persisted
+  /// status moves applied) as the single source for dashboard and
+  /// notification counts. No separate counter is kept.
+  void _syncOrdersToStore() {
+    OrderStore.instance.setFeed(<OrderSummary>[
+      for (final _Order order in _orders)
+        OrderSummary(
+          orderId: order.orderId,
+          status: OrderStatus.parseLabel(_statusOf(order)),
+        ),
+    ]);
   }
 
-  void _seedDemoOrdersIfNeeded() {
-    if (OrderStore.instance.orders.isNotEmpty) return;
-    final DateTime now = DateTime.now();
-    final List<Order> demoOrders = <Order>[
-      for (int i = 0; i < _orders.length; i++)
-        _demoToStoreOrder(_orders[i], i, now),
-    ];
-    OrderStore.instance.setOrders(demoOrders);
-  }
-
-  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
-    final OrderStatus status = OrderStatus.parseLabel(order.status);
-    final DateTime createdAt = now.subtract(Duration(days: index));
-    return Order(
-      id: index + 1,
-      orderId: order.orderId,
-      buyerId: 'demo-buyer-$index',
-      sellerId: 'demo-seller',
-      totalAmount: order.amount.toDouble(),
-      deliveryCharges: 0,
-      status: status,
-      pickupType: PickupType.buyerPickup,
-      createdAt: createdAt,
-      updatedAt: createdAt,
-      buyerName: order.store,
-    );
+  /// Notification focus: exact ids win, otherwise the status is the filter.
+  bool _matchesFocus(_Order order) {
+    if (_focusOrderIds.isNotEmpty && !_focusOrderIds.contains(order.orderId)) {
+      return false;
+    }
+    if (_focusStatus != null &&
+        OrderStatus.parseLabel(_statusOf(order)) != _focusStatus) {
+      return false;
+    }
+    return true;
   }
 
   /// Checks whether an order matches the search query.
@@ -151,7 +156,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   List<_Order> get _visibleOrders {
     final indexed = <(int, _Order)>[
       for (final (index, order) in _orders.indexed)
-        if (_filter.matches(_statusOf(order)) &&
+        if (_matchesFocus(order) &&
+            _filter.matches(_statusOf(order)) &&
             _matchesSearch(order))
           (index, order),
     ];
@@ -168,9 +174,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           a.$2.amount.compareTo(b.$2.amount),
       };
 
-      return comparison == 0
-          ? a.$1.compareTo(b.$1)
-          : comparison;
+      return comparison == 0 ? a.$1.compareTo(b.$1) : comparison;
     });
 
     return [for (final (_, order) in indexed) order];
@@ -189,9 +193,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _SortSheet(selected: _sort),
     );
@@ -206,14 +208,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _openOrder(_Order order) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(
-          name: AppRoutes.orderDetails,
-        ),
+        settings: const RouteSettings(name: AppRoutes.orderDetails),
         builder: (_) => OrderDetailsScreen(
           orderId: order.orderId,
-          initialStatus: OrderStatus.parseLabel(
-            _statusOf(order),
-          ),
+          initialStatus: OrderStatus.parseLabel(_statusOf(order)),
         ),
       ),
     );
@@ -240,17 +238,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       left: 0,
                       top: 73,
                       child: PageHeader(
-                        title: AppStrings.trOf(
-                          context,
-                          'My Orders',
-                        ),
-                        backButtonKey:
-                            const ValueKey<String>(
-                          'my-orders-back',
-                        ),
-                        titleKey: const ValueKey<String>(
-                          'my-orders-title',
-                        ),
+                        title: AppStrings.trOf(context, 'My Orders'),
+                        backButtonKey: const ValueKey<String>('my-orders-back'),
+                        titleKey: const ValueKey<String>('my-orders-title'),
                         onBack: () => goToHome(context),
                       ),
                     ),
@@ -336,9 +326,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                               if (_searchQuery.isNotEmpty)
                                 TextButton(
                                   onPressed: _clearSearch,
-                                  child: const Text(
-                                    'Clear search',
-                                  ),
+                                  child: const Text('Clear search'),
                                 ),
                             ],
                           ),
@@ -430,10 +418,7 @@ final List<_Order> _orders = <_Order>[
     recency: 4581,
     iconBg: AppColors.orderBlueBg,
     items: '2 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-    ],
+    thumbImages: ['assets/order/tomatoes.png', 'assets/order/chillies.png'],
     extra: '',
     price: '\u20B91,400',
     amount: 1400,
@@ -558,9 +543,7 @@ class _SearchSort extends StatelessWidget {
               height: 45,
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.all(
-                  Radius.circular(14),
-                ),
+                borderRadius: BorderRadius.all(Radius.circular(14)),
               ),
               child: TextField(
                 key: const ValueKey('order-search-field'),
@@ -578,10 +561,7 @@ class _SearchSort extends StatelessWidget {
                 ),
                 cursorColor: AppColors.primary,
                 decoration: InputDecoration(
-                  hintText: AppStrings.trOf(
-                    context,
-                    'Search orders...',
-                  ),
+                  hintText: AppStrings.trOf(context, 'Search orders...'),
                   hintStyle: const TextStyle(
                     fontSize: 12,
                     color: Color(0x8A000000),
@@ -598,9 +578,7 @@ class _SearchSort extends StatelessWidget {
                   ),
                   suffixIcon: controller.text.isNotEmpty
                       ? IconButton(
-                          key: const ValueKey(
-                            'order-search-clear',
-                          ),
+                          key: const ValueKey('order-search-clear'),
                           onPressed: onClearSearch,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -641,20 +619,14 @@ class _SearchSort extends StatelessWidget {
                   height: 45,
                   decoration: const BoxDecoration(
                     color: AppColors.darkCard,
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(14),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
                   ),
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.filter_list,
-                          size: 14,
-                          color: Colors.white,
-                        ),
+                        Icon(Icons.filter_list, size: 14, color: Colors.white),
                         SizedBox(width: 6),
                         Text(
                           'Sort by',
@@ -685,10 +657,7 @@ class _SearchSort extends StatelessWidget {
 
 /// Order status tabs.
 class _OrderTabs extends StatelessWidget {
-  const _OrderTabs({
-    required this.selected,
-    required this.onSelected,
-  });
+  const _OrderTabs({required this.selected, required this.onSelected});
 
   final _OrderFilter selected;
   final ValueChanged<_OrderFilter> onSelected;
@@ -701,11 +670,8 @@ class _OrderTabs extends StatelessWidget {
     TextStyle styleFor(_OrderFilter filter) => TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w600,
-      color: selected == filter
-          ? AppColors.textPrimary
-          : AppColors.tabGray,
+      color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
     );
-
 
     return Container(
       width: 368,
@@ -778,9 +744,7 @@ class _SortSheet extends StatelessWidget {
               height: 4,
               decoration: const BoxDecoration(
                 color: AppColors.fieldBorder,
-                borderRadius: BorderRadius.all(
-                  Radius.circular(2),
-                ),
+                borderRadius: BorderRadius.all(Radius.circular(2)),
               ),
             ),
             const SizedBox(height: 12),
@@ -809,12 +773,8 @@ class _SortSheet extends StatelessWidget {
 
             for (final option in _OrderSort.values)
               InkWell(
-                key: ValueKey(
-                  'order-sort-${option.name}',
-                ),
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(14),
-                ),
+                key: ValueKey('order-sort-${option.name}'),
+                borderRadius: const BorderRadius.all(Radius.circular(14)),
                 onTap: () => Navigator.of(context).pop(option),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -834,10 +794,7 @@ class _SortSheet extends StatelessWidget {
 
                       Expanded(
                         child: Text(
-                          AppStrings.trOf(
-                            context,
-                            option.label,
-                          ),
+                          AppStrings.trOf(context, option.label),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: option == selected
@@ -914,12 +871,8 @@ class _OrderBlock extends StatelessWidget {
                 height: 69,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(24),
-                  ),
-                  border: Border.all(
-                    color: const Color(0x12000000),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(24)),
+                  border: Border.all(color: const Color(0x12000000)),
                 ),
               ),
             ),
@@ -933,12 +886,8 @@ class _OrderBlock extends StatelessWidget {
                 height: 85,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(24),
-                  ),
-                  border: Border.all(
-                    color: const Color(0x12000000),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(24)),
+                  border: Border.all(color: const Color(0x12000000)),
                 ),
               ),
             ),
@@ -952,9 +901,7 @@ class _OrderBlock extends StatelessWidget {
                 height: 31,
                 decoration: const BoxDecoration(
                   color: AppColors.limeCard,
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(2),
-                  ),
+                  borderRadius: BorderRadius.all(Radius.circular(2)),
                 ),
               ),
             ),
@@ -968,9 +915,7 @@ class _OrderBlock extends StatelessWidget {
                 height: 35,
                 decoration: BoxDecoration(
                   color: iconBg,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(10),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
                 ),
                 child: Icon(
                   Icons.storefront_outlined,
@@ -984,10 +929,7 @@ class _OrderBlock extends StatelessWidget {
             Positioned(
               left: 65,
               top: 13,
-              child: Text(
-                store,
-                style: AppTextStyles.orderStore,
-              ),
+              child: Text(store, style: AppTextStyles.orderStore),
             ),
 
             // Order ID and date.
@@ -1037,9 +979,7 @@ class _OrderBlock extends StatelessWidget {
             Positioned(
               right: 11,
               top: 9,
-              child: _OrderStatusPill(
-                status: status,
-              ),
+              child: _OrderStatusPill(status: status),
             ),
 
             // Divider.
@@ -1078,36 +1018,23 @@ class _OrderBlock extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   decoration: const BoxDecoration(
                     color: Color(0xFF7BAE5A),
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
                   ),
                   foregroundDecoration: BoxDecoration(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
-                    border: Border.all(
-                      color: const Color(0x12000000),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
+                    border: Border.all(color: const Color(0x12000000)),
                   ),
                   child: Image.asset(
                     thumbImages[i],
-                    key: ValueKey<String>(
-                      'order-thumb-$i',
-                    ),
+                    key: ValueKey<String>('order-thumb-$i'),
                     width: 46,
                     height: 46,
                     fit: BoxFit.cover,
-                    errorBuilder: (
-                      context,
-                      error,
-                      stackTrace,
-                    ) =>
-                        const Icon(
-                          Icons.eco_outlined,
-                          size: 20,
-                          color: Colors.white,
-                        ),
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.eco_outlined,
+                      size: 20,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -1123,9 +1050,7 @@ class _OrderBlock extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
                     color: AppColors.filterBg,
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
                   ),
                   child: Text(
                     extra,
@@ -1156,10 +1081,7 @@ class _OrderBlock extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    AppStrings.trOf(
-                      context,
-                      'Total Order',
-                    ),
+                    AppStrings.trOf(context, 'Total Order'),
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0x59000000),
@@ -1178,9 +1100,7 @@ class _OrderBlock extends StatelessWidget {
 
 /// Order status pill.
 class _OrderStatusPill extends StatelessWidget {
-  const _OrderStatusPill({
-    required this.status,
-  });
+  const _OrderStatusPill({required this.status});
 
   final String status;
 
@@ -1214,17 +1134,11 @@ class _OrderStatusPill extends StatelessWidget {
     return Container(
       width: 73,
       height: 22,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: const BorderRadius.all(
-          Radius.circular(10),
-        ),
-        border: Border.all(
-          color: const Color(0x12000000),
-        ),
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        border: Border.all(color: const Color(0x12000000)),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -1234,18 +1148,12 @@ class _OrderStatusPill extends StatelessWidget {
             Container(
               width: 5,
               height: 5,
-              decoration: BoxDecoration(
-                color: dot,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
             const SizedBox(width: 4),
             Text(
               AppStrings.trOf(context, status),
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
             ),
           ],
         ),
