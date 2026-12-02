@@ -22,6 +22,9 @@ class BackendService {
   /// Where the API is, including the `/api` prefix and no trailing slash.
   static final String base = _override.isNotEmpty ? _override : _productionBase;
 
+  /// KYC document viewing must never hang the View Document flow.
+  static const Duration _kycViewTimeout = Duration(seconds: 20);
+
   static Map<String, String> _authHeaders(String token) => {
     'Authorization': 'Bearer $token',
     'Content-Type': 'application/json',
@@ -198,10 +201,29 @@ class BackendService {
     String documentId,
   ) async {
     final String encodedId = Uri.encodeComponent(documentId);
-    final res = await http.get(
-      Uri.parse('$base/onboarding/kyc/documents/$encodedId/view'),
-      headers: _authHeaders(idToken),
-    );
+    final http.Response res;
+    try {
+      res = await http
+          .get(
+            Uri.parse('$base/onboarding/kyc/documents/$encodedId/view'),
+            headers: _authHeaders(idToken),
+          )
+          .timeout(_kycViewTimeout);
+    } on FormatException {
+      throw ApiException(0, 'Could not open the document.');
+    } catch (_) {
+      // Timeout / connection failure — surface a retryable message instead of
+      // hanging forever or crashing the View Document flow.
+      throw ApiException(
+        0,
+        'Could not reach the server. Check your connection and try again.',
+      );
+    }
+    if (res.statusCode == 404) {
+      // Deployed backend has no secure view endpoint, or the document is
+      // gone. Distinguishable from a signed-URL parse failure downstream.
+      throw ApiException(404, 'Document not found.');
+    }
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, _messageOf(res.body));
     }

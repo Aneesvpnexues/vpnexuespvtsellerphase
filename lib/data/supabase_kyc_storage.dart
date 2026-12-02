@@ -121,16 +121,33 @@ class SupabaseKycStorage {
     return objectPath;
   }
 
-  /// Creates a short-lived (1 hour) signed URL for a private object.
-  ///
-  /// Returns null when Supabase answers with an empty body so the caller can
-  /// show its "preview not available" message instead of a broken link.
-  Future<String?> signedUrl(String objectPath) async {
-    final String path = objectPath.trim();
-    if (!isConfigured || path.isEmpty) return null;
+  /// Storage API mount point. Supabase returns `signedURL` as `/object/sign/…`
+  /// (relative to `<supabaseUrl>/storage/v1`); the full download URL is
+  /// `<supabaseUrl>/storage/v1/object/sign/…`. Omitting `/storage/v1` produced
+  /// a 404 so View Document could never open the uploaded document (BUG-020).
+  static const String _storagePrefix = '/storage/v1';
 
+  /// Creates a short-lived signed URL for a private object.
+  ///
+  /// [expiresInSeconds] defaults to 5 minutes — just long enough for a secure
+  /// in-app viewer to fetch the bytes; never persist or log the returned URL.
+  ///
+  /// Returns `null` when the object no longer exists (404) or Supabase answers
+  /// with an empty body so the caller can show "document not available".
+  /// Throws [ApiException] for inaccessible (401/403) or other failed signing
+  /// so a real permission problem is not masked as "missing document", and for
+  /// a timed-out or unreachable storage API. Object paths are sanitized to
+  /// prevent path traversal / injection.
+  Future<String?> signedUrl(
+    String objectPath, {
+    int expiresInSeconds = 300,
+  }) async {
+    final String? safePath = _safeObjectPath(objectPath);
+    if (!isConfigured || safePath == null) return null;
+
+    // safePath is already per-segment URL-encoded; bucket is a plain name.
     final Uri uri = Uri.parse(
-      '$_supabaseUrl/storage/v1/object/sign/$_bucket/$path',
+      '$_supabaseUrl$_storagePrefix/object/sign/$_bucket/$safePath',
     );
     http.Response response;
     try {
@@ -142,18 +159,38 @@ class SupabaseKycStorage {
               'Authorization': 'Bearer $_anonKey',
               'Content-Type': 'application/json',
             },
-            body: '{"expiresIn":3600}',
+            body: jsonEncode(<String, dynamic>{
+              'expiresIn': expiresInSeconds < 1 ? 1 : expiresInSeconds,
+            }),
           )
           .timeout(_timeout);
+    } on ApiException {
+      rethrow;
     } catch (_) {
+      throw const ApiException(
+        'Could not reach document storage. Check your connection and try again.',
+      );
+    }
+
+    if (response.statusCode == 404) {
+      // The object is gone from the private bucket.
       return null;
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw ApiException(
+        'You do not have permission to view this document.',
+        statusCode: response.statusCode,
+      );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       debugPrint(
         '[SupabaseKycStorage] sign failed: '
-        '${response.statusCode} ${response.body}',
+        '${response.statusCode} (body length ${response.body.length})',
       );
-      return null;
+      throw ApiException(
+        _storageError(response),
+        statusCode: response.statusCode,
+      );
     }
 
     Object? decoded;
@@ -167,9 +204,48 @@ class SupabaseKycStorage {
         decoded['signedURL'] ?? decoded['signedUrl'] ?? decoded['url'];
     final String signed = (raw ?? '').toString().trim();
     if (signed.isEmpty) return null;
-    if (signed.startsWith('https://')) return signed;
-    if (signed.startsWith('/')) return '$_supabaseUrl$signed';
-    return null;
+    return _fullSignedUrl(signed);
+  }
+
+  /// Normalizes Supabase's `signedURL` to an absolute download URL.
+  String _fullSignedUrl(String signed) {
+    // Already absolute (some Supabase versions / proxies return full URLs).
+    if (signed.startsWith('https://') || signed.startsWith('http://')) {
+      return signed;
+    }
+    // `/storage/v1/object/sign/…` — project root relative.
+    if (signed.startsWith('$_storagePrefix/')) return '$_supabaseUrl$signed';
+    // `/object/sign/…` — what Supabase Storage actually returns; it is
+    // relative to `<supabaseUrl>/storage/v1`, so the prefix must be added.
+    if (signed.startsWith('/')) return '$_supabaseUrl$_storagePrefix$signed';
+    // Bare `object/sign/…`.
+    return '$_supabaseUrl$_storagePrefix/$signed';
+  }
+
+  /// Trims and validates a Storage object path; rejects traversal, absolute
+  /// paths, URLs and empty segments; URL-encodes each segment. Returns null
+  /// when the path cannot name a safe object inside [_bucket].
+  static String? _safeObjectPath(String raw) {
+    var path = raw.trim();
+    if (path.isEmpty) return null;
+    // Strip an accidental query string / fragment.
+    final int q = path.indexOf('?');
+    if (q >= 0) path = path.substring(0, q);
+    final int f = path.indexOf('#');
+    if (f >= 0) path = path.substring(0, f);
+    if (path.isEmpty) return null;
+    // Reject absolute paths, Windows separators and any URL.
+    if (path.startsWith('/') ||
+        path.contains('\\') ||
+        path.contains('://') ||
+        path.contains('\u0000')) {
+      return null;
+    }
+    final List<String> segments = path.split('/');
+    for (final String segment in segments) {
+      if (segment.isEmpty || segment == '.' || segment == '..') return null;
+    }
+    return segments.map(Uri.encodeComponent).join('/');
   }
 
   void close() => _client.close();

@@ -983,13 +983,17 @@ class SupabaseProductApi {
       column: 'user_id',
       value: userId,
       // Includes the metadata-only columns (file names / status) written by
-      // this phase; falls back to the original three when the database has
-      // not run 021 yet.
+      // this phase; falls back when the database has not run 021/027 yet.
+      // The fallback keeps the 021 columns and only drops `*_storage_path`
+      // (027) — never the file names / status needed to show a submitted
+      // document, or an uploaded Aadhaar would vanish / lose its View id.
       select:
           'user_id,aadhaar_card,pan_card,business_registration,'
           'aadhaar_file_name,pan_file_name,business_file_name,kyc_status,'
           'aadhaar_storage_path,pan_storage_path,business_storage_path',
-      fallbackSelect: 'user_id,aadhaar_card,pan_card,business_registration',
+      fallbackSelect:
+          'user_id,aadhaar_card,pan_card,business_registration,'
+          'aadhaar_file_name,pan_file_name,business_file_name,kyc_status',
     );
     return _mostComplete(rows, _verificationFieldCount);
   }
