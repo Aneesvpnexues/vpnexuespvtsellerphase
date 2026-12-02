@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/data/currency.dart';
 import 'package:seller_app/data/order_store.dart';
-import 'package:seller_app/data/sales_store.dart';
+import 'package:seller_app/data/wallet_store.dart';
 import 'package:seller_app/screens/seller_home_screen.dart';
+import 'package:seller_app/services/geo_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Seller_033: the Sales Overview breakdown must come from the same order
-/// records as the rest of the app, including statuses that are neither
-/// complete nor in progress.
+/// Seller_033: the Sales Overview card must not show demo figures. Home and
+/// Profile share [WalletStore], so the dashboard card now renders the same
+/// ledger-backed earnings and order counts as the Profile balance card.
+///
+/// The breakdown helpers themselves ([OrderStore.dashboardCounts]) are still
+/// covered here, including statuses that are neither complete nor in progress.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,7 +32,8 @@ void main() {
     await OrderStore.instance.clear();
     OrderStore.instance.setLoading(false);
     OrderStore.instance.setLoadError(null);
-    SalesStore.instance.period = SalesPeriod.month;
+    WalletStore.instance.reset();
+    WalletStore.instance.period = WalletPeriod.month;
   });
 
   Future<void> pumpHome(WidgetTester tester) async {
@@ -40,11 +46,6 @@ void main() {
     // to build the derived counts without waiting for indefinite settling.
     await tester.pump();
   }
-
-  Finder statText(String key, String value) => find.descendant(
-    of: find.byKey(ValueKey<String>(key)),
-    matching: find.text(value),
-  );
 
   test('every status is counted in exactly one dashboard group', () async {
     await OrderStore.instance.setOrders(<Order>[
@@ -109,47 +110,47 @@ void main() {
     expect(counts.other, 0);
   });
 
-  testWidgets('empty orders show real zeros, not the old demo numbers', (
+  testWidgets('empty ledger shows real zeros, not the old demo numbers', (
     WidgetTester tester,
   ) async {
     await pumpHome(tester);
 
-    expect(statText('home-sales-orders', '0'), findsOneWidget);
-    expect(statText('home-sales-complete', '0'), findsOneWidget);
-    expect(statText('home-sales-progress', '0'), findsOneWidget);
-    expect(statText('home-sales-other', '0'), findsOneWidget);
-    expect(find.text('0/0 no orders yet'), findsOneWidget);
+    final String countryCode = GeoService.instance.countryCode ?? 'IN';
+    expect(find.text('Total sales this month'), findsOneWidget);
+    expect(
+      find.text(formatCurrency(0, countryCode: countryCode)),
+      findsOneWidget,
+    );
+    expect(find.text('0% completed'), findsOneWidget);
+
+    // The demo snapshots that used to be hardcoded in the card are gone.
+    expect(find.text('\u20B96,200'), findsNothing);
+    expect(find.text('\u20B923,850'), findsNothing);
+    expect(find.text('\u20B91,43,820'), findsNothing);
     expect(find.text('148'), findsNothing);
     expect(find.text('138'), findsNothing);
-    expect(find.text('8'), findsNothing);
   });
 
-  testWidgets('loading and failed loads show a placeholder instead of counts', (
+  testWidgets('period selector drives the shared WalletStore period', (
     WidgetTester tester,
   ) async {
-    OrderStore.instance.setLoading(true);
     await pumpHome(tester);
+    expect(WalletStore.instance.period, WalletPeriod.month);
 
-    expect(statText('home-sales-orders', '\u2014'), findsOneWidget);
-    expect(statText('home-sales-complete', '\u2014'), findsOneWidget);
-    expect(statText('home-sales-progress', '\u2014'), findsOneWidget);
-    expect(statText('home-sales-other', '\u2014'), findsOneWidget);
-    expect(find.text('\u2014 loading orders'), findsOneWidget);
+    final Finder weekly = find.text('Weekly');
+    await tester.ensureVisible(weekly);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(weekly);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(WalletStore.instance.period, WalletPeriod.week);
+    expect(find.text('Total sales this week'), findsOneWidget);
 
-    OrderStore.instance.setLoading(false);
-    OrderStore.instance.setLoadError('offline');
-    await tester.pump();
-
-    expect(statText('home-sales-orders', '\u2014'), findsOneWidget);
-    expect(find.text('\u2014 orders unavailable'), findsOneWidget);
-
-    OrderStore.instance.setFeed(<OrderSummary>[
-      const OrderSummary(orderId: '#S400', status: OrderStatus.pending),
-    ]);
-    await tester.pump();
-
-    expect(statText('home-sales-orders', '1'), findsOneWidget);
-    expect(statText('home-sales-progress', '1'), findsOneWidget);
-    expect(OrderStore.instance.loadError, isNull);
+    final Finder yearly = find.text('Yearly');
+    await tester.ensureVisible(yearly);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(yearly);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(WalletStore.instance.period, WalletPeriod.year);
+    expect(find.text('Total sales this year'), findsOneWidget);
   });
 }

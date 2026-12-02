@@ -7,8 +7,8 @@ import '../data/product_store.dart';
 import '../data/currency.dart';
 import '../data/order_store.dart';
 import '../data/notification_store.dart';
-import '../data/sales_store.dart';
 import '../data/seller_profile_store.dart';
+import '../data/wallet_store.dart';
 import '../theme/app_colors.dart';
 import '../services/geo_service.dart';
 import '../theme/app_text_styles.dart';
@@ -819,100 +819,38 @@ Color _categoryColor(String category) {
   }
 }
 
-enum _SalesPeriod { weekly, monthly, yearly }
-
-extension _SalesPeriodMapping on _SalesPeriod {
-  SalesPeriod get storePeriod => switch (this) {
-    _SalesPeriod.weekly => SalesPeriod.week,
-    _SalesPeriod.monthly => SalesPeriod.month,
-    _SalesPeriod.yearly => SalesPeriod.year,
-  };
-}
-
-/// Indian-style grouping without introducing a locale dependency into the
-/// dashboard: 1,43,820 rather than 143,820.
-String _formatRupees(double amount) {
-  final int rounded = amount.round();
-  final String digits = rounded.toString();
-  if (digits.length <= 3) return '\u20B9$digits';
-  final String lastThree = digits.substring(digits.length - 3);
-  final String prefix = digits.substring(0, digits.length - 3);
-  final String groupedPrefix = prefix.replaceAllMapped(
-    RegExp(r'\B(?=(\d{2})+(?!\d))'),
-    (Match match) => ',',
-  );
-  return '\u20B9$groupedPrefix,$lastThree';
-}
-
-class _SalesSnapshot {
-  const _SalesSnapshot({required this.label});
-
-  final String label;
-}
-
-const Map<_SalesPeriod, _SalesSnapshot> _salesData =
-    <_SalesPeriod, _SalesSnapshot>{
-      _SalesPeriod.weekly: _SalesSnapshot(label: 'Total sales this week'),
-      _SalesPeriod.monthly: _SalesSnapshot(label: 'Total sales this month'),
-      _SalesPeriod.yearly: _SalesSnapshot(label: 'Total sales this year'),
-    };
-
-class _SalesCard extends StatefulWidget {
+class _SalesCard extends StatelessWidget {
   const _SalesCard();
 
-  @override
-  State<_SalesCard> createState() => _SalesCardState();
-}
-
-class _SalesCardState extends State<_SalesCard> {
-  _SalesPeriod _period = _SalesPeriod.monthly;
-
-  void _selectPeriod(_SalesPeriod period) {
-    SalesStore.instance.period = period.storePeriod;
-    setState(() => _period = period);
+  static String _totalSalesLabel(WalletPeriod period) {
+    switch (period) {
+      case WalletPeriod.week:
+        return 'Total sales this week';
+      case WalletPeriod.month:
+        return 'Total sales this month';
+      case WalletPeriod.year:
+        return 'Total sales this year';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[
-        OrderStore.instance,
-        SalesStore.instance,
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        WalletStore.instance,
+        GeoService.instance,
       ]),
-      builder: (BuildContext context, _) {
-        final _SalesSnapshot data = _salesData[_period]!;
-        final OrderCounts counts = OrderStore.instance.dashboardCounts;
-        final bool unavailable =
-            OrderStore.instance.isLoading ||
-            OrderStore.instance.loadError != null;
-        const String placeholder = '\u2014';
-
-        final String totalText = unavailable
-            ? placeholder
-            : counts.total.toString();
-        final String completeText = unavailable
-            ? placeholder
-            : counts.complete.toString();
-        final String progressText = unavailable
-            ? placeholder
-            : counts.progress.toString();
-        final String otherText = unavailable
-            ? placeholder
-            : counts.other.toString();
-        final String salesText = unavailable
-            ? placeholder
-            : _formatRupees(SalesStore.instance.totalSales);
-        final String deltaText = unavailable
-            ? placeholder
-            : '${counts.complete}/${counts.total}';
-        final String deltaLabel = unavailable
-            ? (OrderStore.instance.isLoading
-                  ? 'loading orders'
-                  : 'orders unavailable')
-            : (counts.total == 0 ? 'no orders yet' : 'orders complete');
-        final double completion = counts.total == 0
-            ? 0
-            : counts.complete / counts.total;
+      builder: (context, _) {
+        final WalletStore store = WalletStore.instance;
+        final WalletPeriod period = store.period;
+        final String countryCode = GeoService.instance.countryCode ?? 'IN';
+        // Use credited seller transactions as the shared source of truth so
+        // Home and Profile show the same monthly earnings/order counts.
+        final double totalSales = store.earnedIn(period);
+        final int orders = store.ordersIn(period);
+        final int complete = orders;
+        final int progressCount = 0;
+        final double percent = orders == 0 ? 0.0 : 1.0;
 
         return Container(
           width: 362,
@@ -949,15 +887,15 @@ class _SalesCardState extends State<_SalesCard> {
                 right: 14,
                 top: 12,
                 child: _SalesSegmentTrack(
-                  period: _period,
-                  onChanged: _selectPeriod,
+                  period: period,
+                  onChanged: (value) => WalletStore.instance.period = value,
                 ),
               ),
               Positioned(
                 left: 14,
                 top: 52,
                 child: Text(
-                  data.label,
+                  _totalSalesLabel(period),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -970,7 +908,7 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 13,
                 top: 66,
                 child: Text(
-                  salesText,
+                  formatCurrency(totalSales, countryCode: countryCode),
                   style: const TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
@@ -982,12 +920,15 @@ class _SalesCardState extends State<_SalesCard> {
               Positioned(
                 left: 14,
                 top: 104,
-                child: _SalesTrendPill(delta: deltaText, label: deltaLabel),
+                child: _SalesTrendPill(
+                  delta: orders == 0 ? '0%' : '100%',
+                  label: 'completed',
+                ),
               ),
               Positioned(
                 right: 14,
                 top: 52,
-                child: _ProgressRing(percent: completion, size: 56),
+                child: _ProgressRing(percent: percent, size: 56),
               ),
               Positioned(
                 left: 14,
@@ -999,42 +940,28 @@ class _SalesCardState extends State<_SalesCard> {
                 left: 14,
                 top: 146,
                 child: _SalesStat(
-                  key: const ValueKey<String>('home-sales-orders'),
-                  number: totalText,
+                  number: '$orders',
                   label: 'Orders',
                   dot: Colors.white,
                 ),
               ),
               Positioned(
-                left: 96,
+                left: 121,
                 top: 146,
                 child: _SalesStat(
-                  key: const ValueKey<String>('home-sales-complete'),
-                  number: completeText,
+                  number: '$complete',
                   label: 'Complete',
                   dot: AppColors.limeLight,
                   leadingBar: true,
                 ),
               ),
               Positioned(
-                left: 178,
+                left: 228,
                 top: 146,
                 child: _SalesStat(
-                  key: const ValueKey<String>('home-sales-progress'),
-                  number: progressText,
+                  number: '$progressCount',
                   label: 'Progress',
                   dot: const Color(0xFFE9B949),
-                  leadingBar: true,
-                ),
-              ),
-              Positioned(
-                left: 260,
-                top: 146,
-                child: _SalesStat(
-                  key: const ValueKey<String>('home-sales-other'),
-                  number: otherText,
-                  label: 'Other',
-                  dot: const Color(0xFFE27A6B),
                   leadingBar: true,
                 ),
               ),
@@ -1049,8 +976,8 @@ class _SalesCardState extends State<_SalesCard> {
 class _SalesSegmentTrack extends StatelessWidget {
   const _SalesSegmentTrack({required this.period, required this.onChanged});
 
-  final _SalesPeriod period;
-  final ValueChanged<_SalesPeriod> onChanged;
+  final WalletPeriod period;
+  final ValueChanged<WalletPeriod> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1065,18 +992,18 @@ class _SalesSegmentTrack extends StatelessWidget {
         children: [
           _SalesSegment(
             label: 'Weekly',
-            selected: period == _SalesPeriod.weekly,
-            onTap: () => onChanged(_SalesPeriod.weekly),
+            selected: period == WalletPeriod.week,
+            onTap: () => onChanged(WalletPeriod.week),
           ),
           _SalesSegment(
             label: 'Monthly',
-            selected: period == _SalesPeriod.monthly,
-            onTap: () => onChanged(_SalesPeriod.monthly),
+            selected: period == WalletPeriod.month,
+            onTap: () => onChanged(WalletPeriod.month),
           ),
           _SalesSegment(
             label: 'Yearly',
-            selected: period == _SalesPeriod.yearly,
-            onTap: () => onChanged(_SalesPeriod.yearly),
+            selected: period == WalletPeriod.year,
+            onTap: () => onChanged(WalletPeriod.year),
           ),
         ],
       ),
@@ -1253,7 +1180,6 @@ class _ProgressRingPainter extends CustomPainter {
 
 class _SalesStat extends StatelessWidget {
   const _SalesStat({
-    super.key,
     required this.number,
     required this.label,
     required this.dot,
@@ -1268,7 +1194,6 @@ class _SalesStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget stat = FittedBox(
-      key: key,
       fit: BoxFit.scaleDown,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

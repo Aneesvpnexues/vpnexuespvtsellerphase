@@ -633,7 +633,7 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${OrderStore.instance.orders.length}',
+              value: '${store.periodOrders}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),
