@@ -580,7 +580,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
             ),
           ),
 
-          if (suffix != null) suffix,
+          ?suffix,
         ],
       ),
     );
@@ -627,8 +627,8 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withOpacity(0.08),
-                      Colors.black.withOpacity(0.30),
+                      Colors.white.withValues(alpha: 0.08),
+                      Colors.black.withValues(alpha: 0.30),
                     ],
                   ),
                 ),
@@ -1016,7 +1016,7 @@ if (_locationController.text.trim().isNotEmpty)
 
         Switch(
           value: value,
-          activeColor: Colors.green,
+          activeThumbColor: Colors.green,
           onChanged: onChanged,
         ),
       ],

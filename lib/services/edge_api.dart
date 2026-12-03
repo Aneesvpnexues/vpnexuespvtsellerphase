@@ -10,7 +10,8 @@ import '../data/api_error.dart';
 /// depends on:
 ///
 ///  * `seller-registration-status` — "does this number have an account?"
-///    called by the Login tab BEFORE any OTP is sent.
+///    called by Login before requesting OTP and by Sign Up before creating a
+///    pending registration.
 ///  * `seller-link-account` — called once, right after OTP verification, to
 ///    link the pending registration to the verified Firebase UID (the server
 ///    reads the phone from the verified token, never from this client).
@@ -264,5 +265,28 @@ class EdgeApi {
       <String, dynamic>{'action': 'delete', 'id': id},
       fallback: 'Could not delete the bank account. Please try again.',
     );
+  }
+
+  /// Securely opens one KYC document (`kyc-documents` bucket) owned by the
+  /// caller. The `kyc-document-view` Edge Function verifies the Firebase ID
+  /// token, checks that [documentId] (the Storage object path) belongs to the
+  /// caller's `seller_verify_your_details` row, and returns a short-lived
+  /// signed URL created with the service role. A null return means no signed
+  /// URL was produced; `ApiException` carries 401/403/404/5xx failures.
+  Future<String?> kycDocumentView(String documentId) async {
+    final Map<String, dynamic> response = await _post(
+      'kyc-document-view',
+      <String, dynamic>{'documentId': documentId},
+      fallback: 'Could not open the document. Please try again.',
+    );
+    final String url =
+        (response['url'] ??
+                response['signedUrl'] ??
+                response['signedURL'] ??
+                response['viewUrl'] ??
+                '')
+            .toString()
+            .trim();
+    return url.isEmpty ? null : url;
   }
 }

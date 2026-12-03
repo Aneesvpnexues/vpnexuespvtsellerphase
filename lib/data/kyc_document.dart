@@ -175,7 +175,11 @@ class KycDocumentInfo {
 
     String? filename;
     for (final String key in nameKeys) {
-      final String? value = safeFilename((row[key] ?? '').toString());
+      final String raw = (row[key] ?? '').toString().trim();
+      // A URL (e.g. a legacy `aadhaar_card` link) is a document location, not
+      // a human-readable filename; never surface it as the display name.
+      if (raw.isEmpty || _looksLikeUrl(raw)) continue;
+      final String? value = safeFilename(raw);
       if (value != null && value.isNotEmpty) {
         filename = value;
         break;
@@ -188,9 +192,34 @@ class KycDocumentInfo {
     String? storagePath;
     for (final String key in pathKeys) {
       final String value = (row[key] ?? '').toString().trim();
-      if (value.isNotEmpty) {
+      if (value.isNotEmpty && !_looksLikeUrl(value)) {
         storagePath = value;
         break;
+      }
+      // Legacy rows can keep a kyc-documents object URL in a name column;
+      // recover the retrievable object path from it instead of giving up.
+      final String? extracted = _extractKycObjectPath(value);
+      if (extracted != null) {
+        storagePath = extracted;
+        break;
+      }
+    }
+    // Fallback: older rows stored a kyc-documents object URL in the
+    // document column rather than a dedicated `*_storage_path`.
+    if (storagePath == null) {
+      final List<String> fallbackKeys = switch (slot) {
+        KycDocumentSlot.aadhaar => const <String>['aadhaar_card'],
+        KycDocumentSlot.pan => const <String>['pan_card'],
+        KycDocumentSlot.business => const <String>['business_registration'],
+      };
+      for (final String key in fallbackKeys) {
+        final String? extracted = _extractKycObjectPath(
+          (row[key] ?? '').toString(),
+        );
+        if (extracted != null) {
+          storagePath = extracted;
+          break;
+        }
       }
     }
 
@@ -215,6 +244,35 @@ class KycDocumentInfo {
   static String? _nonEmpty(Object? value) {
     final String text = (value ?? '').toString().trim();
     return text.isEmpty ? null : text;
+  }
+
+  /// Whether [value] is a URL / absolute path rather than a bare filename or
+  /// Storage object key.
+  static bool _looksLikeUrl(String value) {
+    final String v = value.trim().toLowerCase();
+    return v.contains('://') || v.startsWith('/') || v.startsWith('www.');
+  }
+
+  /// Extracts a `kyc-documents` Storage object path from an absolute object
+  /// URL. Returns null for non-kyc-documents URLs, bare filenames and
+  /// anything with traversal / empty segments.
+  static String? _extractKycObjectPath(String value) {
+    final String v = value.trim();
+    if (v.isEmpty) return null;
+    const String marker = 'kyc-documents/';
+    final int idx = v.indexOf(marker);
+    if (idx < 0) return null;
+    String path = v.substring(idx + marker.length);
+    final int q = path.indexOf('?');
+    if (q >= 0) path = path.substring(0, q);
+    final int f = path.indexOf('#');
+    if (f >= 0) path = path.substring(0, f);
+    if (path.isEmpty) return null;
+    final List<String> segments = path.split('/');
+    for (final String segment in segments) {
+      if (segment.isEmpty || segment == '.' || segment == '..') return null;
+    }
+    return segments.map(Uri.decodeComponent).join('/');
   }
 
   /// Filenames and rejection notes sometimes contain an Aadhaar number typed

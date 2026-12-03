@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/api_error.dart' as api_error;
 import '../data/kyc_document.dart';
 import '../data/seller_profile_store.dart';
 import '../data/supabase_kyc_storage.dart';
 import '../data/supabase_product_api.dart';
 import 'auth_flow.dart';
 import 'backend_service.dart';
+import 'edge_api.dart';
 
 /// Contract used by KYC screens so widget tests can supply fake data.
 abstract class KycRepository {
@@ -125,11 +127,16 @@ class SupabaseKycRepository implements KycRepository {
     String? contentType,
   }) async {
     // Server-side guard, not just a hidden UI button: an already submitted
-    // document must never be replaced while it is under review.
+    // document must never be replaced while it is under review. Legacy rows
+    // with no stored object (empty id) are the exception: there is nothing to
+    // preserve, and re-uploading is the only way to make the document
+    // viewable again (BUG-020).
     final List<KycDocumentInfo> existing = await loadDocuments();
     for (final KycDocumentInfo document in existing) {
+      final bool hasStoredObject = (document.id ?? '').trim().isNotEmpty;
       if (document.slot == slot &&
-          document.state != KycDocumentState.rejected) {
+          document.state != KycDocumentState.rejected &&
+          hasStoredObject) {
         throw ApiException(
           409,
           'This document is already uploaded and under review. '
@@ -169,7 +176,31 @@ class SupabaseKycRepository implements KycRepository {
   }
 
   @override
-  Future<String?> viewUrl(String documentId) => _storage.signedUrl(documentId);
+  Future<String?> viewUrl(String documentId) async {
+    final String id = documentId.trim();
+    if (id.isEmpty) return null;
+    // Secure path first (BUG-020 hardening, additive): the
+    // `kyc-document-view` Edge Function authenticates the caller, checks the
+    // document belongs to them, and signs with the service role. This never
+    // makes viewing *worse* than before — it falls back to short-lived anon
+    // signing on the same private bucket (migration 027/028 RLS) when the
+    // secure function isn't deployed/reachable or no Firebase identity is
+    // available. Genuine ownership / missing-document answers are surfaced.
+    try {
+      final String? secure = await EdgeApi.instance.kycDocumentView(id);
+      if (secure != null && secure.isNotEmpty) return secure;
+    } on api_error.ApiException catch (error) {
+      // 403 not-owner / 404 document-not-found are real answers: don't mask
+      // them with a fallback. Everything else falls back.
+      final bool blocked =
+          error.statusCode == 403 ||
+          (error.statusCode == 404 &&
+              error.message.toLowerCase().contains('document'));
+      if (blocked) rethrow;
+    }
+    // Fallback: short-lived signed URL on the private bucket. Never public.
+    return _storage.signedUrl(id);
+  }
 }
 
 /// Spring Boot backed repository (kept for the legacy backend endpoints).

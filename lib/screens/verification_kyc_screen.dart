@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/kyc_document.dart';
 import '../data/kyc_store.dart';
@@ -15,6 +14,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
 import '../widgets/page_header.dart';
+import 'kyc_document_viewer_screen.dart';
 
 /// Verification KYC Screen (Profile → Verification (KYC)).
 ///
@@ -737,9 +737,20 @@ class _DocSheetState extends State<_DocSheet> {
   bool get _isEmpty =>
       _document == null || _document!.state == KycDocumentState.notSubmitted;
   bool get _isRejected => _document?.state == KycDocumentState.rejected;
-  bool get _canReplace =>
-      _document?.state == KycDocumentState.rejected ||
-      _document?.state == KycDocumentState.notSubmitted;
+
+  bool get _hasLocalPreview {
+    final Uint8List? bytes = widget.localBytes;
+    return bytes != null && bytes.isNotEmpty;
+  }
+
+  /// A document row exists but has no retrievable Storage object (legacy rows
+  /// saved only a file name). It can never be viewed, so offer a re-upload
+  /// instead of leaving the seller with a dead-end "not available" message.
+  bool get _needsReupload =>
+      !_isEmpty &&
+      !_isRejected &&
+      !_hasLocalPreview &&
+      (_document?.id ?? '').trim().isEmpty;
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;
@@ -779,7 +790,7 @@ class _DocSheetState extends State<_DocSheet> {
   /// One action: pick, validate and upload/replace in a single step.
   Future<void> _attach({required bool replacing}) async {
     if (_saving || _viewing) return;
-    if (!_isEmpty && !_isRejected) {
+    if (!_isEmpty && !_isRejected && !_needsReupload) {
       _showMessage(
         AppStrings.trOf(
           context,
@@ -805,11 +816,9 @@ class _DocSheetState extends State<_DocSheet> {
       if (pickedFiles.isEmpty || !mounted || !context.mounted) return;
       final PlatformFile picked = pickedFiles.first;
 
-      final List<int>? rawBytes = await picked.readAsBytes();
-      if (rawBytes == null ||
-          rawBytes.isEmpty ||
-          !mounted ||
-          !context.mounted) {
+      final Uint8List bytes = await picked.readAsBytes();
+      if (!mounted || !context.mounted) return;
+      if (bytes.isEmpty) {
         _showMessage(
           AppStrings.trOf(
             context,
@@ -818,7 +827,6 @@ class _DocSheetState extends State<_DocSheet> {
         );
         return;
       }
-      final Uint8List bytes = Uint8List.fromList(rawBytes);
       final String mimeType = _mimeFromName(picked.name);
 
       final KycDocumentIssue? issue = await KycDocumentValidator.check(
@@ -870,48 +878,47 @@ class _DocSheetState extends State<_DocSheet> {
     };
   }
 
+  /// Opens the uploaded document in the secure in-app viewer
+  /// ([KycDocumentViewerScreen]). Supports PDF and image documents; retrieval
+  /// (short-lived signed URL + download) happens inside the viewer, which
+  /// shows its own loading indicator and recoverable error states. Previously
+  /// this launched an external app on a malformed URL, so nothing opened
+  /// (BUG-020). Other slots share this path and are unaffected.
   Future<void> _view() async {
     final KycDocumentInfo? document = _document;
     if (_viewing) return;
-    if (document?.id == null || document!.id!.isEmpty) {
+    final String? documentId = document?.id?.trim();
+    final Uint8List? localBytes = widget.localBytes;
+    final bool hasLocal = localBytes != null && localBytes.isNotEmpty;
+
+    // No retrievable document on record (no storage object) and no local
+    // preview: say so clearly instead of silently doing nothing.
+    if ((documentId == null || documentId.isEmpty) && !hasLocal) {
       _showMessage(
         AppStrings.trOf(
           context,
-          'Preview is not available for this document yet.',
+          'This document is not available. Please re-upload it.',
         ),
       );
       return;
     }
+    if (!mounted || !context.mounted) return;
 
     setState(() => _viewing = true);
     try {
-      final String? url = await widget.repository.viewUrl(document.id!);
-      if (!mounted || !context.mounted) return;
-      if (url == null || url.isEmpty) {
-        _showMessage(
-          AppStrings.trOf(
-            context,
-            'Preview is not available for this document yet.',
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (BuildContext _) => KycDocumentViewerScreen(
+            title: widget.title,
+            filename: document?.filename,
+            documentId:
+                (documentId == null || documentId.isEmpty) ? null : documentId,
+            localBytes: hasLocal ? localBytes : null,
+            repository: widget.repository,
           ),
-        );
-        return;
-      }
-      final Uri uri = Uri.parse(url);
-      if (!uri.hasScheme || uri.scheme != 'https') {
-        _showMessage(AppStrings.trOf(context, 'Could not open the document.'));
-        return;
-      }
-      final bool launched = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
+        ),
       );
-      if (!mounted || !context.mounted) return;
-      if (!launched) {
-        _showMessage(AppStrings.trOf(context, 'Could not open the document.'));
-      }
-    } catch (_) {
-      if (!mounted || !context.mounted) return;
-      _showMessage(AppStrings.trOf(context, 'Could not open the document.'));
     } finally {
       if (mounted) setState(() => _viewing = false);
     }
@@ -919,7 +926,26 @@ class _DocSheetState extends State<_DocSheet> {
 
   Widget _buildImage() {
     final Uint8List? imageBytes = widget.localBytes;
-    if (imageBytes != null) {
+    if (imageBytes != null && imageBytes.isNotEmpty) {
+      // PDFs cannot be rendered by Image.memory; show a PDF placeholder.
+      // Tapping "View Document" opens the secure full viewer for PDF + images.
+      if (_isPdfBytes(imageBytes) || _nameIsPdf(_document?.filename)) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.picture_as_pdf,
+              size: 44,
+              color: AppColors.darkGreen,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppStrings.trOf(context, 'PDF document'),
+              style: AppTextStyles.profileMenuSub,
+            ),
+          ],
+        );
+      }
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Image.memory(
@@ -927,9 +953,16 @@ class _DocSheetState extends State<_DocSheet> {
           fit: BoxFit.contain,
           width: double.infinity,
           height: 220,
+          gaplessPlayback: true,
+          errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
+              _previewFallback(),
         ),
       );
     }
+    return _previewFallback();
+  }
+
+  Widget _previewFallback() {
     return Text(
       AppStrings.trOf(
         context,
@@ -940,6 +973,17 @@ class _DocSheetState extends State<_DocSheet> {
       style: AppTextStyles.profileMenuSub,
       textAlign: TextAlign.center,
     );
+  }
+
+  static bool _nameIsPdf(String? name) =>
+      (name ?? '').trim().toLowerCase().endsWith('.pdf');
+
+  static bool _isPdfBytes(Uint8List bytes) {
+    return bytes.length >= 4 &&
+        bytes[0] == 0x25 && // %
+        bytes[1] == 0x50 && // P
+        bytes[2] == 0x44 && // D
+        bytes[3] == 0x46; // F
   }
 
   Widget _buildStatusBanner() {
@@ -1095,8 +1139,9 @@ class _DocSheetState extends State<_DocSheet> {
                     ),
             ),
           ),
-          // Under review / verified documents cannot be uploaded again.
-          if (_isRejected) ...[
+          // Under review / verified documents cannot be uploaded again, but a
+          // legacy row with no stored file can be recovered by re-uploading.
+          if (_isRejected || _needsReupload) ...[
             const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
@@ -1104,7 +1149,12 @@ class _DocSheetState extends State<_DocSheet> {
                 onPressed: _saving || _viewing
                     ? null
                     : () => _attach(replacing: true),
-                child: Text(AppStrings.trOf(context, 'Replace Document')),
+                child: Text(
+                  AppStrings.trOf(
+                    context,
+                    _isRejected ? 'Replace Document' : 'Re-upload Document',
+                  ),
+                ),
               ),
             ),
           ],

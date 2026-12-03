@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../services/auth_flow.dart';
 import 'api_config.dart';
 import 'api_error.dart';
+import 'order_errors.dart';
 import 'order_store.dart';
 
 class SupabaseOrderApi {
@@ -183,9 +183,14 @@ class SupabaseOrderApi {
   /// The old numeric `id` filter never matched a UUID row. [Object] keeps
   /// legacy integer callers compiling while the query always targets
   /// `order_id` (BUG-002).
+  ///
+  /// [expectedStatus] adds a `status=eq.<expected>` guard so a delayed write
+  /// cannot overwrite a newer server state. When the guard matches no row,
+  /// [StaleOrderStatusException] is thrown instead of silently doing nothing.
   Future<Order> updateOrderStatus({
     required Object orderId,
     required OrderStatus status,
+    OrderStatus? expectedStatus,
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
@@ -201,6 +206,8 @@ class SupabaseOrderApi {
         queryParameters: <String, String>{
           'order_id': 'eq.$backendOrderId',
           'seller_id': 'eq.${_userId!}',
+          if (expectedStatus != null)
+            'status': 'eq.${expectedStatus.value}',
         },
       ),
       headers: _writeHeaders,
@@ -218,36 +225,73 @@ class SupabaseOrderApi {
     if (decoded is List && decoded.isNotEmpty && decoded.first is Map<String, dynamic>) {
       return _orderFromJson(decoded.first as Map<String, dynamic>);
     }
+    if (expectedStatus != null && decoded is List && decoded.isEmpty) {
+      throw const StaleOrderStatusException();
+    }
     throw const ApiException('Failed to update order status.');
   }
 
+  /// Validates the buyer's 4-digit completion code and marks the order
+  /// Confirmed in one server-side transaction.
+  ///
+  /// Requires `seller-backend/db/030_order_completion_code.sql`. The RPC
+  /// owns the code comparison, so the seller app never has to receive or
+  /// store the buyer's code (BUG-023).
   Future<Order> confirmOrderPickup({
     required Object orderId,
-    required double amount,
+    required String code,
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
 
-    final Order updated = await updateOrderStatus(orderId: orderId, status: OrderStatus.confirmed);
-
     final http.Response response = await _client.post(
-      Uri.parse('$_supabaseUrl/rest/v1/seller_transactions'),
+      Uri.parse('$_supabaseUrl/rest/v1/rpc/confirm_order_pickup'),
       headers: _writeHeaders,
       body: jsonEncode(<String, dynamic>{
-        'user_id': _userId,
-        'type': 'credit',
-        'amount': amount,
-        'title': 'Order ${updated.orderId} confirmed',
-        'order_id': updated.orderId,
-        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'p_order_id': orderId.toString(),
+        'p_code': code,
       }),
     );
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      debugPrint('Failed to record transaction: ${response.body}');
+      throw _pickupFailure(response);
     }
 
-    return updated;
+    final Object? decoded = _decode(response.body);
+    // `RETURNS public.orders` normally comes back as one object, but accept
+    // the one-element array shape PostgREST can use for set-returning calls.
+    if (decoded is Map<String, dynamic>) {
+      return _orderFromJson(decoded);
+    }
+    if (decoded is List &&
+        decoded.isNotEmpty &&
+        decoded.first is Map<String, dynamic>) {
+      return _orderFromJson(decoded.first as Map<String, dynamic>);
+    }
+    throw const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
+  }
+
+  /// Maps the RPC's named exceptions onto the pickup screen's two error
+  /// states: a wrong code vs. everything else.
+  Exception _pickupFailure(http.Response response) {
+    final String message = apiErrorMessage(
+      response,
+      'Could not verify code. Try again.',
+    );
+    if (message.contains('invalid_completion_code')) {
+      return const InvalidCompletionCodeException();
+    }
+    if (message.contains('order_not_found')) {
+      return const PickupVerificationException('Order not found.');
+    }
+    if (message.contains('order_not_awaiting_pickup')) {
+      return const PickupVerificationException('Order already completed.');
+    }
+    return const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
   }
 
   Future<void> deleteOrder(Object orderId) async {

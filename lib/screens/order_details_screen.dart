@@ -78,8 +78,13 @@ class OrderDetailsScreen extends StatelessWidget {
       builder: (BuildContext dialogContext) => const _RejectConfirmDialog(),
     );
     if (reject == true && context.mounted) {
-      // TEMPORARY: local status only — swap for the backend write later.
-      OrderStore.instance.markOrder(orderId, OrderStatus.rejected);
+      // Local first, then Supabase when signed in (see updateStatus).
+      unawaited(
+        SellerOrderRepository.instance.updateStatus(
+          orderId,
+          OrderStatus.rejected,
+        ),
+      );
       Navigator.of(context).pop();
     }
   }
@@ -92,7 +97,14 @@ class OrderDetailsScreen extends StatelessWidget {
   void _onSlide(BuildContext context, OrderStatus status, Order order) {
     switch (status) {
       case OrderStatus.pending:
-        OrderStore.instance.markOrder(orderId, OrderStatus.accepted);
+        // Local first, then Supabase when signed in (see updateStatus).
+        unawaited(
+          SellerOrderRepository.instance.updateStatus(
+            orderId,
+            OrderStatus.accepted,
+            order: order,
+          ),
+        );
         goToOrderPickupCode(context, orderId: orderId, order: order);
       case OrderStatus.accepted:
         goToOrderPickupCode(context, orderId: orderId, order: order);
@@ -153,14 +165,10 @@ class OrderDetailsScreen extends StatelessWidget {
             status == OrderStatus.pending || status == OrderStatus.accepted;
 
         // Delivered orders show the moment the status changed, not the
-        // original order date (BUG-002). Prefer the backend timestamp, then
-        // the local stamp, then older rows' last-update/creation time.
-        final DateTime? heroDate = status == OrderStatus.delivered
-            ? order.deliveredAt ??
-                OrderStore.instance.deliveredAtOf(orderId) ??
-                order.updatedAt ??
-                order.createdAt
-            : order.createdAt;
+        // original order date (BUG-002); My Orders renders the exact same
+        // timestamp through the same shared helper (BUG-019).
+        final DateTime? heroDate =
+            OrderStore.instance.displayTimestampFor(order, status: status);
 
         // The Order Items card grows with the order's line count (see
         // [_ItemsCard.heightFor]); every card below it — and the two bottom

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/data/kyc_document.dart';
+import 'package:seller_app/screens/kyc_document_viewer_screen.dart';
 import 'package:seller_app/screens/verification_kyc_screen.dart';
 import 'package:seller_app/services/kyc_repository.dart';
 
@@ -178,6 +179,72 @@ void main() {
 
     expect(find.textContaining('•••••• 4821'), findsOneWidget);
     expect(find.text('4821'), findsNothing);
+  });
+
+  testWidgets('View Document opens the secure in-app viewer (BUG-020)',
+      (tester) async {
+    await pumpScreen(
+      tester,
+      documents: [
+        _document(KycDocumentSlot.aadhaar, KycDocumentState.pendingVerification),
+      ],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('kyc-doc-aadhaar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Document'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KycDocumentViewerScreen), findsOneWidget);
+    expect(find.text('Aadhaar Card'), findsWidgets);
+    // No external app launch; no silent no-op.
+    expect(find.text('Could not open the document.'), findsNothing);
+  });
+
+  testWidgets(
+      'View Document on an uploaded doc without a retrievable id says so',
+      (tester) async {
+    await pumpScreen(
+      tester,
+      documents: const [
+        KycDocumentInfo(
+          slot: KycDocumentSlot.aadhaar,
+          state: KycDocumentState.pendingVerification,
+          filename: 'aadhaar.jpg',
+          // id (storage path) intentionally null
+        ),
+      ],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('kyc-doc-aadhaar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Document'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KycDocumentViewerScreen), findsNothing);
+    expect(find.textContaining('not available'), findsWidgets);
+  });
+
+  testWidgets('legacy doc without a stored file offers re-upload recovery', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      documents: const [
+        KycDocumentInfo(
+          slot: KycDocumentSlot.aadhaar,
+          state: KycDocumentState.pendingVerification,
+          filename: 'aadhaar.jpg',
+          // No storage path: the file was never uploaded.
+        ),
+      ],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('kyc-doc-aadhaar')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('View Document'), findsOneWidget);
+    expect(find.text('Re-upload Document'), findsOneWidget);
   });
 
   testWidgets('pending document does not upload again when opened', (

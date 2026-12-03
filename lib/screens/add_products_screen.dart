@@ -1250,7 +1250,7 @@ class _DeliveryToggle extends StatelessWidget {
         ),
         Switch(
           value: value,
-          activeColor: AppColors.darkGreenInk,
+          activeThumbColor: AppColors.darkGreenInk,
           onChanged: onChanged,
         ),
       ],

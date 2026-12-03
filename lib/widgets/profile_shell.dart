@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/kyc_store.dart';
 import '../data/order_store.dart';
-import '../data/seller_order_repository.dart';
 import '../data/product_store.dart';
 import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
@@ -16,7 +14,6 @@ import 'app_navigation.dart';
 import 'artboard.dart';
 import 'bottom_nav_bar.dart';
 import 'hover_press.dart';
-import 'seller_avatar.dart';
 import 'page_header.dart';
 
 /// Shared chrome for the seller Profile screens — Zeplin "Android Compact -
@@ -83,7 +80,6 @@ class _ProfileShellState extends State<ProfileShell> {
     if (!WalletStore.instance.loaded && !WalletStore.instance.loading) {
       WalletStore.instance.refresh();
     }
-    SellerOrderRepository.instance.refresh(OrderStore.instance);
   }
 
   @override
@@ -211,7 +207,6 @@ class _BalanceCard extends StatelessWidget {
         WalletStore.instance,
         ProductStore.instance,
         OrderStore.instance,
-        KycStore.instance,
         GeoService.instance,
       ]),
       builder: (context, _) {
@@ -281,7 +276,7 @@ class _BalanceCard extends StatelessWidget {
                 top: 110,
                 child: Text(
                   '${formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode)} '
-                  'earned from ${_ordersInPeriod(store.period)} orders',
+                  'earned from ${store.periodOrders} orders',
                   style: AppTextStyles.balanceSub,
                 ),
               ),
@@ -509,15 +504,21 @@ class _SellerCard extends StatelessWidget {
                 Positioned(
                   left: 22,
                   top: 15,
-                  child: SellerAvatar(
-                    initials: store.initials,
-                    avatarUrl: store.avatarUrl,
-                    size: 48,
-                    backgroundColor: AppColors.avatarGreen,
-                    initialsStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.surface,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.avatarGreen,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      store.initials,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.surface,
+                      ),
                     ),
                   ),
                 ),
@@ -553,42 +554,28 @@ class _SellerCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Builder(
-                          builder: (context) {
-                            final bool verified =
-                                KycStore.instance.isStoreVerified;
-                            final Color bg = verified
-                                ? AppColors.sellerVerifiedBg
-                                : const Color(0xFF5A4A1A);
-                            final Color fg = verified
-                                ? AppColors.sellerVerifiedText
-                                : AppColors.kycAmberTile;
-                            final String label = verified
-                                ? 'Verified Seller'
-                                : 'Pending Verification';
-                            return Container(
-                              height: 24,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 11),
-                              decoration: BoxDecoration(
-                                color: bg,
-                                borderRadius: BorderRadius.circular(12),
+                        Container(
+                          height: 24,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          decoration: BoxDecoration(
+                            color: AppColors.sellerVerifiedBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _Dot(
+                                color: AppColors.sellerVerifiedText,
+                                size: 6,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _Dot(color: fg, size: 6),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    AppStrings.trOf(context, label),
-                                    style: AppTextStyles.verifiedBadge.copyWith(
-                                      color: fg,
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(width: 6),
+                              Text(
+                                AppStrings.trOf(context, 'Verified Seller'),
+                                style: AppTextStyles.verifiedBadge,
                               ),
-                            );
-                          },
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Container(
@@ -629,27 +616,6 @@ class _SellerCard extends StatelessWidget {
   }
 }
 
-int _ordersInPeriod(WalletPeriod period) {
-  final DateTime now = DateTime.now();
-  final List<Order> orders = OrderStore.instance.orders;
-  bool inPeriod(DateTime? date) {
-    if (date == null) return true;
-    switch (period) {
-      case WalletPeriod.week:
-        final DateTime weekStart =
-            DateTime(now.year, now.month, now.day - (now.weekday - 1));
-        final DateTime nextWeek = weekStart.add(const Duration(days: 7));
-        return !date.isBefore(weekStart) && date.isBefore(nextWeek);
-      case WalletPeriod.month:
-        return date.year == now.year && date.month == now.month;
-      case WalletPeriod.year:
-        return date.year == now.year;
-    }
-  }
-
-  return orders.where((Order order) => inPeriod(order.createdAt)).length;
-}
-
 class _StatsRow extends StatelessWidget {
   const _StatsRow();
 
@@ -658,10 +624,8 @@ class _StatsRow extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([
         WalletStore.instance,
-        OrderStore.instance,
         ProductStore.instance,
         ReviewStore.instance,
-        KycStore.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
@@ -669,7 +633,7 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${_ordersInPeriod(store.period)}',
+              value: '${store.periodOrders}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),

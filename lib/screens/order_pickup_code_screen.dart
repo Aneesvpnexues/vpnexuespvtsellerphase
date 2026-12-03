@@ -1,8 +1,12 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/demo_orders.dart';
+import '../data/order_errors.dart';
 import '../data/order_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
@@ -17,16 +21,17 @@ import '../widgets/slide_drag_detector.dart';
 /// (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1ae10ae8ab8b653609477).
 ///
-/// Built against a 412x1098 artboard. The four code boxes accept ANY 4-digit
-/// code for now: there is no backend yet, so the check is a placeholder that
-/// just has to unlock the slide CTA. A valid code moves the order to
-/// confirmed in the local status store and hands over to the confirmation
-/// screen.
+/// Built against a 412x1098 artboard. The four code boxes require the code
+/// the buyer shows at handover. The backend RPC validates it before any
+/// status change. A wrong code keeps the order Accepted and shows "Incorrect
+/// code. Try again."; only a verified code moves the order to Confirmed and
+/// hands over to the confirmation screen (BUG-023).
 class OrderPickupCodeScreen extends StatefulWidget {
   const OrderPickupCodeScreen({
     super.key,
     this.orderId = '#NX4582',
     this.order,
+    this.repository,
   });
 
   static const double designWidth = 412;
@@ -40,6 +45,10 @@ class OrderPickupCodeScreen extends StatefulWidget {
   /// it through), so this screen can show that order's buyer and dates.
   final Order? order;
 
+  /// Verifies the code. Defaults to the shared repository; tests inject a
+  /// fake so no network call is made.
+  final SellerOrderRepository? repository;
+
   @override
   State<OrderPickupCodeScreen> createState() => _OrderPickupCodeScreenState();
 }
@@ -47,7 +56,8 @@ class OrderPickupCodeScreen extends StatefulWidget {
 class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
   final TextEditingController _code = TextEditingController();
   final FocusNode _codeFocus = FocusNode();
-  bool _error = false;
+  String? _errorMessage;
+  bool _submitting = false;
 
   bool get _complete => _code.text.length == 4;
 
@@ -58,8 +68,8 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
   }
 
   void _onCodeChanged() {
-    if (_error && _code.text.isNotEmpty) {
-      setState(() => _error = false);
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
       return;
     }
     setState(() {});
@@ -73,24 +83,50 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
     super.dispose();
   }
 
-  bool _submit() {
-    if (!_complete) return false;
-    // TEMPORARY: any 4-digit OTP is accepted while there is no backend to
-    // check the buyer's code against. The order moves to confirmed in the
-    // local status store; replace this block with the real verification.
+  Future<bool> _submit() async {
+    if (!_complete || _submitting) return false;
     final Order order = _resolveOrder();
-    OrderStore.instance.markOrder(widget.orderId, OrderStatus.confirmed);
-    goToOrderConfirmation(
-      context,
-      orderId: widget.orderId,
-      // The sale recorded on the home Sales Overview is this order's own
-      // total and line count, not a fixed sample pair.
-      amount: order.finalTotal,
-      itemsCount: order.itemCount,
-      order: order,
-      dateTime: DateTime.now(),
-    );
-    return true;
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final Order confirmed = await (widget.repository ??
+              SellerOrderRepository.instance)
+          .confirmPickup(widget.orderId, _code.text, order: order);
+      if (!mounted) return true;
+
+      // The RPC response has no embedded items; the store kept them.
+      final Order shown =
+          OrderStore.instance.orderById(widget.orderId) ?? confirmed;
+      goToOrderConfirmation(
+        context,
+        orderId: widget.orderId,
+        // The sale recorded on the home Sales Overview is this order's own
+        // total and line count, not a fixed sample pair.
+        amount: shown.finalTotal,
+        itemsCount: shown.itemCount,
+        order: shown,
+        dateTime: DateTime.now(),
+      );
+      return true;
+    } on InvalidCompletionCodeException {
+      if (!mounted) return false;
+      setState(() => _errorMessage = 'Incorrect code. Try again.');
+      _codeFocus.requestFocus();
+      return false;
+    } on PickupVerificationException catch (error) {
+      if (!mounted) return false;
+      setState(() => _errorMessage = error.message);
+      return false;
+    } catch (_) {
+      if (!mounted) return false;
+      setState(() => _errorMessage = 'Could not verify code. Try again.');
+      return false;
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   /// The order this screen is entering a code for: the one navigation
@@ -146,13 +182,16 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
                   child: _CodeCard(
                     controller: _code,
                     focusNode: _codeFocus,
-                    error: _error,
+                    errorMessage: _errorMessage,
                   ),
                 ),
                 Positioned(
                   left: 24,
                   top: 1017,
-                  child: _SlideConfirm(locked: !_complete, onSubmit: _submit),
+                  child: _SlideConfirm(
+                    locked: !_complete || _submitting,
+                    onSubmit: _submit,
+                  ),
                 ),
               ],
           ),
@@ -1079,12 +1118,15 @@ class _CodeCard extends StatelessWidget {
   const _CodeCard({
     required this.controller,
     required this.focusNode,
-    required this.error,
+    required this.errorMessage,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final bool error;
+
+  /// Null while the code is unverified or valid; otherwise the error line to
+  /// show under the boxes.
+  final String? errorMessage;
 
   static const List<double> _boxLefts = <double>[0, 86, 172, 258];
 
@@ -1180,7 +1222,7 @@ class _CodeCard extends StatelessWidget {
                     child: _CodeBox(
                       active: i == value.length,
                       character: i < value.length ? value[i] : null,
-                      error: error,
+                      error: errorMessage != null,
                     ),
                   ),
                 Positioned(
@@ -1213,14 +1255,14 @@ class _CodeCard extends StatelessWidget {
               ],
             ),
           ),
-          if (error)
+          if (errorMessage != null)
             Positioned(
               left: 23,
               top: 186,
               width: 258,
               height: 14,
               child: _Label(
-                AppStrings.trOf(context, 'Incorrect code. Try again.'),
+                AppStrings.trOf(context, errorMessage!),
                 const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -1290,7 +1332,10 @@ class _SlideConfirm extends StatefulWidget {
   const _SlideConfirm({required this.locked, required this.onSubmit});
 
   final bool locked;
-  final bool Function() onSubmit;
+
+  /// Completes asynchronously because a real order's code is checked by the
+  /// backend. Returns true only when the order may move on.
+  final Future<bool> Function() onSubmit;
 
   @override
   State<_SlideConfirm> createState() => _SlideConfirmState();
@@ -1305,6 +1350,7 @@ class _SlideConfirmState extends State<_SlideConfirm>
 
   late final AnimationController _controller;
   double _knobX = _start;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -1327,7 +1373,7 @@ class _SlideConfirmState extends State<_SlideConfirm>
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    if (widget.locked) return;
+    if (widget.locked || _busy) return;
     _controller.stop();
     setState(() {
       _knobX = (_knobX + details.delta.dx).clamp(_start, _end);
@@ -1335,32 +1381,42 @@ class _SlideConfirmState extends State<_SlideConfirm>
   }
 
   void _onDragEnd(DragEndDetails details) {
-    if (widget.locked) return;
+    if (widget.locked || _busy) return;
     if (_knobX >= _threshold || details.velocity.pixelsPerSecond.dx > 300) {
-      final bool done = widget.onSubmit();
-      if (done) {
-        setState(() => _knobX = _end);
-      } else {
-        _controller.value = ((_knobX - _start) / _travel).clamp(0.0, 1.0);
-        _controller.reverse();
-      }
+      unawaited(_submit());
       return;
     }
     _controller.value = ((_knobX - _start) / _travel).clamp(0.0, 1.0);
     _controller.reverse();
   }
 
+  /// Runs the async code check once, keeping the knob at the end on success
+  /// and sliding it back on failure.
+  Future<void> _submit() async {
+    if (widget.locked || _busy) return;
+    setState(() => _busy = true);
+    bool done = false;
+    try {
+      done = await widget.onSubmit();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    if (done) {
+      setState(() => _knobX = _end);
+    } else {
+      _controller.value = ((_knobX - _start) / _travel).clamp(0.0, 1.0);
+      _controller.reverse();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return HoverPress.slide(
       child: SlideDragDetector(
-        onTap: widget.locked
+        onTap: widget.locked || _busy
             ? null
-            : () {
-                if (widget.onSubmit()) {
-                  setState(() => _knobX = _end);
-                }
-              },
+            : () => unawaited(_submit()),
         onUpdate: _onDragUpdate,
         onEnd: _onDragEnd,
         child: Container(

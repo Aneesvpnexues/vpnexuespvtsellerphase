@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
 import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
@@ -63,6 +64,14 @@ class _Step03BusinessDetailsScreenState
   @override
   void initState() {
     super.initState();
+    final SellerProfileStore store = SellerProfileStore.instance;
+    final SessionStore session = SessionStore.instance;
+    _name.text = session.userName.trim().isNotEmpty
+        ? session.userName
+        : store.name;
+    _phone.text = session.phone.trim().isNotEmpty
+        ? session.phone
+        : store.mobile;
     _seedLocationFromStore();
     for (final controller in _controllers) {
       controller.addListener(_onChanged);
