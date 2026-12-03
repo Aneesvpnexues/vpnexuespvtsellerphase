@@ -5,6 +5,7 @@ import 'package:seller_app/screens/notifications_screen.dart';
 
 import '../data/product_store.dart';
 import '../data/currency.dart';
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/notification_store.dart';
 import '../data/seller_profile_store.dart';
@@ -339,7 +340,15 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final pendingCount = OrderStore.instance.newOrdersCount;
+        final OrderStore store = OrderStore.instance;
+        final int activeCount = store.dashboardCounts.active;
+        final bool loading = store.isLoading && !store.hasOrders;
+        final bool unavailable =
+            !loading && store.loadError != null && !store.hasOrders;
+        final int pendingCount = store.newOrdersCount;
+        final String countLabel = activeCount == 1
+            ? '1 active order'
+            : '${activeCount > 99 ? '99+' : activeCount} active orders';
 
         return Container(
           width: 362,
@@ -369,86 +378,118 @@ class _ActiveOrdersCard extends StatelessWidget {
                 left: 20,
                 top: 18,
                 child: Text(
-                  'PENDING ORDERS',
+                  'ACTIVE ORDERS',
                   style: AppTextStyles.homeCardLabel,
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 20,
                 top: 42,
-                child: Text('You have', style: AppTextStyles.homeHeroSmall),
+                child: Text(
+                  unavailable
+                      ? 'Live orders unavailable'
+                      : loading
+                      ? 'Loading orders'
+                      : 'You have',
+                  style: AppTextStyles.homeHeroSmall,
+                ),
               ),
               Positioned(
                 left: 20,
                 top: 75,
-                child: Text(
-                  pendingCount == 1
-                      ? '1 pending order'
-                      : '$pendingCount pending orders',
-                  style: AppTextStyles.homeHeroBig,
+                width: 230,
+                height: 38,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    unavailable
+                        ? 'Tap View orders to retry'
+                        : loading
+                        ? "Fetching this seller's orders"
+                        : countLabel,
+                    key: const ValueKey<String>('home-active-order-count'),
+                    maxLines: 1,
+                    style: AppTextStyles.homeHeroBig,
+                  ),
                 ),
               ),
               Positioned(
                 left: 23,
                 top: 113,
-                right: 23,
+                width: 230,
                 child: Text(
-                  pendingCount > 0
-                      ? 'Review and accept to keep\n'
+                  unavailable
+                      ? "Could not refresh this seller's orders."
+                      : loading
+                      ? 'Your orders will appear here shortly.'
+                      : activeCount > 0
+                      ? 'Review active orders to keep\n'
                             'your business growing'
-                      : 'No pending orders right now',
+                      : 'No active orders right now',
                   style: AppTextStyles.homeHeroDesc.copyWith(height: 1.25),
                 ),
               ),
               Positioned(
                 left: 20,
-                top: 162,
+                top: 157,
                 child: GestureDetector(
+                  key: const ValueKey<String>('home-active-orders-cta'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: () =>
-                      goToOrders(context, initialStatus: OrderStatus.pending),
-                  child: Container(
+                  onTap: () => goToOrders(
+                    context,
+                    initialFilter: unavailable
+                        ? OrderFilter.all
+                        : OrderFilter.active,
+                  ),
+                  child: SizedBox(
                     width: 102,
-                    height: 30,
-                    decoration: const BoxDecoration(
-                      color: AppColors.darkCard,
-                      borderRadius: BorderRadius.all(Radius.circular(19)),
-                    ),
-                    child: Stack(
-                      children: [
-                        const Positioned(
-                          left: 9,
-                          top: 0,
-                          bottom: 0,
-                          child: Center(
-                            child: Text(
-                              'View orders',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 102,
+                        height: 30,
+                        decoration: const BoxDecoration(
+                          color: AppColors.darkCard,
+                          borderRadius: BorderRadius.all(Radius.circular(19)),
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              left: 9,
+                              top: 0,
+                              bottom: 0,
+                              child: Center(
+                                child: Text(
+                                  'View orders',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: const BoxDecoration(
-                              color: AppColors.limeLight,
-                              shape: BoxShape.circle,
+                            Positioned(
+                              right: 6,
+                              top: 6,
+                              child: Container(
+                                width: 18,
+                                height: 18,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.limeLight,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_forward,
+                                  size: 12,
+                                  color: AppColors.darkCard,
+                                ),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.arrow_forward,
-                              size: 12,
-                              color: AppColors.darkCard,
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -465,7 +506,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                     borderRadius: const BorderRadius.all(Radius.circular(14)),
                     border: Border.all(color: const Color(0x63CDEB6B)),
                   ),
-                  child: const FittedBox(
+                  child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Row(
@@ -474,7 +515,11 @@ class _ActiveOrdersCard extends StatelessWidget {
                         _WaitingDot(),
                         SizedBox(width: 5),
                         Text(
-                          'Waiting for your response',
+                          pendingCount == 0
+                              ? 'No new orders'
+                              : pendingCount == 1
+                              ? '1 new order'
+                              : '$pendingCount new orders',
                           style: TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.w700,

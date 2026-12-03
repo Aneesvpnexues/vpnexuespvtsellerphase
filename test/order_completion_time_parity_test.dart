@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:seller_app/data/demo_orders.dart';
+
+import 'fixtures/demo_orders.dart';
+
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/screens/my_orders_screen.dart';
 import 'package:seller_app/widgets/page_header.dart';

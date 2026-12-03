@@ -470,16 +470,48 @@ class SupabaseProductApi {
         .toList(growable: false);
   }
 
-  /// Inserts one ledger row (credit or withdrawal). Prepared for future
-  /// writers (e.g. order pickup completing an earning) — not called yet.
+  /// Inserts one ledger row. Order credits are deduplicated by seller and
+  /// order so retrying a completion cannot credit it twice.
   Future<void> insertTransaction({
     required String type,
     required double amount,
     required String title,
     String? orderId,
+    DateTime? createdAt,
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
+
+    final String normalizedOrderId = orderId?.trim() ?? '';
+    if (type == 'credit' && normalizedOrderId.isNotEmpty) {
+      final Uri existingUri =
+          Uri.parse('$_supabaseUrl/rest/v1/seller_transactions').replace(
+            queryParameters: <String, String>{
+              'select': 'id',
+              'user_id': 'eq.${userId!.trim()}',
+              'type': 'eq.credit',
+              'order_id': 'eq.$normalizedOrderId',
+              'limit': '1',
+            },
+          );
+      final http.Response existing = await _client.get(
+        existingUri,
+        headers: _readHeaders,
+      );
+      if (existing.statusCode < 200 || existing.statusCode >= 300) {
+        throw _serverError(
+          existing,
+          'Could not check the order revenue.',
+          migration: '017_seller_transactions.sql',
+        );
+      }
+      final Object? decoded = _decode(existing.body);
+      if (decoded is! List) {
+        throw const ApiException('The order revenue response was invalid.');
+      }
+      if (decoded.isNotEmpty) return;
+    }
+
     final http.Response response = await _client.post(
       Uri.parse('$_supabaseUrl/rest/v1/seller_transactions'),
       headers: _writeHeaders,
@@ -488,11 +520,35 @@ class SupabaseProductApi {
         'type': type,
         'amount': amount,
         'title': title,
-        if (orderId != null && orderId.trim().isNotEmpty)
-          'order_id': orderId.trim(),
+        if (normalizedOrderId.isNotEmpty) 'order_id': normalizedOrderId,
+        if (createdAt != null)
+          'created_at': createdAt.toUtc().toIso8601String(),
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 409 &&
+          type == 'credit' &&
+          normalizedOrderId.isNotEmpty) {
+        final http.Response existing = await _client.get(
+          Uri.parse('$_supabaseUrl/rest/v1/seller_transactions').replace(
+            queryParameters: <String, String>{
+              'select': 'id',
+              'user_id': 'eq.${userId!.trim()}',
+              'type': 'eq.credit',
+              'order_id': 'eq.$normalizedOrderId',
+              'limit': '1',
+            },
+          ),
+          headers: _readHeaders,
+        );
+        final Object? decoded = _decode(existing.body);
+        if (existing.statusCode >= 200 &&
+            existing.statusCode < 300 &&
+            decoded is List &&
+            decoded.isNotEmpty) {
+          return;
+        }
+      }
       throw _serverError(
         response,
         'Could not save the transaction.',

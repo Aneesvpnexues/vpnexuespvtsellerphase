@@ -1,46 +1,50 @@
 import 'package:flutter/foundation.dart';
 
 import '../services/auth_flow.dart';
+import 'api_error.dart';
 import 'api_config.dart';
-import 'demo_orders.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
 import 'supabase_order_api.dart';
+import 'supabase_product_api.dart';
+import 'wallet_store.dart';
 
 /// Loads the seller's orders from Supabase into [OrderStore] — the single
 /// list every order screen renders from.
 ///
-/// Modelled on `SellerProductRepository`: the sample catalog is shown first
-/// so the screen is never empty, then the backend replaces it when it can be
-/// reached. Any failure keeps whatever is already loaded, so an offline
-/// seller still sees orders instead of an error.
+/// Signed-in sellers see backend rows only. The sample catalog is isolated to
+/// tests and is never seeded automatically.
 class SellerOrderRepository {
-  SellerOrderRepository({SupabaseOrderApi? api})
-    : _api = api ?? SupabaseOrderApi();
+  SellerOrderRepository({SupabaseOrderApi? api, SupabaseProductApi? productApi})
+    : _api = api ?? SupabaseOrderApi(),
+      _productApi = productApi ?? SupabaseProductApi();
 
   /// Shared instance used by the order screens for status writes, so one
   /// HTTP client serves the whole delivery flow.
   static final SellerOrderRepository instance = SellerOrderRepository();
 
   final SupabaseOrderApi _api;
+  final SupabaseProductApi _productApi;
 
   /// Fetches the signed-in seller's orders and stores them on [store].
   ///
-  /// The demo catalog is kept as a testing/offline fallback. Once a real
-  /// authenticated fetch succeeds, its response is authoritative even when it
-  /// is empty: a seller with no orders must not keep seeing sample rows. A
-  /// failed fetch keeps the current rows and records [OrderStore.loadError]
-  /// for the empty/retry state instead of silently showing stale data.
+  /// A successful response is authoritative even when it is empty: a seller
+  /// with no orders must see an honest empty state, not sample rows. A failed
+  /// fetch keeps the last real rows and records [OrderStore.loadError] so the
+  /// list can show a stale-data banner instead of pretending the data is
+  /// current.
   Future<void> refresh(OrderStore store) async {
-    if (!store.hasOrders) {
-      // First run / offline: sample orders with real item lines, so both
-      // the list and the details screen have something to agree on.
-      await store.setOrders(DemoOrders.catalog);
-    }
+    if (store.sampleMode) return;
 
-    if (!ApiConfig.hasSupabaseCredentials) return;
+    if (!ApiConfig.hasSupabaseCredentials) {
+      store.setLoadError('Could not reach the orders service.');
+      return;
+    }
     final String userId = AuthFlow.instance.firebaseUid?.trim() ?? '';
-    if (userId.isEmpty) return;
+    if (userId.isEmpty) {
+      store.setLoadError('Please sign in again to view your orders.');
+      return;
+    }
 
     store.setLoading(true);
     try {
@@ -75,6 +79,12 @@ class SellerOrderRepository {
       fallback: source?.status ?? status,
     );
     if (effective == status) return;
+
+    // Sample mode is local-only: a sample order must never PATCH a real row.
+    if (store.sampleMode) {
+      await store.markOrder(orderId, status);
+      return;
+    }
 
     await store.markOrder(orderId, status);
 
@@ -134,6 +144,19 @@ class SellerOrderRepository {
         ? source.orderId
         : orderId;
 
+    if (store.sampleMode) {
+      final Order? sample = store.orderById(orderId);
+      final String? testCode = store.samplePickupCodeFor(orderId);
+      if (sample == null || testCode == null) {
+        throw const PickupVerificationException(
+          'Pickup verification is unavailable for this sample order.',
+        );
+      }
+      if (normalized != testCode) throw const InvalidCompletionCodeException();
+      await store.markOrder(orderId, OrderStatus.confirmed);
+      return store.orderById(orderId) ?? sample;
+    }
+
     final String? userId = AuthFlow.instance.firebaseUid?.trim();
     if (!ApiConfig.hasSupabaseCredentials || userId == null || userId.isEmpty) {
       throw const PickupVerificationException(
@@ -169,11 +192,9 @@ class SellerOrderRepository {
 
   /// Marks an order Delivered and captures the exact completion time.
   ///
-  /// The local stamp happens first so the UI (and SharedPreferences) always
-  /// has a timestamp, even offline. When Supabase is reachable the backend
-  /// row is updated too; its trigger owns `delivered_at`, and the returned
-  /// row replaces the local fallback in [OrderStore]. A failed write never
-  /// blocks the order flow (BUG-002).
+  /// Live completion and its wallet credit are persisted before the screen
+  /// moves to Completed. Both writes are retry-safe; local samples remain
+  /// isolated from the backend.
   Future<void> markDelivered(String orderId, {Order? order}) async {
     if (orderId.isEmpty) return;
     final OrderStore store = OrderStore.instance;
@@ -184,11 +205,23 @@ class SellerOrderRepository {
     );
     final DateTime? alreadyRecorded =
         source?.deliveredAt ?? store.deliveredAtOf(orderId);
-    if (effectiveStatus == OrderStatus.delivered && alreadyRecorded != null) {
+
+    // Sample mode records the completion locally and never PATCHes a real row.
+    if (store.sampleMode) {
+      if (effectiveStatus != OrderStatus.delivered ||
+          alreadyRecorded == null ||
+          source == null) {
+        await store.markDelivered(orderId, DateTime.now().toUtc());
+      }
       return;
     }
 
-    await store.markDelivered(orderId, DateTime.now().toUtc());
+    if (!ApiConfig.hasSupabaseCredentials) {
+      if (effectiveStatus != OrderStatus.delivered || alreadyRecorded == null) {
+        await store.markDelivered(orderId, DateTime.now().toUtc());
+      }
+      return;
+    }
 
     // The live table uses a UUID for `id` and a text `order_id` (e.g.
     // "#ONa8a7c4"). Always PATCH by the stable business key so the row is
@@ -197,27 +230,54 @@ class SellerOrderRepository {
     final String backendOrderId = businessKey != null && businessKey.isNotEmpty
         ? businessKey
         : (source?.id.toString() ?? orderId);
-    if (backendOrderId.isEmpty) return;
-    if (!ApiConfig.hasSupabaseCredentials) return;
     final String? userId = AuthFlow.instance.firebaseUid?.trim();
-    if (userId == null || userId.isEmpty) return;
-
-    try {
-      _api.setUserId(userId);
-      final Order updated = await _api.updateOrderStatus(
-        orderId: backendOrderId,
-        status: OrderStatus.delivered,
-        // A row that already says Delivered may only need its timestamp
-        // backfilled, so it must not be filtered out.
-        expectedStatus: effectiveStatus == OrderStatus.delivered
-            ? null
-            : effectiveStatus,
-      );
-      await store.applyRemoteOrder(updated);
-    } catch (error) {
-      // The local timestamp is still valid; retry happens on the next
-      // genuine status change, and a later fetch refreshes the backend row.
-      debugPrint('Could not sync delivered order $orderId: $error');
+    if (userId == null || userId.isEmpty) {
+      throw const ApiException('Please sign in again to complete this order.');
     }
+
+    _api.setUserId(userId);
+    _productApi.userId = userId;
+
+    Order completed =
+        source ??
+        Order(
+          id: 0,
+          orderId: backendOrderId,
+          buyerId: '',
+          sellerId: userId,
+          totalAmount: 0,
+          deliveryCharges: 0,
+          status: OrderStatus.delivered,
+          pickupType: PickupType.buyerPickup,
+        );
+
+    if (effectiveStatus != OrderStatus.delivered || alreadyRecorded == null) {
+      try {
+        completed = await _api.updateOrderStatus(
+          orderId: backendOrderId,
+          status: OrderStatus.delivered,
+          expectedStatus: effectiveStatus == OrderStatus.delivered
+              ? null
+              : effectiveStatus,
+        );
+      } on StaleOrderStatusException {
+        final Order? remote = await _api.fetchOrderById(backendOrderId);
+        if (remote?.status != OrderStatus.delivered) rethrow;
+        completed = remote!;
+      }
+    }
+
+    final double amount = completed.items.isNotEmpty
+        ? completed.finalTotal
+        : completed.totalAmount + completed.deliveryCharges;
+    await _productApi.insertTransaction(
+      type: 'credit',
+      amount: amount,
+      title: 'Order $backendOrderId completed',
+      orderId: backendOrderId,
+      createdAt: completed.deliveredAt ?? DateTime.now().toUtc(),
+    );
+    await store.applyRemoteOrder(completed);
+    await WalletStore.instance.refresh();
   }
 }

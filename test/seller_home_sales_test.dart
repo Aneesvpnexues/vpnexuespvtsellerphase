@@ -131,6 +131,70 @@ void main() {
     expect(find.text('138'), findsNothing);
   });
 
+  testWidgets('Active Orders opens the matching active order filter', (
+    WidgetTester tester,
+  ) async {
+    await OrderStore.instance.setOrders(<Order>[
+      makeOrder('#ACTIVE', OrderStatus.accepted),
+      makeOrder('#CONFIRMED', OrderStatus.confirmed),
+      makeOrder('#PENDING', OrderStatus.pending),
+    ]);
+    await pumpHome(tester);
+
+    expect(find.text('2 active orders'), findsOneWidget);
+    expect(find.text('1 new order'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-active-orders-cta')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('#ACTIVE'), findsOneWidget);
+    expect(find.text('#CONFIRMED'), findsOneWidget);
+    expect(find.text('#PENDING'), findsNothing);
+  });
+
+  testWidgets('unavailable live orders never substitute local sample rows', (
+    WidgetTester tester,
+  ) async {
+    OrderStore.instance.setLoadError('Could not refresh orders.');
+    await pumpHome(tester);
+
+    expect(find.text('View orders'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-active-orders-cta')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(OrderStore.instance.sampleMode, isFalse);
+    expect(find.text('#NX4582'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('Active Orders headline fits a narrow phone layout', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await OrderStore.instance.setOrders(
+      List<Order>.generate(
+        120,
+        (int index) => makeOrder('#ACTIVE$index', OrderStatus.accepted),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: SellerHomeScreen()));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey<String>('home-active-order-count')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('period selector drives the shared WalletStore period', (
     WidgetTester tester,
   ) async {

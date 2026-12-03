@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/currency.dart';
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -12,11 +13,9 @@ import '../widgets/page_header.dart';
 /// Order Details — completed confirmation state. Replica of Zeplin
 /// "Android Compact - 259".
 ///
-/// This is the final page of the buyer-pickup flow: the seller reaches it after
-/// entering a 4-digit pickup code on the pickup-code state (154) — any code is
-/// accepted for now, there is no backend yet. It shows the completed check, the
-/// wallet credit and a simple "Back to orders" pill that returns to the My
-/// Orders tab and keeps the order delivered.
+/// This is the final page of the buyer-pickup flow: the seller reaches it only
+/// after the pickup code is verified. It shows the completed check, the wallet
+/// credit and a "Back to orders" action that returns to My Orders.
 ///
 /// The buyer name, item count and wallet credit come from [order] when the
 /// navigation passes one; without it (standalone previews) the design copy
@@ -43,15 +42,15 @@ class OrderConfirmationScreen extends StatelessWidget {
   final Order? order;
 
   /// Reference shown under the check: the order's own id when known.
-  String get _referenceId => order?.orderId.isNotEmpty == true
-      ? order!.orderId
-      : orderId;
+  String get _referenceId =>
+      order?.orderId.isNotEmpty == true ? order!.orderId : orderId;
 
   /// Number of product lines credited to the wallet.
   int get _itemCount => order?.itemCount ?? 3;
 
   /// Amount credited to the wallet.
-  String get _amountLabel => order == null ? '\u20B92,840' : formatAmount(order!.finalTotal);
+  String get _amountLabel =>
+      order == null ? '\u20B92,840' : formatAmount(order!.finalTotal);
 
   /// Buyer that collected the order.
   String get _buyerLabel {
@@ -83,11 +82,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 ),
                 const Positioned(left: 22, top: 117, child: _SegmentTabs()),
                 const Positioned(left: 22, top: 201, child: _Divider()),
-                const Positioned(
-                  left: 125,
-                  top: 203.5,
-                  child: _SuccessBadge(),
-                ),
+                const Positioned(left: 125, top: 203.5, child: _SuccessBadge()),
                 const Positioned(
                   left: 0,
                   right: 0,
@@ -114,11 +109,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                   top: 477.5,
                   child: _WalletCard(amount: _amountLabel),
                 ),
-                Positioned(
-                  left: 22,
-                  top: 834,
-                  child: _BackButton(orderId: orderId),
-                ),
+                const Positioned(left: 22, top: 834, child: _BackButton()),
               ],
             ),
           ),
@@ -259,9 +250,7 @@ class _SuccessBadge extends StatelessWidget {
               ),
             ),
           ),
-          Positioned.fill(
-            child: CustomPaint(painter: _CheckPainter()),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _CheckPainter())),
         ],
       ),
     );
@@ -475,17 +464,14 @@ class _WalletIconPainter extends CustomPainter {
 }
 
 class _BackButton extends StatelessWidget {
-  const _BackButton({required this.orderId});
-
-  final String orderId;
+  const _BackButton();
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      // The order is complete and collected at this point: mark it delivered
-      // locally on the way back to the list (no backend yet).
-      onTap: () => goToOrdersRoot(context, completedOrderId: orderId),
+      onTap: () =>
+          goToOrdersRoot(context, initialFilter: OrderFilter.completed),
       child: HoverPress.button(
         child: Container(
           width: 368,

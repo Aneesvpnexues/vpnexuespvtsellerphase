@@ -90,12 +90,16 @@ class OrderCounts {
     this.total = 0,
     this.complete = 0,
     this.progress = 0,
+    this.active = 0,
     this.other = 0,
   });
 
   final int total;
   final int complete;
   final int progress;
+
+  /// Accepted + Confirmed — the same grouping as the My Orders Active tab.
+  final int active;
   final int other;
 
   static const OrderCounts empty = OrderCounts();
@@ -157,10 +161,25 @@ class OrderItem {
   final String productName;
 
   /// Product photo for this line, stored next to [productName] on
-  /// `order_items.product_image` (same denormalisation, so one round trip
-  /// renders the whole card). Null for rows written before that column
-  /// existed — the UI then falls back to its placeholder tile.
+  /// `order_items.product_image` or `order_items.image_url` (same
+  /// denormalisation, so one round trip renders the whole card).
   final String? imageUrl;
+
+  /// Stored product photo, or a matching bundled produce photo for older
+  /// sample rows that have no image saved in the order item.
+  String? get displayImageUrl {
+    final String? stored = imageUrl?.trim();
+    if (stored != null && stored.isNotEmpty) return stored;
+
+    final String name = productName.toLowerCase();
+    if (name.contains('tomato')) return 'assets/order/tomatoes.png';
+    if (name.contains('chilli') || name.contains('chili')) {
+      return 'assets/order/chillies.png';
+    }
+    if (name.contains('carrot')) return 'assets/products/carrots.jpg';
+    if (name.contains('spinach')) return 'assets/products/spinach.jpg';
+    return null;
+  }
 
   /// What this line costs. `total_price` wins when the row carries one;
   /// quantity x rate is computed instead so a row whose total was never
@@ -180,9 +199,7 @@ class OrderItem {
     rate: (json['rate'] as num?)?.toDouble() ?? 0.0,
     totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
     productName: json['product_name'] as String? ?? '',
-    imageUrl: (json['product_image'] as String?)?.trim().isEmpty ?? true
-        ? null
-        : (json['product_image'] as String).trim(),
+    imageUrl: _firstImageUrl(json),
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -196,6 +213,14 @@ class OrderItem {
     'product_name': productName,
     if (imageUrl != null) 'product_image': imageUrl,
   };
+}
+
+String? _firstImageUrl(Map<String, dynamic> json) {
+  for (final String key in const <String>['product_image', 'image_url']) {
+    final Object? value = json[key];
+    if (value is String && value.trim().isNotEmpty) return value.trim();
+  }
+  return null;
 }
 
 class Order {
@@ -393,6 +418,36 @@ class OrderStore extends ChangeNotifier {
   Map<String, DateTime> _statusTimes = <String, DateTime>{};
   late final Future<void> _ready;
 
+  /// Isolated sample-order mode for tests. Sample rows never touch the real
+  /// status maps or SharedPreferences.
+  bool _sampleMode = false;
+  List<Order> _sampleOrders = <Order>[];
+  final Map<String, OrderStatus> _sampleStatus = <String, OrderStatus>{};
+  final Map<String, DateTime> _sampleDeliveryTimes = <String, DateTime>{};
+  final Map<String, DateTime> _sampleStatusTimes = <String, DateTime>{};
+
+  bool get sampleMode => _sampleMode;
+
+  /// Returns the visible test code only for an order in the isolated local
+  /// sample catalog. Real seller orders never receive a client-side code.
+  String? samplePickupCodeFor(String orderId) {
+    if (!_sampleMode || orderById(orderId) == null) return null;
+    final String digits = orderId.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 4) return null;
+    return digits.substring(digits.length - 4);
+  }
+
+  List<Order> get orders =>
+      List.unmodifiable(_sampleMode ? _sampleOrders : _orders);
+
+  List<Order> get _activeOrders => _sampleMode ? _sampleOrders : _orders;
+  Map<String, OrderStatus> get _activeStatus =>
+      _sampleMode ? _sampleStatus : _localStatus;
+  Map<String, DateTime> get _activeDeliveryTimes =>
+      _sampleMode ? _sampleDeliveryTimes : _deliveryTimes;
+  Map<String, DateTime> get _activeStatusTimes =>
+      _sampleMode ? _sampleStatusTimes : _statusTimes;
+
   /// Set once an authoritative fetch (or a logout clear) has replaced local
   /// state. The saved-override load may still be in flight; this flag makes
   /// its continuation a no-op so old SharedPreferences values cannot reappear
@@ -404,7 +459,6 @@ class OrderStore extends ChangeNotifier {
   /// from loaded backend orders), so no UI literal can drift out of sync.
   final List<OrderSummary> _feed = <OrderSummary>[];
 
-  List<Order> get orders => List.unmodifiable(_orders);
   List<OrderSummary> get orderSummaries => List.unmodifiable(_feed);
   bool get isLoading => _isLoading;
 
@@ -423,16 +477,17 @@ class OrderStore extends ChangeNotifier {
       if (entry.orderId.isEmpty) continue;
       effective.putIfAbsent(
         entry.orderId,
-        () => _localStatus[entry.orderId] ?? entry.status,
+        () => _activeStatus[entry.orderId] ?? entry.status,
       );
     }
-    for (final Order order in _orders) {
+    for (final Order order in orders) {
       if (order.orderId.isEmpty) continue;
-      effective[order.orderId] = _localStatus[order.orderId] ?? order.status;
+      effective[order.orderId] = _activeStatus[order.orderId] ?? order.status;
     }
 
     int complete = 0;
     int progress = 0;
+    int active = 0;
     int other = 0;
     for (final OrderStatus status in effective.values) {
       switch (status.dashboardGroup) {
@@ -440,6 +495,10 @@ class OrderStore extends ChangeNotifier {
           complete++;
         case OrderStatusGroup.progress:
           progress++;
+          if (status == OrderStatus.accepted ||
+              status == OrderStatus.confirmed) {
+            active++;
+          }
         case OrderStatusGroup.other:
           other++;
       }
@@ -448,6 +507,7 @@ class OrderStore extends ChangeNotifier {
       total: effective.length,
       complete: complete,
       progress: progress,
+      active: active,
       other: other,
     );
   }
@@ -489,12 +549,12 @@ class OrderStore extends ChangeNotifier {
   List<String> _idsWithStatus(OrderStatus status) {
     final Set<String> ids = <String>{};
     for (final OrderSummary entry in _feed) {
-      if ((_localStatus[entry.orderId] ?? entry.status) == status) {
+      if ((_activeStatus[entry.orderId] ?? entry.status) == status) {
         ids.add(entry.orderId);
       }
     }
-    for (final Order order in _orders) {
-      if ((_localStatus[order.orderId] ?? order.status) == status) {
+    for (final Order order in orders) {
+      if ((_activeStatus[order.orderId] ?? order.status) == status) {
         ids.add(order.orderId);
       }
     }
@@ -504,7 +564,7 @@ class OrderStore extends ChangeNotifier {
   /// The loaded order with this exact id, used by Order Details for the
   /// buyer's real name, location and phone. Never an index into the list.
   Order? orderForId(String orderId) {
-    for (final Order order in _orders) {
+    for (final Order order in orders) {
       if (order.orderId == orderId) return order;
     }
     return null;
@@ -514,19 +574,19 @@ class OrderStore extends ChangeNotifier {
   Order? orderById(String orderId) => orderForId(orderId);
 
   /// Whether anything has been loaded yet.
-  bool get hasOrders => _orders.isNotEmpty;
+  bool get hasOrders => orders.isNotEmpty;
 
-  OrderStatus? statusFor(String orderId) => _localStatus[orderId];
+  OrderStatus? statusFor(String orderId) => _activeStatus[orderId];
   OrderStatus statusOf(
     String orderId, {
     OrderStatus fallback = OrderStatus.pending,
-  }) => _localStatus[orderId] ?? fallback;
+  }) => _activeStatus[orderId] ?? fallback;
 
   /// Completion time captured for [orderId], when one has been recorded.
-  DateTime? deliveredAtOf(String orderId) => _deliveryTimes[orderId];
+  DateTime? deliveredAtOf(String orderId) => _activeDeliveryTimes[orderId];
 
   /// Local instant captured for the current status of [orderId], when known.
-  DateTime? statusChangedAtOf(String orderId) => _statusTimes[orderId];
+  DateTime? statusChangedAtOf(String orderId) => _activeStatusTimes[orderId];
 
   /// The single timestamp every order screen renders for [order], so My
   /// Orders and Order Details can never disagree (BUG-019, extending BUG-002).
@@ -543,18 +603,18 @@ class OrderStore extends ChangeNotifier {
   ///
   /// The returned [DateTime] is handed back untouched — no UTC/local
   /// conversion happens here. Rendering converts exactly once with
-  /// `DemoOrders.formatDateTime`, which uses the device's local timezone.
+  /// `OrderDateFormat.formatDateTime`, which uses the device's local timezone.
   DateTime? displayTimestampFor(Order order, {OrderStatus? status}) {
     final OrderStatus effective =
-        status ?? _localStatus[order.orderId] ?? order.status;
+        status ?? _activeStatus[order.orderId] ?? order.status;
     final DateTime? statusTime =
-        order.statusChangedAt ?? _statusTimes[order.orderId];
+        order.statusChangedAt ?? _activeStatusTimes[order.orderId];
     if (effective == OrderStatus.pending) {
       return order.createdAt ?? statusTime;
     }
     if (effective == OrderStatus.delivered) {
       return order.deliveredAt ??
-          _deliveryTimes[order.orderId] ??
+          _activeDeliveryTimes[order.orderId] ??
           statusTime ??
           order.updatedAt ??
           order.createdAt;
@@ -739,9 +799,12 @@ class OrderStore extends ChangeNotifier {
   }) async {
     if (orderId.isEmpty) return;
 
-    final int index = _orders.indexWhere((order) => order.orderId == orderId);
+    final int index = _activeOrders.indexWhere(
+      (order) => order.orderId == orderId,
+    );
     final OrderStatus? current =
-        _localStatus[orderId] ?? (index != -1 ? _orders[index].status : null);
+        _activeStatus[orderId] ??
+        (index != -1 ? _activeOrders[index].status : null);
     if (current == status) return;
 
     final DateTime utc = (at ?? DateTime.now()).toUtc();
@@ -749,17 +812,25 @@ class OrderStore extends ChangeNotifier {
     // In-memory move first: the UI listens for this, and it must never wait
     // on a prefs store that may be slow or unavailable (BUG-015 fix — the
     // order screens drive their status straight off this store).
-    _localStatus[orderId] = status;
-    _statusTimes[orderId] = utc;
+    _activeStatus[orderId] = status;
+    _activeStatusTimes[orderId] = utc;
     if (index != -1) {
-      final updated = List<Order>.of(_orders);
+      final updated = List<Order>.of(_activeOrders);
       updated[index] = updated[index].copyWith(
         status: status,
         statusChangedAt: utc,
       );
-      _orders = List<Order>.unmodifiable(updated);
+      if (_sampleMode) {
+        _sampleOrders = List<Order>.unmodifiable(updated);
+      } else {
+        _orders = List<Order>.unmodifiable(updated);
+      }
     }
     notifyListeners();
+
+    // Sample moves are intentionally ephemeral: they must never leak into the
+    // real seller's saved statuses.
+    if (_sampleMode) return;
 
     // Persistence is best-effort; `_saveStatuses` waits for the disk
     // snapshot to load first so this write cannot drop saved values.
@@ -773,35 +844,41 @@ class OrderStore extends ChangeNotifier {
   /// overwrites the first completion time.
   Future<void> markDelivered(String orderId, DateTime timestamp) async {
     if (orderId.isEmpty) return;
-    if (_localStatus[orderId] == OrderStatus.delivered &&
-        _deliveryTimes[orderId] != null) {
+    if (_activeStatus[orderId] == OrderStatus.delivered &&
+        _activeDeliveryTimes[orderId] != null) {
       return;
     }
 
     final DateTime utc = timestamp.toUtc();
-    _localStatus[orderId] = OrderStatus.delivered;
-    _deliveryTimes.putIfAbsent(orderId, () => utc);
-    _statusTimes[orderId] = utc;
-    final DateTime completion = _deliveryTimes[orderId]!;
+    _activeStatus[orderId] = OrderStatus.delivered;
+    _activeDeliveryTimes.putIfAbsent(orderId, () => utc);
+    _activeStatusTimes[orderId] = utc;
+    final DateTime completion = _activeDeliveryTimes[orderId]!;
 
-    final index = _orders.indexWhere((order) => order.orderId == orderId);
+    final index = _activeOrders.indexWhere((order) => order.orderId == orderId);
     if (index != -1) {
-      final updated = List<Order>.of(_orders);
+      final updated = List<Order>.of(_activeOrders);
       updated[index] = updated[index].copyWith(
         status: OrderStatus.delivered,
         statusChangedAt: utc,
         deliveredAt: completion,
         updatedAt: completion,
       );
-      _orders = List<Order>.unmodifiable(updated);
+      if (_sampleMode) {
+        _sampleOrders = List<Order>.unmodifiable(updated);
+      } else {
+        _orders = List<Order>.unmodifiable(updated);
+      }
     }
     notifyListeners();
+    if (_sampleMode) return;
     await _saveStatuses();
   }
 
   /// Replaces a loaded order with the row returned by the backend, keeping
   /// the server-generated delivery time as the display source of truth.
   Future<void> applyRemoteOrder(Order remote) async {
+    if (_sampleMode) return;
     final String id = remote.orderId;
     final int index = _orders.indexWhere(
       (Order order) => id.isNotEmpty
@@ -851,19 +928,19 @@ class OrderStore extends ChangeNotifier {
   /// an update from another device reach this app instead of being hidden by
   /// an old SharedPreferences override forever.
   ///
-  /// Without [authoritative] (the demo catalog and offline seed), whatever
-  /// statuses and delivery times are already known are merged onto the rows.
-  /// A saved-override load that is still in flight is discarded by
-  /// [_discardSavedOverrides] once an authoritative response has arrived, so
-  /// a slow disk read cannot resurrect a status the server just corrected.
+  /// Without [authoritative], known local statuses and delivery times are
+  /// merged onto the rows. A saved-override load still in flight is discarded
+  /// once an authoritative response arrives, so a slow disk read cannot
+  /// resurrect a status the server just corrected.
   Future<void> setOrders(
     List<Order> orders, {
     bool authoritative = false,
   }) async {
+    if (_sampleMode) return;
     _loadError = null;
     if (authoritative) {
       // A full seller-scoped fetch is authoritative even when it returns an
-      // empty list: stale local moves and demo rows must not outlive it.
+      // empty list: stale local moves must not outlive it.
       _discardSavedOverrides = true;
       _localStatus.clear();
       _deliveryTimes.clear();
@@ -901,7 +978,38 @@ class OrderStore extends ChangeNotifier {
     }
   }
 
+  /// Enters the explicitly labelled sample-order mode.
+  ///
+  /// The rows and every status move live in a separate in-memory state. Real
+  /// orders, saved overrides and notifications are untouched, and no sample
+  /// code can reach Supabase.
+  void enterSampleMode(List<Order> orders) {
+    _sampleMode = true;
+    _isLoading = false;
+    _loadError = null;
+    _sampleOrders = List<Order>.unmodifiable(orders);
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
+    _feed.clear();
+    notifyListeners();
+  }
+
+  /// Leaves sample mode and drops its in-memory moves. The caller should
+  /// refresh the real seller orders afterwards.
+  void exitSampleMode() {
+    if (!_sampleMode) return;
+    _sampleMode = false;
+    _sampleOrders = const <Order>[];
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
+    _feed.clear();
+    notifyListeners();
+  }
+
   Future<void> addOrder(Order order) async {
+    if (_sampleMode) return;
     _loadError = null;
     final savedStatus = _localStatus[order.orderId];
     final savedTime = _deliveryTimes[order.orderId];
@@ -928,11 +1036,16 @@ class OrderStore extends ChangeNotifier {
     // read could otherwise finish after this method and repopulate the store
     // for a signed-out user.
     _discardSavedOverrides = true;
+    _sampleMode = false;
     _orders = <Order>[];
+    _sampleOrders = <Order>[];
     _feed.clear();
     _localStatus.clear();
     _deliveryTimes.clear();
     _statusTimes.clear();
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
     _loadError = null;
     notifyListeners();
     // Best-effort erase: the in-memory state is already cleared even when

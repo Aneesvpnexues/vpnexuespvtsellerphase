@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/data/api_config.dart';
+
+import 'fixtures/demo_orders.dart';
+
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/seller_order_repository.dart';
 import 'package:seller_app/data/supabase_order_api.dart';
@@ -26,9 +29,10 @@ void main() {
     AuthFlow.debugOverride = null;
   });
 
-  test('a successful empty fetch clears the demo catalog', () async {
+  test('a successful empty fetch clears cached backend orders', () async {
     await _configureSupabaseThroughAssetMock();
     AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+    await OrderStore.instance.setOrders(<Order>[_order('#CACHED')]);
 
     final _FakeOrderApi api = _FakeOrderApi(result: const <Order>[]);
     await SellerOrderRepository(api: api).refresh(OrderStore.instance);
@@ -38,17 +42,48 @@ void main() {
     expect(OrderStore.instance.isLoading, isFalse);
   });
 
-  test('a failed fetch keeps cached/demo rows and reports an error', () async {
+  test(
+    'a failed fetch keeps cached backend rows and reports an error',
+    () async {
+      await _configureSupabaseThroughAssetMock();
+      AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+      final Order cached = _order('#CACHED');
+      await OrderStore.instance.setOrders(<Order>[cached]);
+
+      final _FakeOrderApi api = _FakeOrderApi(error: Exception('offline'));
+      await SellerOrderRepository(api: api).refresh(OrderStore.instance);
+
+      expect(OrderStore.instance.orders, <Order>[cached]);
+      expect(OrderStore.instance.loadError, 'Could not refresh orders.');
+      expect(OrderStore.instance.isLoading, isFalse);
+    },
+  );
+
+  test('a failed first fetch never seeds sample orders', () async {
     await _configureSupabaseThroughAssetMock();
     AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
 
-    final _FakeOrderApi api = _FakeOrderApi(error: Exception('offline'));
-    await SellerOrderRepository(api: api).refresh(OrderStore.instance);
+    await SellerOrderRepository(api: _FakeOrderApi(error: Exception('offline')))
+        .refresh(OrderStore.instance);
 
-    expect(OrderStore.instance.orders, isNotEmpty);
+    expect(OrderStore.instance.orders, isEmpty);
     expect(OrderStore.instance.loadError, 'Could not refresh orders.');
-    expect(OrderStore.instance.isLoading, isFalse);
+    expect(DemoOrders.catalog, isNotEmpty);
   });
+
+  test(
+    'refresh skips the backend while explicit sample mode is active',
+    () async {
+      AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+      OrderStore.instance.enterSampleMode(DemoOrders.catalog);
+      final _FakeOrderApi api = _FakeOrderApi();
+
+      await SellerOrderRepository(api: api).refresh(OrderStore.instance);
+
+      expect(api.fetchCalls, 0);
+      expect(OrderStore.instance.orders, DemoOrders.catalog);
+    },
+  );
 }
 
 class _FakeOrderApi extends SupabaseOrderApi {
@@ -57,16 +92,29 @@ class _FakeOrderApi extends SupabaseOrderApi {
 
   final List<Order> result;
   final Object? error;
+  int fetchCalls = 0;
 
   @override
   void setUserId(String? userId) {}
 
   @override
   Future<List<Order>> fetchOrders() async {
+    fetchCalls++;
     if (error != null) throw error!;
     return result;
   }
 }
+
+Order _order(String orderId) => Order(
+  id: 1,
+  orderId: orderId,
+  buyerId: 'buyer-1',
+  sellerId: 'seller-1',
+  totalAmount: 100,
+  deliveryCharges: 0,
+  status: OrderStatus.accepted,
+  pickupType: PickupType.buyerPickup,
+);
 
 /// Makes [ApiConfig.hasSupabaseCredentials] true for this test file. The
 /// runtime config is normally loaded from the gitignored

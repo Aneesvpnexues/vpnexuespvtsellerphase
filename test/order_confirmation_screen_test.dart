@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/session_store.dart';
 import 'package:seller_app/screens/order_confirmation_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts(WidgetTester tester) async {
   await tester.runAsync(() async {
@@ -26,21 +28,28 @@ Future<void> _loadFonts(WidgetTester tester) async {
   });
 }
 
-Future<void> pumpConfirmation(WidgetTester tester) async {
+Future<void> pumpConfirmation(
+  WidgetTester tester, {
+  String orderId = '#NX4582',
+}) async {
   tester.view.physicalSize = const Size(412, 868);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const MaterialApp(home: OrderConfirmationScreen()));
+  await tester.pumpWidget(
+    MaterialApp(home: OrderConfirmationScreen(orderId: orderId)),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     SessionStore.instance.startSession(
       phone: '9876543210',
       userName: 'Test Seller',
       method: 'login',
     );
+    await OrderStore.instance.clear();
   });
 
   testWidgets('renders the 259 order confirmation content', (tester) async {
@@ -83,10 +92,7 @@ void main() {
       rectOf(find.text('Akash Stores collected the order.')).top,
       closeTo(374, 3),
     );
-    expect(
-      rectOf(find.text('Added to your wallet')).left,
-      closeTo(98, 2),
-    );
+    expect(rectOf(find.text('Added to your wallet')).left, closeTo(98, 2));
     expect(rectOf(find.text('\u20B92,840')).left, closeTo(98, 2));
     expect(rectOf(find.text('\u20B92,840')).top, closeTo(462.5, 3));
 
@@ -103,6 +109,42 @@ void main() {
 
     expect(find.text('My Orders'), findsOneWidget);
     expect(find.text('Order completed'), findsNothing);
+  });
+
+  testWidgets('completed order returns to Completed and remains in All', (
+    tester,
+  ) async {
+    Order makeOrder(String orderId, OrderStatus status) => Order(
+      id: orderId.hashCode,
+      orderId: orderId,
+      buyerId: 'buyer-$orderId',
+      sellerId: 'seller-1',
+      totalAmount: 100,
+      deliveryCharges: 0,
+      status: status,
+      pickupType: PickupType.buyerPickup,
+      createdAt: DateTime.utc(2026, 12, 1, 8),
+      buyerName: 'Buyer $orderId',
+    );
+
+    await OrderStore.instance.setOrders(<Order>[
+      makeOrder('#FINISHED', OrderStatus.delivered),
+      makeOrder('#WAITING', OrderStatus.pending),
+    ]);
+    await pumpConfirmation(tester, orderId: '#FINISHED');
+
+    await tester.tap(find.text('Back to orders'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('#FINISHED'), findsOneWidget);
+    expect(find.text('#WAITING'), findsNothing);
+    expect(find.text('Completed'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey<String>('order-filter-all')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('#FINISHED'), findsOneWidget);
+    expect(find.text('#WAITING'), findsOneWidget);
   });
 
   testWidgets('golden: 259 order confirmation at 412x868', (tester) async {

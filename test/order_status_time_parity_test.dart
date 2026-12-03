@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:seller_app/data/api_config.dart';
-import 'package:seller_app/data/demo_orders.dart';
+
+import 'fixtures/demo_orders.dart';
+
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/seller_order_repository.dart';
 import 'package:seller_app/data/supabase_order_api.dart';
