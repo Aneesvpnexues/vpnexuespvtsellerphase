@@ -262,9 +262,9 @@ const Map<String, String> taTranslations = <String, String>{
   'Business Location': 'வணிக இருப்பிடம்',
   'Buyer see a green tick on your profile':
       'வாங்குபவர் உங்கள் சுயவிவரத்தில் பச்சை டிக்கைக் காண்பார்',
-  'Buyer will pick up the order  from your\nlocation':
+  'Buyer will pick up the order from your\nlocation':
       'வாங்குபவர் ஆர்டரை உங்கள்\nஇருப்பிடத்திலிருந்து எடுத்துச் செல்வார்',
-  'Buyers can noww see it and place orders.':
+  'Buyers can now see it and place orders.':
       'வாங்குபவர்கள் இப்போது இதைப் பார்த்து ஆர்டர் செய்யலாம்.',
   'Buyers collect from your location':
       'வாங்குபவர்கள் உங்கள் இருப்பிடத்திலிருந்து சேகரிக்கிறார்கள்',

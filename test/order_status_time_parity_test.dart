@@ -318,34 +318,36 @@ void main() {
     expect(OrderStore.instance.displayTimestampFor(updated), stamped);
   });
 
-  test('an unsynced local move keeps its newer instant after a refresh',
-      () async {
-    final OrderStore store = OrderStore.instance;
-    await store.setOrders(<Order>[
-      _order(
-        id: 10,
-        orderId: '#REFRESH',
-        status: OrderStatus.pending,
-        createdAt: createdAt,
-      ),
-    ]);
-    await store.markOrder('#REFRESH', OrderStatus.accepted, at: acceptedAt);
+  test(
+    'an unsynced local move keeps its newer instant after a refresh',
+    () async {
+      final OrderStore store = OrderStore.instance;
+      await store.setOrders(<Order>[
+        _order(
+          id: 10,
+          orderId: '#REFRESH',
+          status: OrderStatus.pending,
+          createdAt: createdAt,
+        ),
+      ]);
+      await store.markOrder('#REFRESH', OrderStatus.accepted, at: acceptedAt);
 
-    // The server has not received the move yet, so its row still says
-    // Pending with the creation-time status instant.
-    await store.setOrders(<Order>[
-      _order(
-        id: 10,
-        orderId: '#REFRESH',
-        status: OrderStatus.pending,
-        createdAt: createdAt,
-        statusChangedAt: createdAt,
-      ),
-    ]);
+      // The server has not received the move yet, so its row still says
+      // Pending with the creation-time status instant.
+      await store.setOrders(<Order>[
+        _order(
+          id: 10,
+          orderId: '#REFRESH',
+          status: OrderStatus.pending,
+          createdAt: createdAt,
+          statusChangedAt: createdAt,
+        ),
+      ]);
 
-    expect(store.statusOf('#REFRESH'), OrderStatus.accepted);
-    _expectShown(store, '#REFRESH', acceptedAt);
-  });
+      expect(store.statusOf('#REFRESH'), OrderStatus.accepted);
+      _expectShown(store, '#REFRESH', acceptedAt);
+    },
+  );
 
   // ---------------------------------------------------------------- widgets
 
@@ -410,8 +412,8 @@ void main() {
       await _expectHeroMatchesList(tester, order);
     }
 
-    // Rejected orders live behind their own filter tab.
-    await tester.tap(find.text('Rejected').first);
+    // Rejected and cancelled orders share the Closed tab.
+    await tester.tap(find.text('Closed').first);
     await tester.pumpAndSettle();
     await _expectHeroMatchesList(tester, orders.last);
   });

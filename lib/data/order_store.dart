@@ -26,41 +26,42 @@ enum OrderStatus {
   final String value;
   final String label;
 
+  /// Parses the seller and customer app vocabularies into the six UI states.
+  ///
+  /// The customer app writes `placed` on creation and can write `preparing`
+  /// while the seller works the order, so those aliases must not fall through
+  /// to Pending. Case and surrounding whitespace are ignored because older
+  /// rows were not normalised. The DB constraint only permits known values;
+  /// anything unexpected still degrades to Pending instead of throwing.
   static OrderStatus parseStatus(String? value) {
-    switch (value) {
+    switch (value?.trim().toLowerCase()) {
+      case 'preparing':
       case 'accepted':
         return OrderStatus.accepted;
       case 'confirmed':
         return OrderStatus.confirmed;
+      case 'completed':
       case 'delivered':
         return OrderStatus.delivered;
       case 'rejected':
         return OrderStatus.rejected;
       case 'cancelled':
         return OrderStatus.cancelled;
+      case 'placed':
       case 'pending':
       default:
         return OrderStatus.pending;
     }
   }
 
-  static OrderStatus parseLabel(String? label) {
-    switch (label) {
-      case 'Accepted':
-        return OrderStatus.accepted;
-      case 'Confirmed':
-        return OrderStatus.confirmed;
-      case 'Delivered':
-        return OrderStatus.delivered;
-      case 'Rejected':
-        return OrderStatus.rejected;
-      case 'Cancelled':
-        return OrderStatus.cancelled;
-      case 'Pending':
-      default:
-        return OrderStatus.pending;
-    }
-  }
+  /// Label shown in the order list and status pills.
+  ///
+  /// The backend state is `delivered`, but sellers see the completed sale as
+  /// "Completed" everywhere so the list, details pill and progress strip agree.
+  String get displayLabel =>
+      this == OrderStatus.delivered ? 'Completed' : label;
+
+  static OrderStatus parseLabel(String? label) => parseStatus(label);
 }
 
 /// Dashboard grouping for an order's current status.
@@ -287,7 +288,8 @@ class Order {
     // Embedded `order_items(*)` rows — dropping these (as this parser used
     // to) is what made Order Details fall back to a fixed item list.
     items: <OrderItem>[
-      for (final Object? raw in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
+      for (final Object? raw
+          in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
         if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
     ],
     createdAt: json['created_at'] != null
@@ -391,6 +393,12 @@ class OrderStore extends ChangeNotifier {
   Map<String, DateTime> _statusTimes = <String, DateTime>{};
   late final Future<void> _ready;
 
+  /// Set once an authoritative fetch (or a logout clear) has replaced local
+  /// state. The saved-override load may still be in flight; this flag makes
+  /// its continuation a no-op so old SharedPreferences values cannot reappear
+  /// after the server has already answered.
+  bool _discardSavedOverrides = false;
+
   /// Order ids and statuses published by the visible order list. Both the
   /// dashboard and the notification list derive their numbers from here (or
   /// from loaded backend orders), so no UI literal can drift out of sync.
@@ -456,24 +464,19 @@ class OrderStore extends ChangeNotifier {
               entry.value.orderId == feed[entry.key].orderId &&
               entry.value.status == feed[entry.key].status,
         );
-    final bool hadError = _loadError != null;
-    if (unchanged) {
-      if (hadError) {
-        _loadError = null;
-        notifyListeners();
-      }
-      return;
-    }
-    _loadError = null;
+    if (unchanged) return;
     _feed
       ..clear()
       ..addAll(feed);
     notifyListeners();
   }
 
-  /// Active orders are the ones the seller has accepted, not arbitrary UI
-  /// counters. Persisted local status moves win over the seeded status.
-  int get activeOrdersCount => _countWithStatus(OrderStatus.accepted);
+  /// Orders the seller has accepted but not yet confirmed/completed.
+  ///
+  /// This is deliberately accepted-only. The My Orders "Active" tab also
+  /// groups Confirmed orders, but dashboard counters and notifications must
+  /// keep treating the two states separately.
+  int get acceptedOrdersCount => _countWithStatus(OrderStatus.accepted);
 
   /// "New orders" are the pending orders waiting for the seller's decision.
   int get newOrdersCount => _countWithStatus(OrderStatus.pending);
@@ -566,11 +569,13 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> _loadSavedStatuses() async {
+    if (_discardSavedOverrides) return;
     // Never let a missing/broken prefs store poison `_ready`: every writer
     // awaits it, and a rejected future here would surface as an unhandled
     // async error (notably under `flutter test`, where no plugin exists).
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
       final saved = prefs.getString(_statusStorageKey);
       if (saved == null || saved.isEmpty) return;
 
@@ -579,7 +584,8 @@ class OrderStore extends ChangeNotifier {
         jsonDecode(saved) as Map,
       );
       final Map<String, OrderStatus> loaded = decoded.map(
-        (key, value) => MapEntry(key, OrderStatus.parseStatus(value as String?)),
+        (key, value) =>
+            MapEntry(key, OrderStatus.parseStatus(value as String?)),
       );
       // Statuses marked in this session — possibly before storage became
       // readable — are newer than the snapshot on disk, so they win.
@@ -593,8 +599,10 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> _loadSavedDeliveryTimes() async {
+    if (_discardSavedOverrides) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
       final saved = prefs.getString(_deliveryTimeStorageKey);
       if (saved == null || saved.isEmpty) return;
 
@@ -615,8 +623,10 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> _loadSavedStatusTimes() async {
+    if (_discardSavedOverrides) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
       final saved = prefs.getString(_statusTimeStorageKey);
       if (saved == null || saved.isEmpty) return;
 
@@ -706,8 +716,11 @@ class OrderStore extends ChangeNotifier {
         return order.copyWith(
           status: savedStatus ?? order.status,
           // Backend timestamps win; the local ones are offline fallbacks.
-          statusChangedAt:
-              _mergedStatusTime(order, savedStatus, savedStatusTime),
+          statusChangedAt: _mergedStatusTime(
+            order,
+            savedStatus,
+            savedStatusTime,
+          ),
           deliveredAt: order.deliveredAt ?? savedTime,
         );
       }),
@@ -727,8 +740,8 @@ class OrderStore extends ChangeNotifier {
     if (orderId.isEmpty) return;
 
     final int index = _orders.indexWhere((order) => order.orderId == orderId);
-    final OrderStatus? current = _localStatus[orderId] ??
-        (index != -1 ? _orders[index].status : null);
+    final OrderStatus? current =
+        _localStatus[orderId] ?? (index != -1 ? _orders[index].status : null);
     if (current == status) return;
 
     final DateTime utc = (at ?? DateTime.now()).toUtc();
@@ -830,30 +843,62 @@ class OrderStore extends ChangeNotifier {
     await _saveStatuses();
   }
 
-  /// Replaces the order list. Applies whatever statuses and delivery times
-  /// are known so far; values still loading from disk are applied by
-  /// [_loadSavedOverrides] via [_applyStatusesToOrders] when they arrive.
-  Future<void> setOrders(List<Order> orders) async {
+  /// Replaces the order list.
+  ///
+  /// [authoritative] is set by a successful Supabase fetch: the server rows
+  /// are then the single source of truth, so persisted local moves and cached
+  /// timestamps are discarded. That is what lets a customer cancellation or
+  /// an update from another device reach this app instead of being hidden by
+  /// an old SharedPreferences override forever.
+  ///
+  /// Without [authoritative] (the demo catalog and offline seed), whatever
+  /// statuses and delivery times are already known are merged onto the rows.
+  /// A saved-override load that is still in flight is discarded by
+  /// [_discardSavedOverrides] once an authoritative response has arrived, so
+  /// a slow disk read cannot resurrect a status the server just corrected.
+  Future<void> setOrders(
+    List<Order> orders, {
+    bool authoritative = false,
+  }) async {
     _loadError = null;
-    _orders = List<Order>.unmodifiable(
-      orders.map((Order order) {
-        final savedStatus = _localStatus[order.orderId];
-        final savedTime = _deliveryTimes[order.orderId];
-        final savedStatusTime = _statusTimes[order.orderId];
-        if (savedStatus == null &&
-            savedTime == null &&
-            savedStatusTime == null) {
-          return order;
-        }
-        return order.copyWith(
-          status: savedStatus ?? order.status,
-          statusChangedAt:
-              _mergedStatusTime(order, savedStatus, savedStatusTime),
-          deliveredAt: order.deliveredAt ?? savedTime,
-        );
-      }),
-    );
+    if (authoritative) {
+      // A full seller-scoped fetch is authoritative even when it returns an
+      // empty list: stale local moves and demo rows must not outlive it.
+      _discardSavedOverrides = true;
+      _localStatus.clear();
+      _deliveryTimes.clear();
+      _statusTimes.clear();
+      _orders = List<Order>.unmodifiable(orders);
+    } else {
+      _orders = List<Order>.unmodifiable(
+        orders.map((Order order) {
+          final savedStatus = _localStatus[order.orderId];
+          final savedTime = _deliveryTimes[order.orderId];
+          final savedStatusTime = _statusTimes[order.orderId];
+          if (savedStatus == null &&
+              savedTime == null &&
+              savedStatusTime == null) {
+            return order;
+          }
+          return order.copyWith(
+            status: savedStatus ?? order.status,
+            statusChangedAt: _mergedStatusTime(
+              order,
+              savedStatus,
+              savedStatusTime,
+            ),
+            deliveredAt: order.deliveredAt ?? savedTime,
+          );
+        }),
+      );
+    }
     notifyListeners();
+    if (authoritative) {
+      // Persist the cleared overrides so the next cold start cannot show a
+      // status the server already corrected. Fire-and-forget: the in-memory
+      // list is already authoritative and must not wait on disk.
+      unawaited(_saveStatuses());
+    }
   }
 
   Future<void> addOrder(Order order) async {
@@ -863,19 +908,26 @@ class OrderStore extends ChangeNotifier {
     final savedStatusTime = _statusTimes[order.orderId];
     final Order orderToAdd =
         savedStatus == null && savedTime == null && savedStatusTime == null
-            ? order
-            : order.copyWith(
-                status: savedStatus ?? order.status,
-                statusChangedAt:
-                    _mergedStatusTime(order, savedStatus, savedStatusTime),
-                deliveredAt: order.deliveredAt ?? savedTime,
-              );
+        ? order
+        : order.copyWith(
+            status: savedStatus ?? order.status,
+            statusChangedAt: _mergedStatusTime(
+              order,
+              savedStatus,
+              savedStatusTime,
+            ),
+            deliveredAt: order.deliveredAt ?? savedTime,
+          );
     _orders = <Order>[orderToAdd, ..._orders];
     notifyListeners();
     await _saveStatuses();
   }
 
   Future<void> clear() async {
+    // Stop an in-flight prefs read here, not just by clearing the maps: the
+    // read could otherwise finish after this method and repopulate the store
+    // for a signed-out user.
+    _discardSavedOverrides = true;
     _orders = <Order>[];
     _feed.clear();
     _localStatus.clear();
@@ -904,7 +956,7 @@ class OrderStore extends ChangeNotifier {
 
   /// Reports a failed load so count surfaces can show an unavailable state
   /// instead of inventing numbers. A later successful [setOrders] or
-  /// [setFeed] clears it.
+  /// [addOrder] clears it, as does an explicit retry.
   void setLoadError(String? message) {
     final String? normalized = message?.trim().isEmpty ?? true
         ? null

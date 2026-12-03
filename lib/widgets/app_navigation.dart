@@ -13,7 +13,7 @@ import '../screens/my_orders_screen.dart';
 import '../screens/my_products_screen.dart';
 import '../screens/order_confirmation_screen.dart';
 import '../screens/order_pickup_code_screen.dart';
-import '../screens/order_privew.dart';
+import '../screens/order_preview.dart';
 import '../screens/product_details_screen.dart';
 import '../screens/review_ratings_page.dart';
 import '../screens/verify_detaile.dart';
@@ -38,7 +38,7 @@ abstract final class AppRoutes {
   static const String bankDetails = '/bank-details';
   static const String settings = '/settings';
   static const String addProduct = '/add-product';
-  static const String orderPrivew = '/order-privew';
+  static const String orderPreview = '/order-preview';
   static const String productDetails = '/product-details';
   static const String orderPickupCode = '/order-pickup-code';
   static const String orderConfirmation = '/order-confirmation';
@@ -101,9 +101,13 @@ void goToProducts(BuildContext context) {
   switchTab(context, const MyProductsScreen(), AppRoutes.products);
 }
 
-/// Opens the My Orders tab.
-void goToOrders(BuildContext context) {
-  switchTab(context, const MyOrdersScreen(), AppRoutes.orders);
+/// Opens the My Orders tab, optionally preselecting a status category.
+void goToOrders(BuildContext context, {OrderStatus? initialStatus}) {
+  switchTab(
+    context,
+    MyOrdersScreen(initialStatus: initialStatus),
+    AppRoutes.orders,
+  );
 }
 
 /// Returns to the My Orders tab after the order flow finishes, dropping the
@@ -116,9 +120,7 @@ void goToOrdersRoot(BuildContext context, {String? completedOrderId}) {
     // The confirmation screen may be the first place the seller actually
     // completes the order; stamp it before dropping back to the list.
     // markDelivered is a no-op when the details slide already did so.
-    unawaited(
-      SellerOrderRepository.instance.markDelivered(completedOrderId),
-    );
+    unawaited(SellerOrderRepository.instance.markDelivered(completedOrderId));
   }
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
@@ -169,11 +171,11 @@ Future<void> goToEditProduct(BuildContext context, Product product) async {
 }
 
 /// Opens the product-live preview (Zeplin 172).
-void goToOrderPrivew(BuildContext context) {
+void goToOrderPreview(BuildContext context) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      settings: const RouteSettings(name: AppRoutes.orderPrivew),
-      builder: (_) => const OrderPrivewScreen(),
+      settings: const RouteSettings(name: AppRoutes.orderPreview),
+      builder: (_) => const OrderPreviewScreen(),
     ),
   );
 }

@@ -112,10 +112,7 @@ class OrderDetailsScreen extends StatelessWidget {
         // Capture the completion moment before leaving this screen; the
         // repository stamps it locally and syncs it to Supabase (BUG-002).
         unawaited(
-          SellerOrderRepository.instance.markDelivered(
-            orderId,
-            order: order,
-          ),
+          SellerOrderRepository.instance.markDelivered(orderId, order: order),
         );
         goToOrderConfirmation(
           context,
@@ -143,18 +140,8 @@ class OrderDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The order this page renders: the demo row with this id, or a neutral
-    // placeholder when the id is not one of the seeded orders. The items
-    // card grows with the line count (see [_ItemsCard.heightFor]); every
-    // card below it shifts by the same delta and the artboard grows with
-    // it, so the design spacing — and therefore scrolling — stays intact
-    // for 2-, 4- or 5-line orders.
-    final OrderDetail detail =
-        OrderDetail.byOrderId(orderId) ?? OrderDetail.fallback(orderId);
-    final double delta =
-        _ItemsCard.heightFor(detail.items.length) - _ItemsCard.designHeight;
-    // TEMPORARY: rebuild straight from the local status store so the page
-    // (hero, progress strip, actions) reflects the move immediately.
+    // Rebuild straight from the local status store so the page (hero,
+    // progress strip, actions) reflects the move immediately.
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (BuildContext context, _) {
@@ -170,8 +157,10 @@ class OrderDetailsScreen extends StatelessWidget {
         // Delivered orders show the moment the status changed, not the
         // original order date (BUG-002); My Orders renders the exact same
         // timestamp through the same shared helper (BUG-019).
-        final DateTime? heroDate =
-            OrderStore.instance.displayTimestampFor(order, status: status);
+        final DateTime? heroDate = OrderStore.instance.displayTimestampFor(
+          order,
+          status: status,
+        );
 
         // The Order Items card grows with the order's line count (see
         // [_ItemsCard.heightFor]); every card below it — and the two bottom
@@ -288,7 +277,11 @@ class _RejectButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.close_rounded, size: 17, color: AppColors.attentionRed),
+              const Icon(
+                Icons.close_rounded,
+                size: 17,
+                color: AppColors.attentionRed,
+              ),
               const SizedBox(width: 7),
               Text(
                 AppStrings.trOf(context, 'Reject order'),
@@ -382,9 +375,7 @@ class _RejectConfirmDialog extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(false),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.darkGreenInk,
-                side: const BorderSide(
-                  color: AppColors.fieldBorder,
-                ),
+                side: const BorderSide(color: AppColors.fieldBorder),
                 backgroundColor: AppColors.surface,
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(Radius.circular(23)),
@@ -533,8 +524,7 @@ class OrderDetail {
         ),
       ],
       expectedPickupDate: '25 Mar 2024',
-      buyerNote:
-          'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
+      buyerNote: 'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
     ),
     OrderDetail(
       orderId: '#NX4581',
@@ -719,8 +709,7 @@ class OrderDetail {
       ),
     ],
     expectedPickupDate: '25 Mar 2024',
-    buyerNote:
-        'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
+    buyerNote: 'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
   );
 }
 
@@ -816,10 +805,7 @@ class _SegmentTabs extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(23)),
               ),
               child: Text(
-                AppStrings.trOf(
-                  context,
-                  pickup ? 'Buyer Pickup' : 'Delivery',
-                ),
+                AppStrings.trOf(context, pickup ? 'Buyer Pickup' : 'Delivery'),
                 style: AppTextStyles.orderSegmentActive,
               ),
             ),
@@ -859,14 +845,7 @@ String _heroCaption(OrderStatus status) => switch (status) {
   OrderStatus.cancelled => 'This order was cancelled',
 };
 
-String _statusPillLabel(OrderStatus status) => switch (status) {
-  OrderStatus.pending => 'Active',
-  OrderStatus.accepted => 'Accepted',
-  OrderStatus.confirmed => 'Confirmed',
-  OrderStatus.delivered => 'Completed',
-  OrderStatus.rejected => 'Rejected',
-  OrderStatus.cancelled => 'Cancelled',
-};
+String _statusPillLabel(OrderStatus status) => status.displayLabel;
 
 /// Progress strip step that is highlighted for [status]: 0 Active while the
 /// order waits, 1 Pickup once it is confirmed, 2 Completed when delivered.
@@ -879,11 +858,7 @@ int _activeStepIndex(OrderStatus status) => switch (status) {
 };
 
 class _OrderHero extends StatelessWidget {
-  const _OrderHero({
-    required this.orderId,
-    required this.status,
-    this.date,
-  });
+  const _OrderHero({required this.orderId, required this.status, this.date});
 
   final String orderId;
   final OrderStatus status;
@@ -893,8 +868,9 @@ class _OrderHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String dateLabel =
-        date == null ? '' : DemoOrders.formatDateTime(date!);
+    final String dateLabel = date == null
+        ? ''
+        : DemoOrders.formatDateTime(date!);
     return Container(
       width: 362,
       height: 210,
@@ -903,10 +879,7 @@ class _OrderHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [
-            Color(0xFFC9EA73),
-            Color(0xFFC8EAA5),
-          ],
+          colors: [Color(0xFFC9EA73), Color(0xFFC8EAA5)],
         ),
         boxShadow: const [
           BoxShadow(
@@ -934,77 +907,77 @@ class _OrderHero extends StatelessWidget {
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(22)),
         child: Stack(
-        children: [
-          Positioned(
-            left: 238,
-            top: -44,
-            child: Container(
-              width: 164,
-              height: 164,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [
-                    AppColors.orderCircleStart,
-                    AppColors.orderCircleEnd,
-                  ],
+          children: [
+            Positioned(
+              left: 238,
+              top: -44,
+              child: Container(
+                width: 164,
+                height: 164,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppColors.orderCircleStart,
+                      AppColors.orderCircleEnd,
+                    ],
+                  ),
+                  border: Border.all(color: const Color(0x51FDF9F0)),
                 ),
-                border: Border.all(color: const Color(0x51FDF9F0)),
               ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            top: 12,
-            child: _Label(
-              AppStrings.trOf(context, 'ORDER $orderId'),
-              AppTextStyles.orderId,
-              width: 107,
-              height: 15,
+            Positioned(
+              left: 16,
+              top: 12,
+              child: _Label(
+                AppStrings.trOf(context, 'ORDER $orderId'),
+                AppTextStyles.orderId,
+                width: 107,
+                height: 15,
+              ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            top: 32,
-            child: _Label(
-              AppStrings.trOf(context, _heroTitle(status)),
-              AppTextStyles.orderHeroTitle,
-              width: 246,
-              height: 34,
+            Positioned(
+              left: 16,
+              top: 32,
+              child: _Label(
+                AppStrings.trOf(context, _heroTitle(status)),
+                AppTextStyles.orderHeroTitle,
+                width: 246,
+                height: 34,
+              ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            top: 67,
-            child: _Label(
-              AppStrings.trOf(context, _heroCaption(status)),
-              AppTextStyles.orderHeroCaption,
-              width: 240,
-              height: 13,
+            Positioned(
+              left: 16,
+              top: 67,
+              child: _Label(
+                AppStrings.trOf(context, _heroCaption(status)),
+                AppTextStyles.orderHeroCaption,
+                width: 240,
+                height: 13,
+              ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            top: 90,
-            child: _Label(
-              dateLabel,
-              AppTextStyles.orderHeroMeta,
-              key: const Key('order-hero-date'),
-              width: 150,
-              height: 13,
+            Positioned(
+              left: 16,
+              top: 90,
+              child: _Label(
+                dateLabel,
+                AppTextStyles.orderHeroMeta,
+                key: const Key('order-hero-date'),
+                width: 150,
+                height: 13,
+              ),
             ),
-          ),
-          Positioned(
-            right: 17,
-            top: 15,
-            child: _StatusPill(label: _statusPillLabel(status)),
-          ),
-          Positioned(
-            left: 17,
-            top: 118,
-            child: _ProgressStrip(activeIndex: _activeStepIndex(status)),
-          ),
-        ],
+            Positioned(
+              right: 17,
+              top: 15,
+              child: _StatusPill(label: _statusPillLabel(status)),
+            ),
+            Positioned(
+              left: 17,
+              top: 118,
+              child: _ProgressStrip(activeIndex: _activeStepIndex(status)),
+            ),
+          ],
         ),
       ),
     );
@@ -1173,9 +1146,7 @@ class _StepCircle extends StatelessWidget {
         color: active ? AppColors.orderDark : Colors.white,
         shape: BoxShape.circle,
         border: Border.all(
-          color: active
-              ? const Color(0xFFE1F8A4)
-              : const Color(0xFFE9E9E9),
+          color: active ? const Color(0xFFE1F8A4) : const Color(0xFFE9E9E9),
           width: 2,
         ),
       ),
@@ -1562,9 +1533,8 @@ class _ItemsCard extends StatelessWidget {
   /// Card height for [itemCount] rows: first row at y=58, rows pitched 63,
   /// 17 of padding below the last row. Equals [designHeight] at 3 rows, so
   /// the shipped layout is pixel-identical.
-  static double heightFor(int itemCount) => itemCount <= 0
-      ? 130.0
-      : 71.0 + 63.0 * itemCount;
+  static double heightFor(int itemCount) =>
+      itemCount <= 0 ? 130.0 : 71.0 + 63.0 * itemCount;
 
   @override
   Widget build(BuildContext context) {
@@ -1672,9 +1642,7 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String name = item.productName.isEmpty
-        ? 'Item'
-        : item.productName;
+    final String name = item.productName.isEmpty ? 'Item' : item.productName;
     final String rate = item.rate <= 0
         ? ''
         : '${formatAmount(item.rate)}/${item.unit}';
@@ -1734,7 +1702,11 @@ class _ItemRow extends StatelessWidget {
           Positioned(
             left: 67,
             top: 26,
-            child: _Label(item.quantityLabel, AppTextStyles.orderItemMeta, width: 60),
+            child: _Label(
+              item.quantityLabel,
+              AppTextStyles.orderItemMeta,
+              width: 60,
+            ),
           ),
           Positioned(
             left: 206,
@@ -1913,7 +1885,10 @@ class _SummaryCard extends StatelessWidget {
               left: 32,
               top: 188,
               child: _Label(
-                AppStrings.trOf(context, 'Prices shown are at time of purchase'),
+                AppStrings.trOf(
+                  context,
+                  'Prices shown are at time of purchase',
+                ),
                 AppTextStyles.orderRowLabel.copyWith(
                   fontSize: 10,
                   color: const Color(0x99000000),
@@ -2056,7 +2031,7 @@ class _DeliveryCard extends StatelessWidget {
                           context,
                           isDelivery
                               ? 'Delivery partner will drop the order at\nyour delivery address'
-                              : 'Buyer will pick up the order  from your\nlocation',
+                              : 'Buyer will pick up the order from your\nlocation',
                         ),
                         style: AppTextStyles.orderSubText,
                       ),

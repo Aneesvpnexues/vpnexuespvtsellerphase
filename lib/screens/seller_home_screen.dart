@@ -339,7 +339,7 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount = OrderStore.instance.activeOrdersCount;
+        final pendingCount = OrderStore.instance.newOrdersCount;
 
         return Container(
           width: 362,
@@ -369,7 +369,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 left: 20,
                 top: 18,
                 child: Text(
-                  'ACTIVE ORDERS',
+                  'PENDING ORDERS',
                   style: AppTextStyles.homeCardLabel,
                 ),
               ),
@@ -382,7 +382,9 @@ class _ActiveOrdersCard extends StatelessWidget {
                 left: 20,
                 top: 75,
                 child: Text(
-                  '$activeCount active orders',
+                  pendingCount == 1
+                      ? '1 pending order'
+                      : '$pendingCount pending orders',
                   style: AppTextStyles.homeHeroBig,
                 ),
               ),
@@ -391,10 +393,10 @@ class _ActiveOrdersCard extends StatelessWidget {
                 top: 113,
                 right: 23,
                 child: Text(
-                  activeCount > 0
+                  pendingCount > 0
                       ? 'Review and accept to keep\n'
                             'your business growing'
-                      : 'No active orders right now',
+                      : 'No pending orders right now',
                   style: AppTextStyles.homeHeroDesc.copyWith(height: 1.25),
                 ),
               ),
@@ -403,7 +405,8 @@ class _ActiveOrdersCard extends StatelessWidget {
                 top: 162,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => goToOrders(context),
+                  onTap: () =>
+                      goToOrders(context, initialStatus: OrderStatus.pending),
                   child: Container(
                     width: 102,
                     height: 30,
@@ -836,10 +839,7 @@ class _SalesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        WalletStore.instance,
-        GeoService.instance,
-      ]),
+      listenable: Listenable.merge([WalletStore.instance, GeoService.instance]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
         final WalletPeriod period = store.period;

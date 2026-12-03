@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/notification_preferences_store.dart';
+import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
@@ -45,35 +45,24 @@ class SettingsScreen extends StatelessWidget {
           child: Stack(
             children: [
               // Preferences
-Positioned(
-  left: 25,
-  top: 127,
-  child: _PreferencesCard(),
-),
+              Positioned(left: 25, top: 127, child: _PreferencesCard()),
 
-// Notifications
-Positioned(
-  left: 25,
-  top: 253,
-  child: _NotificationsCard(),
-),
+              // Notifications
+              Positioned(left: 25, top: 253, child: _NotificationsCard()),
 
-// App info (below Notifications)
-Positioned(
-  left: 25,
-  top: 446,
-  child: _SupportCard(),
-),
+              // App info (below Notifications)
+              Positioned(left: 25, top: 446, child: _SupportCard()),
 
-// Logout
-Positioned(
-  left: 25,
-  top: 572,
-  child: _LogoutCard(
+              // Logout
+              Positioned(
+                left: 25,
+                top: 572,
+                child: _LogoutCard(
                   onTap: () async {
                     final navigator = Navigator.of(context);
 
                     ProductStore.instance.clear();
+                    await OrderStore.instance.clear();
                     SellerProfileStore.instance.reset();
                     WalletStore.instance.reset();
 
@@ -83,8 +72,7 @@ Positioned(
 
                     navigator.pushAndRemoveUntil(
                       MaterialPageRoute<void>(
-                        builder: (_) =>
-                            const WelcomeSellerScreen(),
+                        builder: (_) => const WelcomeSellerScreen(),
                       ),
                       (Route<dynamic> _) => false,
                     );
@@ -96,12 +84,7 @@ Positioned(
               Positioned(
                 left: 0,
                 top: 73,
-                child: PageHeader(
-                  title: AppStrings.trOf(
-                    context,
-                    'Settings',
-                  ),
-                ),
+                child: PageHeader(title: AppStrings.trOf(context, 'Settings')),
               ),
             ],
           ),
@@ -115,12 +98,10 @@ class _PreferencesCard extends StatefulWidget {
   const _PreferencesCard();
 
   @override
-  State<_PreferencesCard> createState() =>
-      _PreferencesCardState();
+  State<_PreferencesCard> createState() => _PreferencesCardState();
 }
 
-class _PreferencesCardState
-    extends State<_PreferencesCard> {
+class _PreferencesCardState extends State<_PreferencesCard> {
   @override
   Widget build(BuildContext context) {
     return _Card(
@@ -145,26 +126,20 @@ class _PreferencesCardState
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      const AppLanguageScreen(),
+                  builder: (_) => const AppLanguageScreen(),
                 ),
               );
             },
             child: ValueListenableBuilder<Locale>(
-              valueListenable:
-                  LocaleService.instance.locale,
+              valueListenable: LocaleService.instance.locale,
               builder: (context, locale, _) {
                 return _MenuRow(
                   icon: 'assets/settings/ic_globe.png',
                   iconSize: 16,
-                  title: AppStrings.trOf(
-                    context,
-                    'Language',
-                  ),
+                  title: AppStrings.trOf(context, 'Language'),
                   titleWidth: 59,
                   subtitle:
-                      AppLanguages.nativeNames[
-                          locale.languageCode] ??
+                      AppLanguages.nativeNames[locale.languageCode] ??
                       'English',
                   subtitleWidth: 35,
                   chevron: true,
@@ -174,11 +149,7 @@ class _PreferencesCardState
           ),
         ),
 
-        Positioned(
-          left: 21,
-          top: 93,
-          child: _Divider(),
-        ),
+        Positioned(left: 21, top: 93, child: _Divider()),
       ],
     );
   }
@@ -211,23 +182,16 @@ class _SupportCard extends StatelessWidget {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      const AboutVpnexuesScreen(),
+                  builder: (_) => const AboutVpnexuesScreen(),
                 ),
               );
             },
             child: _MenuRow(
               icon: 'assets/settings/ic_alert.png',
               iconSize: 16,
-              title: AppStrings.trOf(
-                context,
-                'About VP NEXUES',
-              ),
+              title: AppStrings.trOf(context, 'About VP NEXUES'),
               titleWidth: 108,
-              subtitle: AppStrings.trOf(
-                context,
-                'version 1.0',
-              ),
+              subtitle: AppStrings.trOf(context, 'version 1.0'),
               subtitleWidth: 52,
               chevron: true,
             ),
@@ -272,10 +236,7 @@ class _NotificationsCard extends StatelessWidget {
                   child: _MenuRow(
                     icon: 'assets/settings/ic_box.png',
                     iconSize: 20,
-                    title: AppStrings.trOf(
-                      context,
-                      'New orders',
-                    ),
+                    title: AppStrings.trOf(context, 'New orders'),
                     titleWidth: 68,
                     subtitle: AppStrings.trOf(
                       context,
@@ -291,11 +252,7 @@ class _NotificationsCard extends StatelessWidget {
                 ),
 
                 // Divider
-                Positioned(
-                  left: 21,
-                  top: 102,
-                  child: _Divider(),
-                ),
+                Positioned(left: 21, top: 102, child: _Divider()),
 
                 // Stock alerts
                 Positioned(
@@ -304,10 +261,7 @@ class _NotificationsCard extends StatelessWidget {
                   child: _MenuRow(
                     icon: 'assets/settings/ic_bell.png',
                     iconSize: 16,
-                    title: AppStrings.trOf(
-                      context,
-                      'Stock alerts',
-                    ),
+                    title: AppStrings.trOf(context, 'Stock alerts'),
                     titleWidth: 71,
                     subtitle: AppStrings.trOf(
                       context,
@@ -365,10 +319,7 @@ class _LogoutCard extends StatelessWidget {
                     left: 45,
                     top: 4,
                     child: LabelText(
-                      AppStrings.trOf(
-                        context,
-                        'Log out',
-                      ),
+                      AppStrings.trOf(context, 'Log out'),
                       AppTextStyles.settingsLogout,
                       width: 45,
                     ),
@@ -384,10 +335,7 @@ class _LogoutCard extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({
-    required this.height,
-    required this.children,
-  });
+  const _Card({required this.height, required this.children});
 
   final double height;
   final List<Widget> children;
@@ -400,9 +348,7 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.profileCardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0x14000000),
-        ),
+        border: Border.all(color: const Color(0x14000000)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1AB8B8B8),
@@ -426,9 +372,7 @@ class _Card extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: children,
-      ),
+      child: Stack(children: children),
     );
   }
 }
@@ -515,9 +459,7 @@ class _MenuRow extends StatelessWidget {
                 },
                 child: HoverPress.control(
                   enabled: onToggleChanged != null,
-                  child: _Toggle(
-                    on: toggle!,
-                  ),
+                  child: _Toggle(on: toggle!),
                 ),
               ),
             ),
@@ -528,9 +470,7 @@ class _MenuRow extends StatelessWidget {
               left: 312,
               top: 11,
               child: Image(
-                image: AssetImage(
-                  'assets/settings/ic_chevron.png',
-                ),
+                image: AssetImage('assets/settings/ic_chevron.png'),
                 width: 18,
                 height: 18,
               ),
@@ -562,19 +502,13 @@ class _Tile extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Image(
-        image: AssetImage(icon),
-        width: iconSize,
-        height: iconSize,
-      ),
+      child: Image(image: AssetImage(icon), width: iconSize, height: iconSize),
     );
   }
 }
 
 class _Toggle extends StatelessWidget {
-  const _Toggle({
-    required this.on,
-  });
+  const _Toggle({required this.on});
 
   final bool on;
 
@@ -583,16 +517,10 @@ class _Toggle extends StatelessWidget {
     return Container(
       width: 40,
       height: 18,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 2,
-      ),
-      alignment: on
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: on
-            ? AppColors.businessToggle
-            : AppColors.settingsToggleOff,
+        color: on ? AppColors.businessToggle : AppColors.settingsToggleOff,
         borderRadius: BorderRadius.circular(9),
       ),
       child: Container(
@@ -612,10 +540,6 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 324,
-      height: 1,
-      color: AppColors.cardBorder,
-    );
+    return Container(width: 324, height: 1, color: AppColors.cardBorder);
   }
 }

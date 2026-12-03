@@ -66,7 +66,7 @@ void main() {
     expect(counts.isConsistent, isTrue);
 
     // BUG-001 numbers are unchanged by the new breakdown.
-    expect(OrderStore.instance.activeOrdersCount, 1);
+    expect(OrderStore.instance.acceptedOrdersCount, 1);
     expect(OrderStore.instance.newOrdersCount, 1);
   });
 

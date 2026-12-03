@@ -16,7 +16,7 @@ import 'supabase_order_api.dart';
 /// seller still sees orders instead of an error.
 class SellerOrderRepository {
   SellerOrderRepository({SupabaseOrderApi? api})
-      : _api = api ?? SupabaseOrderApi();
+    : _api = api ?? SupabaseOrderApi();
 
   /// Shared instance used by the order screens for status writes, so one
   /// HTTP client serves the whole delivery flow.
@@ -25,26 +25,34 @@ class SellerOrderRepository {
   final SupabaseOrderApi _api;
 
   /// Fetches the signed-in seller's orders and stores them on [store].
+  ///
+  /// The demo catalog is kept as a testing/offline fallback. Once a real
+  /// authenticated fetch succeeds, its response is authoritative even when it
+  /// is empty: a seller with no orders must not keep seeing sample rows. A
+  /// failed fetch keeps the current rows and records [OrderStore.loadError]
+  /// for the empty/retry state instead of silently showing stale data.
   Future<void> refresh(OrderStore store) async {
     if (!store.hasOrders) {
       // First run / offline: sample orders with real item lines, so both
       // the list and the details screen have something to agree on.
-      await _safe(() => store.setOrders(DemoOrders.catalog));
+      await store.setOrders(DemoOrders.catalog);
     }
 
     if (!ApiConfig.hasSupabaseCredentials) return;
     final String userId = AuthFlow.instance.firebaseUid?.trim() ?? '';
     if (userId.isEmpty) return;
 
-    await _safe(() async {
+    store.setLoading(true);
+    try {
       _api.setUserId(userId);
       final List<Order> remote = await _api.fetchOrders();
-      // An empty response means "no orders yet" — it must not wipe the
-      // orders already on screen.
-      if (remote.isNotEmpty) {
-        await store.setOrders(remote);
-      }
-    });
+      await store.setOrders(remote, authoritative: true);
+    } catch (error) {
+      debugPrint('Could not refresh orders: $error');
+      store.setLoadError('Could not refresh orders.');
+    } finally {
+      store.setLoading(false);
+    }
   }
 
   /// Moves an order to [status], locally first and then in Supabase.
@@ -73,10 +81,9 @@ class SellerOrderRepository {
     // The live table uses a UUID for `id` and a text `order_id` (e.g.
     // "#ONa8a7c4"). Always PATCH by the stable business key.
     final String? businessKey = source?.orderId;
-    final String backendOrderId =
-        businessKey != null && businessKey.isNotEmpty
-            ? businessKey
-            : (source?.id.toString() ?? orderId);
+    final String backendOrderId = businessKey != null && businessKey.isNotEmpty
+        ? businessKey
+        : (source?.id.toString() ?? orderId);
     if (backendOrderId.isEmpty) return;
     if (!ApiConfig.hasSupabaseCredentials) return;
     final String? userId = AuthFlow.instance.firebaseUid?.trim();
@@ -123,10 +130,9 @@ class SellerOrderRepository {
 
     final OrderStore store = OrderStore.instance;
     final Order? source = order ?? store.orderById(orderId);
-    final String backendOrderId =
-        source != null && source.orderId.isNotEmpty
-            ? source.orderId
-            : orderId;
+    final String backendOrderId = source != null && source.orderId.isNotEmpty
+        ? source.orderId
+        : orderId;
 
     final String? userId = AuthFlow.instance.firebaseUid?.trim();
     if (!ApiConfig.hasSupabaseCredentials || userId == null || userId.isEmpty) {
@@ -168,10 +174,7 @@ class SellerOrderRepository {
   /// row is updated too; its trigger owns `delivered_at`, and the returned
   /// row replaces the local fallback in [OrderStore]. A failed write never
   /// blocks the order flow (BUG-002).
-  Future<void> markDelivered(
-    String orderId, {
-    Order? order,
-  }) async {
+  Future<void> markDelivered(String orderId, {Order? order}) async {
     if (orderId.isEmpty) return;
     final OrderStore store = OrderStore.instance;
     final Order? source = order ?? store.orderById(orderId);
@@ -191,10 +194,9 @@ class SellerOrderRepository {
     // "#ONa8a7c4"). Always PATCH by the stable business key so the row is
     // actually found; the numeric `id` is only a fixture-era fallback.
     final String? businessKey = source?.orderId;
-    final String backendOrderId =
-        businessKey != null && businessKey.isNotEmpty
-            ? businessKey
-            : (source?.id.toString() ?? orderId);
+    final String backendOrderId = businessKey != null && businessKey.isNotEmpty
+        ? businessKey
+        : (source?.id.toString() ?? orderId);
     if (backendOrderId.isEmpty) return;
     if (!ApiConfig.hasSupabaseCredentials) return;
     final String? userId = AuthFlow.instance.firebaseUid?.trim();
@@ -216,16 +218,6 @@ class SellerOrderRepository {
       // The local timestamp is still valid; retry happens on the next
       // genuine status change, and a later fetch refreshes the backend row.
       debugPrint('Could not sync delivered order $orderId: $error');
-    }
-  }
-
-  /// Returns null-shaped failures instead of throwing: a missing migration,
-  /// an expired key or no connection must never blank the orders screen.
-  static Future<void> _safe(Future<void> Function() run) async {
-    try {
-      await run();
-    } catch (_) {
-      // Keep whatever OrderStore already holds.
     }
   }
 }

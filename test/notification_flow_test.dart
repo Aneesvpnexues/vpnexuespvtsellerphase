@@ -47,7 +47,7 @@ void main() {
       '#NX4580',
       '#NX4582',
     });
-    expect(OrderStore.instance.activeOrdersCount, 1);
+    expect(OrderStore.instance.acceptedOrdersCount, 1);
 
     final AppNotification newOrders = NotificationStore.instance.notifications
         .firstWhere(

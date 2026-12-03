@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/session_store.dart';
 import '../screens/welcome_seller_screen.dart';
 import 'auth_flow.dart';
@@ -103,8 +104,7 @@ class SessionGuard {
 
   Future<AuthHealth> _forceRefresh(User user) async {
     try {
-      final String? token =
-          await user.getIdToken(true).timeout(_timeout);
+      final String? token = await user.getIdToken(true).timeout(_timeout);
       if (token != null && token.isNotEmpty) return AuthHealth.valid;
       return AuthHealth.unknown;
     } on TimeoutException {
@@ -123,9 +123,9 @@ class SessionGuard {
   Future<User?> _waitRestoredUser() async {
     try {
       await FirebaseAuth.instance.authStateChanges().first.timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => null,
-          );
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
     } catch (_) {
       // Missing Firebase app / no configured project: fall through to
       // `currentUser`, which is simply null.
@@ -149,6 +149,7 @@ class SessionGuard {
   Future<void> endInvalidSession() async {
     debugPrint('[SessionGuard] session is genuinely invalid — signing out.');
     SessionStore.instance.endSession();
+    await OrderStore.instance.clear();
     await AuthFlow.instance.signOut();
 
     final NavigatorState? navigator = rootNavigatorKey.currentState;
