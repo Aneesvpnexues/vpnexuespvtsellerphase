@@ -1,0 +1,54 @@
+{
+  "source": "seller_app",
+  "seller_order_id": "#NX7001",
+  "seller_id": "firebase-seller-uid",
+  "seller": {
+    "business_name": "Green Farm Produce",
+    "phone": "+919876543210",
+    "pickup_address": "12, Market Road, Salem, Tamil Nadu 636001",
+    "pickup_latitude": 11.6643,
+    "pickup_longitude": 78.146
+  },
+  "customer": {
+    "name": "Annapoorna Mess",
+    "phone": "+919003122448"
+  },
+  "delivery": {
+    "address": "Trichy, Tamil Nadu",
+    "instructions": "Deliver to the mess kitchen gate. Call on arrival.",
+    "scheduled_date": "2026-12-04",
+    "scheduled_slot": null
+  },
+  "items": [
+    {
+      "seller_item_id": "123",
+      "product_id": "45",
+      "product_name": "Fresh Tomatoes",
+      "quantity": 25,
+      "unit": "kg",
+      "rate": 24.0,
+      "total_price": 600.0
+    },
+    {
+      "seller_item_id": "124",
+      "product_id": "46",
+      "product_name": "Green Chillies",
+      "quantity": 20,
+      "unit": "kg",
+      "rate": 40.0,
+      "total_price": 800.0
+    }
+  ],
+  "amounts": {
+    "subtotal": 1400.0,
+    "delivery_charges": 50.0,
+    "total": 1450.0,
+    "currency": "INR"
+  },
+  "order": {
+    "pickup_type": "delivery",
+    "seller_status": "confirmed",
+    "placed_at": "2026-12-03T10:30:00Z",
+    "confirmed_at": "2026-12-03T10:31:00Z"
+  }
+}
