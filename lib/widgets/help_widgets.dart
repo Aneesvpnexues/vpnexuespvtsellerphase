@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+
 import '../theme/app_colors.dart';
 
 /// Shared building blocks for the Help & Support family of screens (the
@@ -232,10 +234,10 @@ class _SupportPill extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: const <Widget>[
-            _LimeDot(),
-            SizedBox(width: 5),
-            Text('Support', style: HelpHero._supportStyle),
+          children: <Widget>[
+            const _LimeDot(),
+            const SizedBox(width: 5),
+            Text(AppStrings.trOf(context, 'Support'), style: HelpHero._supportStyle),
           ],
         ),
       ),

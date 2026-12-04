@@ -37,7 +37,7 @@ class OrderDetailsScreen extends StatelessWidget {
   });
 
   static const double designWidth = 412;
-  static const double designHeight = 1567;
+  static const double designHeight = 1608;
   static const double trimTop = 49;
 
   /// Order this page shows; also the key the local status store tracks.
@@ -226,13 +226,13 @@ class OrderDetailsScreen extends StatelessWidget {
                   ),
                   Positioned(
                     left: 22,
-                    top: 1082 + delta,
+                    top: 1106 + delta,
                     child: _DeliveryCard(order: order),
                   ),
                   if (canReject)
                     Positioned(
                       left: 21,
-                      top: 1424 + delta,
+                      top: 1465 + delta,
                       width: 364,
                       height: 48,
                       child: _RejectButton(
@@ -242,7 +242,7 @@ class OrderDetailsScreen extends StatelessWidget {
                   if (slideLabel != null)
                     Positioned(
                       left: 21,
-                      top: 1494 + delta,
+                      top: 1535 + delta,
                       child: _SlideAccept(
                         label: slideLabel,
                         onAccept: () => _onSlide(context, status, order),
@@ -807,49 +807,48 @@ class _SegmentTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool pickup = pickupType == PickupType.buyerPickup;
-    return SizedBox(
+    Widget tab(String key, bool active) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: active
+                ? const BoxDecoration(
+                    color: AppColors.orderDark,
+                    borderRadius: BorderRadius.all(Radius.circular(23)),
+                  )
+                : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  AppStrings.trOf(context, key),
+                  maxLines: 1,
+                  style: active
+                      ? AppTextStyles.orderSegmentActive
+                      : AppTextStyles.orderSegmentIdle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
       width: 368,
       height: 45,
-      child: Stack(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.all(Radius.circular(28)),
+        border: Border.all(color: const Color(0x14000000)),
+      ),
+      child: Row(
         children: [
-          Container(
-            width: 368,
-            height: 45,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.all(Radius.circular(28)),
-              border: Border.all(color: const Color(0x14000000)),
-            ),
-          ),
-          Positioned(
-            left: pickup ? 4 : 187,
-            top: 4,
-            child: Container(
-              width: 177,
-              height: 37,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.orderDark,
-                borderRadius: BorderRadius.all(Radius.circular(23)),
-              ),
-              child: Text(
-                AppStrings.trOf(
-                  context,
-                  pickup ? 'Buyer Pickup' : 'Delivery',
-                ),
-                style: AppTextStyles.orderSegmentActive,
-              ),
-            ),
-          ),
-          Positioned(
-            left: pickup ? 238 : 50,
-            top: 10,
-            child: _Label(
-              AppStrings.trOf(context, pickup ? 'Delivery' : 'Buyer Pickup'),
-              AppTextStyles.orderSegmentIdle,
-              width: pickup ? 50 : 92,
-            ),
-          ),
+          tab('Pickup', pickup),
+          tab('Delivery', !pickup),
         ],
       ),
     );
@@ -910,8 +909,12 @@ class _OrderHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String dateLabel =
-        date == null ? '' : DemoOrders.formatDateTime(date!);
+    final String dateLabel = date == null
+        ? ''
+        : DemoOrders.formatDateTime(
+            date!,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
     return Container(
       width: 362,
       height: 210,
@@ -974,40 +977,40 @@ class _OrderHero extends StatelessWidget {
             left: 16,
             top: 12,
             child: _Label(
-              AppStrings.trOf(context, 'ORDER $orderId'),
+              AppStrings.trOf(context, 'ORDER {id}').replaceAll('{id}', orderId),
               AppTextStyles.orderId,
-              width: 107,
+              width: 160,
               height: 15,
             ),
           ),
           Positioned(
             left: 16,
+            right: 16,
             top: 32,
-            child: _Label(
+            child: Text(
               AppStrings.trOf(context, _heroTitle(status)),
-              AppTextStyles.orderHeroTitle,
-              width: 246,
-              height: 34,
+              style: AppTextStyles.orderHeroTitle,
+              softWrap: true,
             ),
           ),
           Positioned(
             left: 16,
-            top: 67,
-            child: _Label(
+            right: 16,
+            top: 74,
+            child: Text(
               AppStrings.trOf(context, _heroCaption(status)),
-              AppTextStyles.orderHeroCaption,
-              width: 240,
-              height: 13,
+              style: AppTextStyles.orderHeroCaption,
+              softWrap: true,
             ),
           ),
           Positioned(
             left: 16,
-            top: 90,
+            top: 97,
             child: _Label(
               dateLabel,
               AppTextStyles.orderHeroMeta,
               key: const Key('order-hero-date'),
-              width: 150,
+              width: 220,
               height: 13,
             ),
           ),
@@ -1118,18 +1121,18 @@ class _ProgressStrip extends StatelessWidget {
             ),
           for (int i = 0; i < steps.length; i++)
             Positioned(
-              left: centers[i] - 30,
-              top: 55,
+              left: centers[i] - 45,
+              top: 53,
               child: SizedBox(
-                width: 60,
-                height: 15,
+                width: 90,
                 child: Text(
                   AppStrings.trOf(context, steps[i].label),
                   textAlign: TextAlign.center,
-                  maxLines: 1,
-                  softWrap: false,
+                  maxLines: 2,
+                  softWrap: true,
                   style: TextStyle(
                     fontSize: 11,
+                    height: 1.15,
                     fontWeight: FontWeight.w700,
                     color: i == activeIndex
                         ? AppColors.orderDark
@@ -1425,25 +1428,18 @@ class _BuyerCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 241,
-            top: 48,
+            right: 17,
+            top: 46,
             child: Container(
-              width: 61,
-              height: 19,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: const BoxDecoration(
                 color: AppColors.orderLime,
                 borderRadius: BorderRadius.all(Radius.circular(10)),
               ),
-            ),
-          ),
-          Positioned(
-            left: 253,
-            top: 45,
-            child: _Label(
-              AppStrings.trOf(context, buyerType),
-              AppTextStyles.orderBuyerType,
-              width: 49,
-              height: 20,
+              child: Text(
+                AppStrings.trOf(context, buyerType),
+                style: AppTextStyles.orderBuyerType,
+              ),
             ),
           ),
           Positioned(
@@ -1636,11 +1632,12 @@ class _ItemsCard extends StatelessWidget {
           ),
           Positioned(
             left: 56,
+            right: 16,
             top: 19,
-            child: _Label(
+            child: Text(
               AppStrings.trOf(context, 'Order Items'),
-              AppTextStyles.orderCardTitle,
-              width: 98,
+              style: AppTextStyles.orderCardTitle,
+              softWrap: true,
             ),
           ),
           if (items.isEmpty)
@@ -1687,9 +1684,10 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String name = item.productName.isEmpty
+    final String rawName = item.productName.isEmpty
         ? 'Item'
         : item.productName;
+    final String name = AppStrings.trOf(context, rawName);
     final String rate = item.rate <= 0
         ? ''
         : '${formatAmount(item.rate)}/${item.unit}';
@@ -1782,7 +1780,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 368,
-      height: 206,
+      height: 224,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -1834,11 +1832,12 @@ class _SummaryCard extends StatelessWidget {
             ),
             Positioned(
               left: 56,
+              right: 16,
               top: 19,
-              child: _Label(
+              child: Text(
                 AppStrings.trOf(context, 'Order Summary'),
-                AppTextStyles.orderCardTitle,
-                width: 128,
+                style: AppTextStyles.orderCardTitle,
+                softWrap: true,
               ),
             ),
             // Both bands run from x=16 to x=346. Labels sit 16px inside the
@@ -1954,14 +1953,17 @@ class _DeliveryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isDelivery = order.pickupType == PickupType.delivery;
     final String dateLabel = order.expectedPickupDate == null
-        ? '—'
-        : DemoOrders.formatDate(order.expectedPickupDate!);
+        ? '-'
+        : DemoOrders.formatDate(
+            order.expectedPickupDate!,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
     final String note = (order.buyerNote?.isNotEmpty ?? false)
         ? order.buyerNote!
-        : 'No note was added to this order.';
+        : AppStrings.trOf(context, 'No note was added to this order.');
     return Container(
       width: 368,
-      height: 324,
+      height: 341,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -2011,11 +2013,12 @@ class _DeliveryCard extends StatelessWidget {
           ),
           Positioned(
             left: 56,
+            right: 16,
             top: 19,
-            child: _Label(
+            child: Text(
               AppStrings.trOf(context, 'Delivery Details'),
-              AppTextStyles.orderCardTitle,
-              width: 128,
+              style: AppTextStyles.orderCardTitle,
+              softWrap: true,
             ),
           ),
           Positioned(
@@ -2023,7 +2026,7 @@ class _DeliveryCard extends StatelessWidget {
             top: 64,
             child: Container(
               width: 330,
-              height: 123,
+              height: 140,
               decoration: const BoxDecoration(
                 color: AppColors.orderPale,
                 borderRadius: BorderRadius.all(Radius.circular(18)),
@@ -2050,36 +2053,35 @@ class _DeliveryCard extends StatelessWidget {
                   ),
                   Positioned(
                     left: 63,
+                    right: 12,
                     top: 5,
-                    child: _Label(
+                    child: Text(
                       AppStrings.trOf(
                         context,
-                        isDelivery ? 'Home Delivery' : 'Buyer Pickup',
+                        isDelivery ? 'Home Delivery' : 'Customer Pickup',
                       ),
-                      AppTextStyles.orderSubTitle,
-                      width: 140,
+                      style: AppTextStyles.orderSubTitle,
+                      softWrap: true,
                     ),
                   ),
                   Positioned(
                     left: 63,
-                    top: 26,
-                    child: SizedBox(
-                      width: 221,
-                      height: 30,
-                      child: Text(
-                        AppStrings.trOf(
-                          context,
-                          isDelivery
-                              ? 'Delivery partner will drop the order at\nyour delivery address'
-                              : 'Buyer will pick up the order  from your\nlocation',
-                        ),
-                        style: AppTextStyles.orderSubText,
+                    right: 12,
+                    top: 28,
+                    child: Text(
+                      AppStrings.trOf(
+                        context,
+                        isDelivery
+                            ? 'Delivery partner will drop the order at\nyour delivery address'
+                            : 'Buyer will pick up the order  from your\nlocation',
                       ),
+                      style: AppTextStyles.orderSubText,
+                      softWrap: true,
                     ),
                   ),
                   Positioned(
                     left: 16,
-                    top: 71,
+                    top: 85,
                     child: Container(
                       alignment: Alignment.center,
                       width: 38,
@@ -2097,20 +2099,21 @@ class _DeliveryCard extends StatelessWidget {
                   ),
                   Positioned(
                     left: 63,
-                    top: 69,
-                    child: _Label(
+                    right: 12,
+                    top: 83,
+                    child: Text(
                       AppStrings.trOf(context, 'Expected Pickup Date'),
-                      AppTextStyles.orderSubText,
-                      width: 160,
+                      style: AppTextStyles.orderSubText,
+                      softWrap: true,
                     ),
                   ),
                   Positioned(
                     left: 63,
-                    top: 86,
+                    top: 102,
                     child: _Label(
                       dateLabel,
                       AppTextStyles.orderDate,
-                      width: 140,
+                      width: 160,
                     ),
                   ),
                 ],
@@ -2137,11 +2140,12 @@ class _DeliveryCard extends StatelessWidget {
           ),
           Positioned(
             left: 56,
+            right: 16,
             top: 205,
-            child: _Label(
-              AppStrings.trOf(context, 'Buyer Note'),
-              AppTextStyles.orderCardTitle,
-              width: 90,
+            child: Text(
+              AppStrings.trOf(context, 'Customer Note'),
+              style: AppTextStyles.orderCardTitle,
+              softWrap: true,
             ),
           ),
           Positioned(
@@ -2176,16 +2180,14 @@ class _DeliveryCard extends StatelessWidget {
                   ),
                   Positioned(
                     left: 63,
-                    top: 13,
-                    child: SizedBox(
-                      width: 256,
-                      height: 34,
-                      child: Text(
-                        note,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.orderNoteText,
-                      ),
+                    top: 11,
+                    right: 12,
+                    bottom: 8,
+                    child: Text(
+                      AppStrings.trOf(context, note),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.orderNoteText,
                     ),
                   ),
                 ],
@@ -2313,12 +2315,18 @@ class _SlideAcceptState extends State<_SlideAccept>
                 ),
               ),
               Positioned(
-                left: 112,
-                top: 15,
-                child: _Label(
-                  AppStrings.trOf(context, widget.label),
-                  AppTextStyles.orderSlideLabel,
-                  width: 220,
+                left: 66,
+                right: 16,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, widget.label),
+                    style: AppTextStyles.orderSlideLabel,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

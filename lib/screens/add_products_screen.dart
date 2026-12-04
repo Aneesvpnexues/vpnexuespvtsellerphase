@@ -65,7 +65,7 @@ class AddProductsScreen extends StatefulWidget {
   /// bottom navigation bar (which covers the last
   /// [BottomNavBar.defaultBarHeight] design-px of the viewport) and provides
   /// extra room for the keyboard.
-  static const double designHeight = 1680;
+  static const double designHeight = 1740;
 
   @override
   State<AddProductsScreen> createState() => _AddProductsScreenState();
@@ -246,19 +246,19 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Add Product Photo', style: AppTextStyles.sectionHeader),
+              Text(AppStrings.trOf(context, 'Add Product Photo'), style: AppTextStyles.sectionHeader),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _SectionIcon(icon: Icons.photo_library_outlined),
-                title: const Text('Choose from Gallery'),
+                title: Text(AppStrings.trOf(context, 'Choose from Gallery')),
                 onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _SectionIcon(icon: Icons.camera_alt_outlined),
-                title: const Text('Take a Photo'),
+                title: Text(AppStrings.trOf(context, 'Take a Photo')),
                 onTap: () => Navigator.of(context).pop(ImageSource.camera),
               ),
             ],
@@ -541,7 +541,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                               top: 24,
                               child: Semantics(
                                 button: true,
-                                label: 'Report a problem',
+                                label: AppStrings.trOf(context, 'Report a problem'),
                                 child: GestureDetector(
                                   key: const Key('add-products-report'),
                                   behavior: HitTestBehavior.opaque,
@@ -611,32 +611,33 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   const Positioned.fill(
                                     child: _CardBackground(),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 16,
                                     top: 20,
                                     child: _SectionIcon(icon: Icons.subject),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 24,
                                     child: Text(
-                                      'Basic Information',
+                                      AppStrings.trOf(context, 'Basic Information'),
                                       style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Tell us about your product',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(context, 'Tell us about your product'),
+                                      style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 16,
                                     top: 88,
                                     child: Text(
-                                      'Product Name',
+                                      AppStrings.trOf(context, 'Product Name'),
                                       style: AppTextStyles.fieldLabelSoft,
                                     ),
                                   ),
@@ -645,7 +646,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                     top: 109,
                                     child: _InputField(
                                       icon: Icons.sell_outlined,
-                                      hint: 'e.g. Fresh Tomatoes',
+                                      hint: AppStrings.trOf(context, 'e.g. Fresh Tomatoes'),
                                       controller: _name,
                                       focusNode: _nameFocus,
                                       textInputAction: TextInputAction.next,
@@ -654,11 +655,11 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       fieldKey: const ValueKey('product-name'),
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 16,
                                     top: 160,
                                     child: Text(
-                                      'Category',
+                                      AppStrings.trOf(context, 'Category'),
                                       style: AppTextStyles.fieldLabelSoft,
                                     ),
                                   ),
@@ -672,7 +673,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             i++) ...[
                                           if (i > 0) const SizedBox(width: 10),
                                           _Chip(
-                                            label: _categories[i],
+                                            label: AppStrings.trOf(context, _categories[i]),
                                             selected: _category == i,
                                             onTap: () =>
                                                 setState(() => _category = i),
@@ -704,36 +705,58 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       icon: Icons.currency_rupee,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 24,
                                     child: Text(
-                                      'Pricing & Quantity',
+                                      AppStrings.trOf(context, 'Pricing & Quantity'),
                                       style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Set your price and available quantity',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(context, 'Set your price and available quantity'),
+                                      style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 16,
                                     top: 90,
                                     child: Text(
-                                      'Price per unit',
+                                      AppStrings.trOf(context, 'Price per unit'),
                                       style: AppTextStyles.fieldLabelSoft,
                                     ),
                                   ),
-                                  const Positioned(
-                                    right: 69,
+                                  Positioned(
+                                    right: 13,
                                     top: 92,
-                                    child: Text(
-                                      'Unit',
-                                      style: AppTextStyles.fieldLabelSoft,
+                                    width: 83,
+                                    child: Center(
+                                      child: () {
+                                        final bool isSi =
+                                            Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'si';
+                                        final text = Text(
+                                          AppStrings.trOf(context, 'Unit'),
+                                          style: AppTextStyles.fieldLabelSoft,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          overflow: isSi
+                                              ? TextOverflow.visible
+                                              : TextOverflow.ellipsis,
+                                          softWrap: false,
+                                        );
+                                        return isSi
+                                            ? FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: text,
+                                              )
+                                            : text;
+                                      }(),
                                     ),
                                   ),
                                   Positioned(
@@ -741,7 +764,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                     top: 114,
                                     child: _InputField(
                                       icon: Icons.currency_rupee,
-                                      hint: 'e.g. 48',
+                                      hint: AppStrings.trOf(context, 'e.g. 48'),
                                       width: 242,
                                       controller: _price,
                                       focusNode: _priceFocus,
@@ -771,11 +794,11 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       },
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 16,
                                     top: 174,
                                     child: Text(
-                                      'Available Quantity',
+                                      AppStrings.trOf(context, 'Available Quantity'),
                                       style: AppTextStyles.fieldLabelSoft,
                                     ),
                                   ),
@@ -816,25 +839,26 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       icon: Icons.description_outlined,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 24,
                                     child: Text(
-                                      'Product Description',
+                                      AppStrings.trOf(context, 'Product Description'),
                                       style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Help buyers know more about your product.',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(context, 'Help buyers know more about your product.'),
+                                      style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
                                     ),
                                   ),
                                   Positioned(
                                     left: 16,
-                                    top: 88,
+                                    top: 100,
                                     child: Container(
                                       width: 332,
                                       height: 103,
@@ -873,12 +897,12 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             null,
                                         style: AppTextStyles.inputInkSoft,
                                         cursorColor: AppColors.inputCaret,
-                                        decoration: const InputDecoration(
+                                        decoration: InputDecoration(
                                           isDense: true,
                                           border: InputBorder.none,
                                           contentPadding: EdgeInsets.zero,
                                           hintText:
-                                              'Add details about freshness and origin...',
+                                              AppStrings.trOf(context, 'Add details about freshness and origin...'),
                                           hintStyle:
                                               AppTextStyles.inputHintSoft,
                                         ),
@@ -920,25 +944,26 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       icon: Icons.visibility_outlined,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 24,
                                     child: Text(
-                                      'Product Status',
+                                      AppStrings.trOf(context, 'Product Status'),
                                       style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Control whether buyers can see this product.',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(context, 'Control whether buyers can see this product.'),
+                                      style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
                                     ),
                                   ),
                                   Positioned(
                                     left: 16,
-                                    top: 88,
+                                    top: 100,
                                     child: SizedBox(
                                       width: 332,
                                       child: FittedBox(
@@ -948,7 +973,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             _StatusChip(
-                                              label: 'Active',
+                                              label: AppStrings.trOf(context, 'Active'),
                                               dotColor:
                                                   AppColors.progressFillSoft,
                                               selected: _status == 0,
@@ -957,7 +982,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             ),
                                             const SizedBox(width: 8),
                                             _StatusChip(
-                                              label: 'Out of stock',
+                                              label: AppStrings.trOf(context, 'Out of stock'),
                                               dotColor:
                                                   AppColors.statusOutOfDot,
                                               selected: _status == 1,
@@ -966,7 +991,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             ),
                                             const SizedBox(width: 8),
                                             _StatusChip(
-                                              label: 'Draft',
+                                              label: AppStrings.trOf(context, 'Draft'),
                                               dotColor: AppColors.darkGreenInk,
                                               selected: _status == 2,
                                               onTap: () =>
@@ -987,42 +1012,52 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                             top: 1296,
                             child: SizedBox(
                               width: 364,
-                              height: 200,
-                              child: Stack(
-                                children: [
-                                  const Positioned.fill(
-                                    child: _CardBackground(),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 20,
-                                    child: _SectionIcon(
-                                      icon: Icons.shopping_cart,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardWhite,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x0F000000),
+                                      blurRadius: 10,
+                                      offset: Offset(0, 4),
                                     ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      'How buyers get orders',
-                                      style: AppTextStyles.sectionHeader,
+                                  ],
+                                ),
+                                padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const _SectionIcon(icon: Icons.shopping_cart),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                AppStrings.trOf(context, 'How buyers get orders'),
+                                                style: AppTextStyles.sectionHeader,
+                                                softWrap: true,
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                AppStrings.trOf(context, 'Choose how you want to sell.'),
+                                                style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
+                                                softWrap: true,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 50,
-                                    child: Text(
-                                      'Choose how you want to sell.',
-                                      style: AppTextStyles.dashboardSubtitle,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    right: 16,
-                                    top: 90,
-                                    child: _DeliveryToggle(
-                                      title: 'Buyer Pickup',
-                                      subtitle: 'Buyers collect from your location',
+                                    const SizedBox(height: 16),
+                                    _DeliveryToggle(
+                                      title: AppStrings.trOf(context, 'Buyer Pickup'),
+                                      subtitle: AppStrings.trOf(context, 'Buyers collect from your location'),
                                       value: _buyerPickup,
                                       onChanged: (value) {
                                         setState(() => _buyerPickup = value);
@@ -1032,14 +1067,10 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                         );
                                       },
                                     ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    right: 16,
-                                    top: 148,
-                                    child: _DeliveryToggle(
-                                      title: 'Delivery',
-                                      subtitle: 'You deliver to the buyer',
+                                    const SizedBox(height: 12),
+                                    _DeliveryToggle(
+                                      title: AppStrings.trOf(context, 'Delivery'),
+                                      subtitle: AppStrings.trOf(context, 'You deliver to the buyer'),
                                       value: _delivery,
                                       onChanged: (value) {
                                         setState(() => _delivery = value);
@@ -1049,24 +1080,20 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                         );
                                       },
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 20),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 54,
+                                      child: _ContinueButton(
+                                        onTap: _saveProduct,
+                                        label: _isEditing
+                                            ? AppStrings.trOf(context, 'Save')
+                                            : AppStrings.trOf(context, 'Continue'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ),
-                          // Continue Button
-                          Positioned(
-                            left: 24,
-                            top: 1520,
-                            child: SizedBox(
-                              width: 364,
-                              height: 54,
-                              child: _ContinueButton(
-                              onTap: _saveProduct,
-                              label: _isEditing
-                                  ? AppStrings.trOf(context, 'Save')
-                                  : AppStrings.trOf(context, 'Continue'),
-                            ),
                             ),
                           ),
                         ],
@@ -1231,6 +1258,8 @@ class _DeliveryToggle extends StatelessWidget {
             children: [
               Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1240,6 +1269,8 @@ class _DeliveryToggle extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
                   color: Colors.grey,
@@ -1365,9 +1396,17 @@ class _ProgressCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Step $step', style: AppTextStyles.stepSoftStrong),
+                Text(
+                  AppStrings.trOf(context, 'Step {step} of {total}')
+                      .replaceAll('{step}', '$step')
+                      .replaceAll('{total}', '5'),
+                  style: AppTextStyles.stepSoftStrong,
+                ),
                 const SizedBox(width: 4),
-                Text('of 5 • $label', style: AppTextStyles.stepSoftLabel),
+                Text(
+                  '? ${AppStrings.trOf(context, label)}',
+                  style: AppTextStyles.stepSoftLabel,
+                ),
               ],
             ),
           ),
@@ -1413,7 +1452,7 @@ class _PhotosCard extends StatelessWidget {
         : AddProductsScreen.maxPhotos - 1;
     return Container(
       width: 364,
-      height: 232,
+      height: 264,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(20),
@@ -1428,16 +1467,16 @@ class _PhotosCard extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Positioned(
+          Positioned(
             left: 16,
             top: 20,
             child: _SectionIcon(icon: Icons.image_outlined),
           ),
-          const Positioned(
+          Positioned(
             left: 72,
             top: 22,
             child: Text(
-              'Product Photos',
+              AppStrings.trOf(context, 'Product Photos'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -1446,12 +1485,13 @@ class _PhotosCard extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 72,
             top: 50,
+            right: 16,
             child: Text(
-              'Add clear photos of your product',
-              style: AppTextStyles.dashboardSubtitle,
+              AppStrings.trOf(context, 'Add clear photos of your product'),
+              style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
             ),
           ),
           Positioned(
@@ -1474,7 +1514,7 @@ class _PhotosCard extends StatelessWidget {
           ),
           Positioned(
             left: 0,
-            top: 71,
+            top: 92,
             child: SizedBox(
               width: 364,
               height: 127,
@@ -1627,7 +1667,7 @@ class _PhotosCard extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 214,
+            top: 236,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(AddProductsScreen.maxPhotos, (i) {
@@ -1793,7 +1833,7 @@ class _AddPhotoTile extends StatelessWidget {
                   size: 26, color: AppColors.darkGreenInk),
               const SizedBox(height: 8),
               Text(
-                'Add photo',
+                AppStrings.trOf(context, 'Add photo'),
                 style: AppTextStyles.chipActiveLabel.copyWith(
                   fontSize: 14,
                   color: AppColors.darkGreenInk,
@@ -1988,8 +2028,8 @@ class _QuantityDialogState extends State<_QuantityDialog> {
       key: const Key('qty-dialog'),
       backgroundColor: AppColors.cardWhite,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
-        'Enter Available Quantity',
+      title: Text(
+        AppStrings.trOf(context, 'Enter Available Quantity'),
         style: AppTextStyles.sectionHeader,
       ),
       content: TextField(
@@ -2000,7 +2040,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
           suffixText: widget.unit,
-          hintText: 'e.g. 50',
+          hintText: AppStrings.trOf(context, 'e.g. 50'),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -2010,7 +2050,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         TextButton(
           key: const Key('qty-dialog-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppStrings.trOf(context, 'Cancel')),
         ),
         ElevatedButton(
           key: const Key('qty-dialog-set'),
@@ -2025,7 +2065,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
             FocusScope.of(context).unfocus();
             Navigator.of(context).pop(parsed);
           },
-          child: const Text('Set'),
+          child: Text(AppStrings.trOf(context, 'Set')),
         ),
       ],
     );
@@ -2186,13 +2226,17 @@ class _StatusChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: selected
-                  ? AppTextStyles.chipActiveLabel
-                  : AppTextStyles.chipLabel.copyWith(
-                      color: AppColors.tabUnselectedText,
-                    ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: selected
+                    ? AppTextStyles.chipActiveLabel
+                    : AppTextStyles.chipLabel.copyWith(
+                        color: AppColors.tabUnselectedText,
+                      ),
+              ),
             ),
           ],
         ),

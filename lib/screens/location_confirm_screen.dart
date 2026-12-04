@@ -13,6 +13,7 @@ import '../data/supabase_product_api.dart';
 import '../services/auth_flow.dart';
 import '../services/backend_service.dart';
 import '../services/osm_geocoder.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/hover_press.dart';
@@ -738,7 +739,7 @@ class _StepLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text('STEP 01', style: AppTextStyles.stepLabel);
+    return Text(AppStrings.trOf(context, 'STEP 01'), style: AppTextStyles.stepLabel);
   }
 }
 
@@ -747,9 +748,9 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'Is this your location?',
-      style: TextStyle(
+    return Text(
+      AppStrings.trOf(context, 'Is this your location?'),
+      style: const TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         height: 1,
@@ -764,10 +765,12 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'Move the map if the pin isn\u2019t exact, Buyers\n'
-      'use this to find you.',
-      style: TextStyle(
+    return Text(
+      AppStrings.trOf(
+        context,
+        'Move the map if the pin isn\u2019t exact, Buyers use this to find you.',
+      ),
+      style: const TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w400,
         height: 22 / 17,
@@ -850,9 +853,8 @@ class _DragPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 156,
-      height: 24,
-      padding: const EdgeInsets.only(left: 10, right: 8),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
@@ -865,20 +867,22 @@ class _DragPill extends StatelessWidget {
         ],
       ),
       child: Row(
-        children: const [
-          Icon(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
             Icons.location_on_outlined,
             size: 11,
             color: Color(0xFF3E9B4E),
           ),
-          SizedBox(width: 7),
-          Expanded(
+          const SizedBox(width: 7),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
             child: Text(
-              'Drag the map to adjust',
+              AppStrings.trOf(context, 'Drag the map to adjust'),
               maxLines: 1,
               softWrap: false,
-              overflow: TextOverflow.visible,
-              style: TextStyle(
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
                 fontSize: 11,
                 height: 1,
                 color: Color(0xFF6B6C6E),
@@ -979,12 +983,12 @@ class _LocationCard extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 59,
             top: 7,
             child: Text(
-              'Your location',
-              style: TextStyle(
+              AppStrings.trOf(context, 'Your location'),
+              style: const TextStyle(
                 fontSize: 9,
                 height: 1,
                 color: Color(0xFF9A9B9D),
@@ -1049,9 +1053,9 @@ class _LocationCard extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onChange,
-              child: const Text(
-                'Change',
-                style: TextStyle(
+              child: Text(
+                AppStrings.trOf(context, 'Change'),
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   height: 1,
@@ -1107,9 +1111,9 @@ class _ConfirmButton extends StatelessWidget {
                     color: AppColors.surface,
                   ),
                 )
-              : const Text(
-                  'Confirm location',
-                  style: TextStyle(
+              : Text(
+                  AppStrings.trOf(context, 'Confirm location'),
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1,

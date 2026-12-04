@@ -243,12 +243,30 @@ class _Step03BusinessDetailsScreenState
                 const Positioned(left: 200, top: 0, child: _Leaves()),
                 const Positioned(left: 22, top: 105.63, child: _StepLabel()),
                 const Positioned(left: 25, top: 139, child: _ProgressTrack()),
-                const Positioned(left: 22, top: 162.33, child: _TitleLead()),
-                const Positioned(left: 22, top: 196.83, child: _TitleYour()),
-                const Positioned(left: 105, top: 196.83, child: _TitleAccent()),
+                Positioned(
+                  left: 22,
+                  right: 22,
+                  top: 162.33,
+                  child: Text(
+                    AppStrings.trOf(context, 'Tell us about your business'),
+                    style: AppTextStyles.headingLarge.copyWith(height: 1.15),
+                    softWrap: true,
+                  ),
+                ),
                 const Positioned(left: 22, top: 248.2, child: _Subtitle()),
-                const Positioned(left: 22, top: 330.89, child: _SectionTitle()),
-                const Positioned(right: 24.5, top: 326, child: _PillNote()),
+                Positioned(
+                  left: 22,
+                  right: 24,
+                  top: 326,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Expanded(child: _SectionTitle()),
+                      const SizedBox(width: 8),
+                      _PillNote(),
+                    ],
+                  ),
+                ),
                 // Field rows.
                 const Positioned(left: 22, top: 380.5, child: _TileName()),
                 const Positioned(left: 43, top: 419.5, child: _Connector1()),
@@ -414,39 +432,6 @@ class _Segment extends StatelessWidget {
   }
 }
 
-class _TitleLead extends StatelessWidget {
-  const _TitleLead();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Tell us about'), style: AppTextStyles.headingLarge);
-  }
-}
-
-class _TitleYour extends StatelessWidget {
-  const _TitleYour();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'your'), style: AppTextStyles.headingLarge);
-  }
-}
-
-class _TitleAccent extends StatelessWidget {
-  const _TitleAccent();
-
-  @override
-  Widget build(BuildContext context) {
-    // "business" filled with a horizontal green gradient (#00AF13 -> #035A0D).
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [AppColors.stepPageAccent, AppColors.stepPageHeadingEnd],
-      ).createShader(bounds),
-      child: Text(AppStrings.trOf(context, 'business'), style: AppTextStyles.headingLarge),
-    );
-  }
-}
-
 class _Subtitle extends StatelessWidget {
   const _Subtitle();
 
@@ -473,26 +458,32 @@ class _PillNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
     return Container(
-      width: 126.5,
-      height: 27,
+      constraints: const BoxConstraints(minHeight: 27),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.verifyPillBorder),
         borderRadius: BorderRadius.circular(8),
       ),
-      // Scales the note down under the Ahem test font (glyphs render one em
-      // wide there); with bundled Roboto on device it renders 1:1.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          AppStrings.trOf(context, 'All fields are required'),
-          style: AppTextStyles.pillNote,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-        ),
-      ),
+      child: isSi
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                AppStrings.trOf(context, 'All fields are required'),
+                style: AppTextStyles.pillNote,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+              ),
+            )
+          : Text(
+              AppStrings.trOf(context, 'All fields are required'),
+              style: AppTextStyles.pillNote,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+            ),
     );
   }
 }

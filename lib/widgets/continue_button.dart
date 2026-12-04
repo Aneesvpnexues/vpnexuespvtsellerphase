@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'hover_press.dart';
@@ -91,10 +92,26 @@ class ContinueButton extends StatelessWidget {
                             color: AppColors.surface,
                           ),
                         )
-                      : const Text(
-                          'Continue',
-                          style: AppTextStyles.button,
-                        ),
+                      : () {
+                          final bool isSi =
+                              Localizations.localeOf(context).languageCode ==
+                              'si';
+                          final text = Text(
+                            AppStrings.trOf(context, 'Continue'),
+                            style: AppTextStyles.button,
+                            maxLines: 1,
+                            overflow: isSi
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
+                            softWrap: false,
+                          );
+                          return isSi
+                              ? FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: text,
+                                )
+                              : text;
+                        }(),
                 ),
               ),
             ),

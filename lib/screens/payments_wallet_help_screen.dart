@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import 'help_topic_screen.dart';
 import 'payment_help_article_screen.dart';
 
@@ -27,12 +28,22 @@ class PaymentsWalletHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HelpTopicScreen(
-      header: 'Payments & wallet',
-      heroTitle: 'Payment help',
-      heroSubtitle: 'Earnings, payouts and withdrawals.',
+    return HelpTopicScreen(
+      header: AppStrings.trOf(context, 'Payments & wallet'),
+      heroTitle: AppStrings.trOf(context, 'Payment help'),
+      heroSubtitle: AppStrings.trOf(
+        context,
+        'Earnings, payouts and withdrawals.',
+      ),
       icon: 'assets/help/tile_payments.png',
-      articles: _articles,
+      articles: <HelpTopicArticle>[
+        for (final HelpTopicArticle article in _articles)
+          HelpTopicArticle(
+            title: AppStrings.trOf(context, article.title),
+            subtitle: AppStrings.trOf(context, article.subtitle),
+            page: article.page,
+          ),
+      ],
     );
   }
 }

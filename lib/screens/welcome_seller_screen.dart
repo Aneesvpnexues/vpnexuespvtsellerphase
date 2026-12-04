@@ -412,8 +412,22 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
               bottom: 0,
               child: _Card(),
             ),
-            const Positioned(left: 0, right: 0, top: 127.4, child: _Title()),
-            const Positioned(left: 0, right: 6, top: 168.7, child: _Subtitle()),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 127.4,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Title(),
+                  SizedBox(height: 12),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: _Subtitle(),
+                  ),
+                ],
+              ),
+            ),
             const Positioned(left: 24, top: 506, child: _SegmentTrack()),
             AnimatedPositioned(
               duration: const Duration(milliseconds: 200),
@@ -522,11 +536,16 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                 ),
               ),
             ] else ...[
-              const Positioned(left: 24, top: 587.8, child: _WelcomeBack()),
+              const Positioned(
+                left: 24,
+                right: 24,
+                top: 587.8,
+                child: _WelcomeBack(),
+              ),
               // const Positioned(left: 166, top: 579, child: _Wave()),
               const Positioned(
                 left: 24,
-                right: 0,
+                right: 24,
                 top: 612.3,
                 child: _PhoneHint(),
               ),
@@ -721,10 +740,20 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final text = Text(
       AppStrings.trOf(context, 'Welcome back 👋'),
-      style: AppTextStyles.welcomeBack,
+      style: AppTextStyles.welcomeBack.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -747,10 +776,21 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final text = Text(
       AppStrings.trOf(context, 'Enter your phone number to proceed'),
-      style: AppTextStyles.phoneHint,
+      style: AppTextStyles.phoneHint.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.darkGreen,
+      ),
+      maxLines: isSi ? 2 : 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: true,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 

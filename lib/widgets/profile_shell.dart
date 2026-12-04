@@ -255,7 +255,7 @@ class _BalanceCard extends StatelessWidget {
                         _Dot(color: AppColors.limeAccent, size: 7),
                         SizedBox(width: 6),
                         Text(
-                          store.period.chipLabel,
+                          AppStrings.trOf(context, store.period.chipLabel),
                           style: AppTextStyles.monthPill,
                         ),
                       ],
@@ -275,8 +275,18 @@ class _BalanceCard extends StatelessWidget {
                 left: 24,
                 top: 110,
                 child: Text(
-                  '${formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode)} '
-                  'earned from ${store.periodOrders} orders',
+                  AppStrings.trOf(
+                    context,
+                    '{amount} earned from {count} orders',
+                  )
+                      .replaceAll(
+                        '{amount}',
+                        formatCurrency(
+                          store.periodEarned,
+                          countryCode: GeoService.instance.countryCode,
+                        ),
+                      )
+                      .replaceAll('{count}', '${OrderStore.instance.dashboardCounts.total}'),
                   style: AppTextStyles.balanceSub,
                 ),
               ),
@@ -384,7 +394,7 @@ class _WalletPeriodOption extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                period.chipLabel,
+                AppStrings.trOf(context, period.chipLabel),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -525,7 +535,7 @@ class _SellerCard extends StatelessWidget {
                 Positioned(
                   left: 81,
                   top: location.isEmpty ? 28 : 20,
-                  width: 155,
+                  right: 150,
                   child: Text(
                     store.name,
                     maxLines: 1,
@@ -537,7 +547,7 @@ class _SellerCard extends StatelessWidget {
                   Positioned(
                     left: 81,
                     top: 44,
-                    width: 155,
+                    right: 150,
                     child: Text(
                       location,
                       maxLines: 1,
@@ -549,62 +559,67 @@ class _SellerCard extends StatelessWidget {
                   right: 17,
                   top: 0,
                   bottom: 0,
-                  child: IntrinsicWidth(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Container(
-                          height: 24,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          decoration: BoxDecoration(
-                            color: AppColors.sellerVerifiedBg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _Dot(
-                                color: AppColors.sellerVerifiedText,
-                                size: 6,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                AppStrings.trOf(context, 'Verified Seller'),
-                                style: AppTextStyles.verifiedBadge,
-                              ),
-                            ],
-                          ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.sellerVerifiedBg,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(height: 6),
-                        Container(
-                          height: 24,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          decoration: BoxDecoration(
-                            color: typeStyle.bg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _Dot(color: typeStyle.fg, size: 6),
-                              const SizedBox(width: 6),
-                              Text(
-                                AppStrings.trOf(
-                                  context,
-                                  store.sellerType.label,
-                                ),
-                                style: AppTextStyles.verifiedBadge.copyWith(
-                                  color: typeStyle.fg,
-                                ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Dot(
+                              color: AppColors.sellerVerifiedText,
+                              size: 6,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppStrings.trOf(context, 'Verified Seller'),
+                              style: AppTextStyles.verifiedBadge.copyWith(
+                                height: 1.2,
                               ),
-                            ],
-                          ),
+                              maxLines: 1,
+                              overflow: TextOverflow.visible,
+                              softWrap: false,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: typeStyle.bg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Dot(color: typeStyle.fg, size: 6),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppStrings.trOf(
+                                context,
+                                store.sellerType.label,
+                              ),
+                              style: AppTextStyles.verifiedBadge.copyWith(
+                                color: typeStyle.fg,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.visible,
+                              softWrap: false,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -633,14 +648,14 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${store.periodOrders}',
+              value: '${OrderStore.instance.dashboardCounts.total}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 127,
               value: formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode),
-              label: store.period.chipLabel,
+              label: AppStrings.trOf(context, store.period.chipLabel),
             ),
             SizedBox(width: 12),
             _StatCard(

@@ -989,51 +989,40 @@ class _PromoCard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: HoverPress.button(
                 child: Container(
-                  width: 96,
-                  height: 23,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: const BoxDecoration(
                     color: Color(0xFF0D3B20),
                     borderRadius: BorderRadius.all(Radius.circular(14)),
                   ),
-                  child: Stack(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Positioned(
-                        left: 4,
-                        top: 4,
-                        child: Container(
-                          width: 15,
-                          height: 15,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFCAEA71),
-                            shape: BoxShape.circle,
-                          ),
+                      Container(
+                        width: 15,
+                        height: 15,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFCAEA71),
+                          shape: BoxShape.circle,
                         ),
-                      ),
-                      const Positioned(
-                        left: 7,
-                        top: 7,
-                        child: Icon(
+                        child: const Icon(
                           Icons.add,
                           size: 9,
                           color: Color(0xFF0D3B20),
                         ),
                       ),
-                      Positioned(
-                        left: 25,
-                        top: 0,
-                        bottom: 0,
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              AppStrings.trOf(context, 'Add product'),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          AppStrings.trOf(context, 'Add product'),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            height: 1.2,
                           ),
+                          softWrap: true,
+                          maxLines: 2,
+                          overflow: TextOverflow.visible,
                         ),
                       ),
                     ],

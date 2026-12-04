@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/app_storage.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
@@ -41,13 +42,6 @@ class ReportProblemScreen extends StatefulWidget {
     fontWeight: FontWeight.w600,
     letterSpacing: 0.12,
     color: Colors.black,
-  );
-  static const _chipStyle = TextStyle(
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.12,
-    color: Color(0xFF6B7B6F),
   );
   static const _placeholderStyle = TextStyle(
     fontFamily: 'Inter',
@@ -109,13 +103,6 @@ class ReportProblemScreen extends StatefulWidget {
   static const _cardBorder = Color(0x14000000);
   static const _chipBorder = Color(0x14000000);
   static const _darkGreen = Color(0xFF0D3B20);
-  static const _chipSelectedStyle = TextStyle(
-    fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.12,
-    color: Color(0xFFC6E96D),
-  );
 
   @override
   State<ReportProblemScreen> createState() => _ReportProblemScreenState();
@@ -226,7 +213,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     try {
       bytes = await (widget.photoPicker ?? _pickFromGallery)();
     } catch (_) {
-      if (mounted) _showMessage('Could not open the photo picker.');
+      if (mounted) _showMessage(AppStrings.trOf(context, 'Could not open the photo picker.'));
       return;
     }
     if (!mounted || bytes == null) return;
@@ -237,16 +224,16 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
   Future<void> _submit() async {
     final String? topic = _topic;
     if (topic == null) {
-      _showMessage('Choose what this is about.');
+      _showMessage(AppStrings.trOf(context, 'Choose what this is about.'));
       return;
     }
     if (_description.text.trim().isEmpty) {
-      _showMessage('Tell us what happened.');
+      _showMessage(AppStrings.trOf(context, 'Tell us what happened.'));
       return;
     }
     final String? contact = _contact;
     if (contact == null) {
-      _showMessage('Choose how we should reach you.');
+      _showMessage(AppStrings.trOf(context, 'Choose how we should reach you.'));
       return;
     }
 
@@ -259,16 +246,16 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
-        title: const Text('Request submitted'),
+        title: Text(AppStrings.trOf(context, 'Request submitted')),
         content: Text(
-          'Thanks! We will look into your ${topic.toLowerCase()} issue and '
-          'get back to you via $contact.',
+          AppStrings.trOf(context, 'Thanks! We will look into your issue and get back to you via {contact}.')
+              .replaceAll('{contact}', contact),
         ),
         actions: [
           TextButton(
             key: const Key('report-dialog-done'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Done'),
+            child: Text(AppStrings.trOf(context, 'Done')),
           ),
         ],
       ),
@@ -291,23 +278,23 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
           trimTop: ReportProblemScreen.trimTop,
           child: Stack(
             children: [
-              const Positioned(left: 22, top: 73, child: _BackCircle()),
-              const Positioned(
+              Positioned(left: 22, top: 73, child: _BackCircle()),
+              Positioned(
                 left: 68,
                 top: 73,
                 child: LabelText(
-                  'Report a problem',
+                  AppStrings.trOf(context, 'Report a problem'),
                   ReportProblemScreen._titleStyle,
                   width: 170,
                 ),
               ),
-              const Positioned(left: 25, top: 121, child: _SupportHero()),
-              const Positioned(left: 22, top: 255, child: _FormCard()),
-              const Positioned(
+              Positioned(left: 25, top: 121, child: _SupportHero()),
+              Positioned(left: 22, top: 255, child: _FormCard()),
+              Positioned(
                 left: 45,
                 top: 272,
                 child: LabelText(
-                  'What is this about?',
+                  AppStrings.trOf(context, 'What is this about?'),
                   ReportProblemScreen._sectionStyle,
                   width: 114,
                 ),
@@ -315,88 +302,46 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               Positioned(
                 left: 41,
                 top: 302,
-                child: _ChoiceChip(
-                  key: const Key('report-topic-order'),
-                  width: 76,
-                  label: 'Order',
-                  textLeft: 21,
-                  textWidth: 34,
-                  selected: _topic == 'Order',
-                  onTap: () {
-                    setState(() => _topic = 'Order');
-                    _saveDraft();
-                  },
+                right: 24,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final label in ['Order', 'Product', 'Payment', 'Account', 'Other'])
+                      ChoiceChip(
+                        key: Key('report-topic-${label.toLowerCase()}'),
+                        label: Text(AppStrings.trOf(context, label)),
+                        selected: _topic == label,
+                        onSelected: (_) {
+                          setState(() => _topic = label);
+                          _saveDraft();
+                        },
+                        selectedColor: ReportProblemScreen._darkGreen,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _topic == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F),
+                        ),
+                        side: BorderSide(
+                          color: _topic == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder,
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(14)),
+                        ),
+                        showCheckmark: false,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
                 ),
               ),
               Positioned(
-                left: 127,
-                top: 302,
-                child: _ChoiceChip(
-                  key: const Key('report-topic-product'),
-                  width: 90,
-                  label: 'Product',
-                  textLeft: 21.5,
-                  textWidth: 47,
-                  selected: _topic == 'Product',
-                  onTap: () {
-                    setState(() => _topic = 'Product');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 226,
-                top: 302,
-                child: _ChoiceChip(
-                  key: const Key('report-topic-payment'),
-                  width: 90,
-                  label: 'Payment',
-                  textLeft: 19,
-                  textWidth: 52,
-                  selected: _topic == 'Payment',
-                  onTap: () {
-                    setState(() => _topic = 'Payment');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 40,
-                top: 342,
-                child: _ChoiceChip(
-                  key: const Key('report-topic-account'),
-                  width: 94,
-                  label: 'Account',
-                  textLeft: 22,
-                  textWidth: 50,
-                  selected: _topic == 'Account',
-                  onTap: () {
-                    setState(() => _topic = 'Account');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 143,
-                top: 342,
-                child: _ChoiceChip(
-                  key: const Key('report-topic-other'),
-                  width: 90,
-                  label: 'Other',
-                  textLeft: 28,
-                  textWidth: 34,
-                  selected: _topic == 'Other',
-                  onTap: () {
-                    setState(() => _topic = 'Other');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              const Positioned(
                 left: 45,
                 top: 384,
                 child: LabelText(
-                  'Order ID',
+                  AppStrings.trOf(context, 'Order ID'),
                   ReportProblemScreen._sectionStyle,
                   width: 50,
                 ),
@@ -413,7 +358,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                 ),
               ),
-              const Positioned(left: 60, top: 424, child: _AlignBoxIcon()),
+              Positioned(left: 60, top: 424, child: _AlignBoxIcon()),
               Positioned(
                 left: 86,
                 top: 418,
@@ -429,7 +374,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   cursorColor: ReportProblemScreen._darkGreen,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration.collapsed(
-                    hintText: 'e.g. #NX4582',
+                    hintText: AppStrings.trOf(context, 'e.g. #NX4582'),
                     hintStyle: ReportProblemScreen._placeholderStyle.copyWith(
                       height: 25 / 12,
                       leadingDistribution: TextLeadingDistribution.even,
@@ -437,11 +382,11 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 45,
                 top: 462,
                 child: LabelText(
-                  'Tell us what happened',
+                  AppStrings.trOf(context, 'Tell us what happened'),
                   ReportProblemScreen._sectionStyle,
                   width: 133,
                 ),
@@ -477,7 +422,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                   cursorColor: ReportProblemScreen._darkGreen,
                   decoration: InputDecoration.collapsed(
-                    hintText: 'Describe the problem in a few words',
+                    hintText: AppStrings.trOf(context, 'Describe the problem in a few words'),
                     hintStyle: ReportProblemScreen._placeholderStyle.copyWith(
                       height: 25 / 12,
                       leadingDistribution: TextLeadingDistribution.even,
@@ -485,11 +430,11 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 45,
                 top: 600,
                 child: LabelText(
-                  'Add a photo',
+                  AppStrings.trOf(context, 'Add a photo'),
                   ReportProblemScreen._sectionStyle,
                   width: 72,
                 ),
@@ -506,20 +451,21 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   },
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 110,
-                top: 642,
-                child: LabelText(
-                  'A screenshot or photo helps us fix it faster',
-                  ReportProblemScreen._hintStyle,
-                  width: 207,
+                top: 636,
+                right: 24,
+                child: Text(
+                  AppStrings.trOf(context, 'A screenshot or photo helps us fix it faster'),
+                  style: ReportProblemScreen._hintStyle,
+                  softWrap: true,
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 45,
                 top: 692,
                 child: LabelText(
-                  'How should we reach you?',
+                  AppStrings.trOf(context, 'How should we reach you?'),
                   ReportProblemScreen._sectionStyle,
                   width: 150,
                 ),
@@ -527,56 +473,65 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               Positioned(
                 left: 41,
                 top: 722,
-                child: _ContactChip(
-                  key: const Key('report-contact-call'),
-                  width: 86,
-                  label: 'Call me',
-                  textLeft: 21,
-                  textWidth: 44,
-                  filled: false,
-                  selected: _contact == 'Call me',
-                  onTap: () {
-                    setState(() => _contact = 'Call me');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 137,
-                top: 722,
-                child: _ContactChip(
-                  key: const Key('report-contact-whatsapp'),
-                  width: 99,
-                  label: 'WhatsApp',
-                  textLeft: 18.5,
-                  textWidth: 62,
-                  selected: _contact == 'WhatsApp',
-                  onTap: () {
-                    setState(() => _contact = 'WhatsApp');
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 242,
-                top: 722,
-                child: _ContactChip(
-                  key: const Key('report-contact-email'),
-                  width: 80,
-                  label: 'Email',
-                  textLeft: 22,
-                  textWidth: 32,
-                  selected: _contact == 'Email',
-                  onTap: () {
-                    setState(() => _contact = 'Email');
-                    _saveDraft();
-                  },
+                right: 24,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final label in ['Call me', 'WhatsApp', 'Email'])
+                      ChoiceChip(
+                        key: Key(label == 'Call me' ? 'report-contact-call' : 'report-contact-${label.toLowerCase()}'),
+                        label: Text(AppStrings.trOf(context, label)),
+                        selected: _contact == label,
+                        onSelected: (_) {
+                          setState(() => _contact = label);
+                          _saveDraft();
+                        },
+                        selectedColor: ReportProblemScreen._darkGreen,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _contact == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F),
+                        ),
+                        side: BorderSide(
+                          color: _contact == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder,
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(14)),
+                        ),
+                        showCheckmark: false,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
                 ),
               ),
               Positioned(
                 left: 25,
-                top: 850,
-                child: _SubmitButton(onTap: _submit),
+                right: 25,
+                top: 830,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 53,
+                    child: FilledButton(
+                      key: const Key('report-submit'),
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ReportProblemScreen._darkGreen,
+                        foregroundColor: const Color(0xFFC6E96D),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(26)),
+                        ),
+                        textStyle: ReportProblemScreen._submitStyle,
+                      ),
+                      child: Text(AppStrings.trOf(context, 'Submit')),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -699,52 +654,51 @@ class _SupportHero extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 274,
-              top: 16,
-              child: Container(
-                width: 68,
-                height: 21,
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.all(Radius.circular(14)),
-                  border: Border.all(color: const Color(0x63CDEB6B), width: 1),
-                ),
-              ),
-            ),
-            const Positioned(left: 285, top: 23, child: _LimeDot()),
-            const Positioned(
-              left: 296,
-              top: 14,
-              child: LabelText(
-                'Support',
-                ReportProblemScreen._supportStyle,
-                width: 48,
-                height: 20,
-              ),
-            ),
-            const Positioned(
               left: 20,
-              top: 20,
+              top: 18,
               child: LabelText(
-                'New request',
+                AppStrings.trOf(context, 'New request'),
                 ReportProblemScreen._heroKickerStyle,
                 width: 75,
                 height: 13,
               ),
             ),
-            const Positioned(
+            Positioned(
+              right: 20,
+              top: 14,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  border: Border.all(color: const Color(0x63CDEB6B), width: 1),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const _LimeDot(),
+                    const SizedBox(width: 5),
+                    Text(
+                      AppStrings.trOf(context, 'Support'),
+                      style: ReportProblemScreen._supportStyle,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
               left: 20,
               top: 52,
               child: LabelText(
-                'Tell us the issue',
+                AppStrings.trOf(context, 'Tell us the issue'),
                 ReportProblemScreen._heroTitleStyle,
                 width: 214,
               ),
             ),
-            const Positioned(
+            Positioned(
               left: 20,
               top: 79,
               child: LabelText(
-                'We’ll look into it and get back to you',
+                AppStrings.trOf(context, 'We\u2019ll look into it and get back to you'),
                 ReportProblemScreen._heroMutedStyle,
                 width: 211,
               ),
@@ -816,120 +770,6 @@ class _FormCard extends StatelessWidget {
   }
 }
 
-class _ChoiceChip extends StatelessWidget {
-  const _ChoiceChip({
-    super.key,
-    required this.width,
-    required this.label,
-    required this.textLeft,
-    required this.textWidth,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final double width;
-  final String label;
-  final double textLeft;
-  final double textWidth;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: width,
-        height: 31,
-        decoration: BoxDecoration(
-          color: selected ? ReportProblemScreen._darkGreen : Colors.white,
-          borderRadius: const BorderRadius.all(Radius.circular(14)),
-          border: Border.all(
-            color: selected
-                ? ReportProblemScreen._darkGreen
-                : ReportProblemScreen._chipBorder,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: textLeft,
-              top: 3,
-              child: LabelText(
-                label,
-                selected
-                    ? ReportProblemScreen._chipSelectedStyle
-                    : ReportProblemScreen._chipStyle,
-                width: textWidth,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ContactChip extends StatelessWidget {
-  const _ContactChip({
-    super.key,
-    required this.width,
-    required this.label,
-    required this.textLeft,
-    required this.textWidth,
-    required this.selected,
-    required this.onTap,
-    this.filled = true,
-  });
-
-  final double width;
-  final String label;
-  final double textLeft;
-  final double textWidth;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: width,
-        height: 31,
-        decoration: BoxDecoration(
-          color: selected
-              ? ReportProblemScreen._darkGreen
-              : (filled ? Colors.white : null),
-          borderRadius: const BorderRadius.all(Radius.circular(14)),
-          border: Border.all(
-            color: selected
-                ? ReportProblemScreen._darkGreen
-                : ReportProblemScreen._chipBorder,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: textLeft,
-              top: 3,
-              child: LabelText(
-                label,
-                selected
-                    ? ReportProblemScreen._chipSelectedStyle
-                    : ReportProblemScreen._chipStyle,
-                width: textWidth,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _AlignBoxIcon extends StatelessWidget {
   const _AlignBoxIcon();
 
@@ -990,7 +830,7 @@ class _PhotoTile extends StatelessWidget {
         child: photo == null
             ? CustomPaint(
                 painter: const _DashedTilePainter(),
-                child: const Stack(
+                child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Positioned(left: 19, top: 19, child: _CameraGlyph()),
@@ -1073,7 +913,7 @@ class _CameraGlyph extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Positioned(
+          Positioned(
             left: 1.594,
             top: 2.125,
             width: 13.813,
@@ -1098,7 +938,7 @@ class _CameraGlyph extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 12.042,
             top: 11.333,
             child: SizedBox(
@@ -1125,69 +965,6 @@ class _CameraGlyph extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SubmitButton extends StatelessWidget {
-  const _SubmitButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      key: const Key('report-submit'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 362,
-        height: 53,
-        decoration: const BoxDecoration(
-          color: ReportProblemScreen._darkGreen,
-          borderRadius: BorderRadius.all(Radius.circular(26)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1A000000),
-              offset: Offset(0, 5),
-              blurRadius: 12,
-            ),
-            BoxShadow(
-              color: Color(0x17000000),
-              offset: Offset(0, 22),
-              blurRadius: 22,
-            ),
-            BoxShadow(
-              color: Color(0x0D000000),
-              offset: Offset(0, 49),
-              blurRadius: 29,
-            ),
-            BoxShadow(
-              color: Color(0x03000000),
-              offset: Offset(0, 87),
-              blurRadius: 35,
-            ),
-            BoxShadow(
-              color: Color(0x00000000),
-              offset: Offset(0, 136),
-              blurRadius: 38,
-            ),
-          ],
-        ),
-        child: const Stack(
-          children: [
-            Positioned(
-              left: 156,
-              top: 14,
-              child: LabelText(
-                'Submit',
-                ReportProblemScreen._submitStyle,
-                width: 50,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

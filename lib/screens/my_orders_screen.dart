@@ -681,27 +681,27 @@ class _SearchSort extends StatelessWidget {
                       Radius.circular(14),
                     ),
                   ),
-                  child: const FittedBox(
+                  child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.filter_list,
                           size: 14,
                           color: Colors.white,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          'Sort by',
-                          style: TextStyle(
+                          AppStrings.trOf(context, 'Sort by'),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
                         ),
-                        SizedBox(width: 4),
-                        Icon(
+                        const SizedBox(width: 4),
+                        const Icon(
                           Icons.keyboard_arrow_down,
                           size: 12,
                           color: Colors.white,
@@ -731,64 +731,63 @@ class _OrderTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const double tabWidth = 72;
-    final double pillLeft = 4 + selected.index * tabWidth;
-
     TextStyle styleFor(_OrderFilter filter) => TextStyle(
-      fontSize: 11,
+      fontSize: 11.5,
       fontWeight: FontWeight.w600,
-      color: selected == filter
-          ? AppColors.textPrimary
-          : AppColors.tabGray,
+      height: 1.3,
+      color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
     );
-
 
     return Container(
       width: 368,
-      height: 45,
+      height: 48,
       decoration: const BoxDecoration(
         color: Color(0xB8E3F1CC),
         borderRadius: BorderRadius.all(Radius.circular(28)),
       ),
-      child: Stack(
-        children: [
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            left: pillLeft,
-            top: 4,
-            width: tabWidth,
-            height: 37,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.all(Radius.circular(23)),
-              ),
-            ),
-          ),
-          for (int i = 0; i < _OrderFilter.values.length; i++)
-            Positioned(
-              left: 4 + i * tabWidth,
-              top: 0,
-              width: tabWidth,
-              height: 45,
-              child: GestureDetector(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          children: [
+            for (int i = 0; i < _OrderFilter.values.length; i++) ...[
+              GestureDetector(
                 key: ValueKey('order-filter-${_OrderFilter.values[i].name}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onSelected(_OrderFilter.values[i]),
                 child: HoverPress.chip(
-                  child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected == _OrderFilter.values[i]
+                          ? Colors.white
+                          : Colors.transparent,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(20),
+                      ),
+                    ),
                     child: Text(
-                      AppStrings.trOf(context, _OrderFilter.values[i].label),
+                      AppStrings.trOf(
+                        context,
+                        _OrderFilter.values[i].label,
+                      ),
                       style: styleFor(_OrderFilter.values[i]),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+              if (i != _OrderFilter.values.length - 1)
+                const SizedBox(width: 8),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1094,7 +1093,11 @@ class _OrderBlock extends StatelessWidget {
               left: 20,
               top: 75,
               child: Text(
-                AppStrings.trOf(context, items),
+                () {
+                  final parts = items.split(' ');
+                  final count = parts.isNotEmpty ? parts.first : items;
+                  return '$count ${AppStrings.trOf(context, 'items')}';
+                }(),
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
