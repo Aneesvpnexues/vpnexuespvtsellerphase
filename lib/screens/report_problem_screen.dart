@@ -268,275 +268,319 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return Scaffold(
       backgroundColor: AppColors.homeBg,
       body: SafeArea(
         bottom: false,
-        child: DesignCanvas(
-          designWidth: ReportProblemScreen.designWidth,
-          designHeight: ReportProblemScreen.designHeight,
-          trimTop: ReportProblemScreen.trimTop,
-          child: Stack(
+        child: isTa ? _buildTa(context) : _buildDefault(context),
+      ),
+    );
+  }
+
+  Widget _buildDefault(BuildContext context) {
+    return DesignCanvas(
+      designWidth: ReportProblemScreen.designWidth,
+      designHeight: ReportProblemScreen.designHeight,
+      trimTop: ReportProblemScreen.trimTop,
+      child: Stack(
+        children: [
+          Positioned(left: 22, top: 73, child: _BackCircle()),
+          Positioned(
+            left: 68,
+            top: 73,
+            child: LabelText(
+              AppStrings.trOf(context, 'Report a problem'),
+              ReportProblemScreen._titleStyle,
+              width: 170,
+            ),
+          ),
+          Positioned(left: 25, top: 121, child: _SupportHero()),
+          Positioned(left: 22, top: 255, child: _FormCard()),
+          Positioned(
+            left: 45,
+            top: 272,
+            child: LabelText(
+              AppStrings.trOf(context, 'What is this about?'),
+              ReportProblemScreen._sectionStyle,
+              width: 114,
+            ),
+          ),
+          Positioned(
+            left: 41,
+            top: 302,
+            right: 24,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final label in ['Order', 'Product', 'Payment', 'Account', 'Other'])
+                  _topicChip(label),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 45,
+            top: 384,
+            child: LabelText(AppStrings.trOf(context, 'Order ID'), ReportProblemScreen._sectionStyle, width: 50),
+          ),
+          Positioned(
+            left: 45,
+            top: 410,
+            child: Container(
+              width: 319,
+              height: 41,
+              decoration: const BoxDecoration(color: AppColors.orderPale, borderRadius: BorderRadius.all(Radius.circular(10))),
+            ),
+          ),
+          Positioned(left: 60, top: 424, child: _AlignBoxIcon()),
+          Positioned(
+            left: 86,
+            top: 418,
+            width: 258,
+            height: 25,
+            child: _orderIdField(),
+          ),
+          Positioned(
+            left: 45,
+            top: 462,
+            child: LabelText(AppStrings.trOf(context, 'Tell us what happened'), ReportProblemScreen._sectionStyle, width: 133),
+          ),
+          Positioned(
+            left: 45,
+            top: 488,
+            child: Container(
+              width: 319,
+              height: 101,
+              decoration: const BoxDecoration(color: AppColors.orderPale, borderRadius: BorderRadius.all(Radius.circular(10))),
+            ),
+          ),
+          Positioned(left: 60, top: 496, width: 289, height: 85, child: _descriptionField()),
+          Positioned(
+            left: 45,
+            top: 600,
+            child: LabelText(AppStrings.trOf(context, 'Add a photo'), ReportProblemScreen._sectionStyle, width: 72),
+          ),
+          Positioned(
+            left: 45,
+            top: 626,
+            child: _PhotoTile(photo: _photo, onTap: _pickPhoto, onRemove: () { setState(() => _photo = null); _saveDraft(); }),
+          ),
+          Positioned(
+            left: 110,
+            top: 636,
+            right: 24,
+            child: Text(AppStrings.trOf(context, 'A screenshot or photo helps us fix it faster'), style: ReportProblemScreen._hintStyle, softWrap: true),
+          ),
+          Positioned(
+            left: 45,
+            top: 692,
+            child: LabelText(AppStrings.trOf(context, 'How should we reach you?'), ReportProblemScreen._sectionStyle, width: 150),
+          ),
+          Positioned(
+            left: 41,
+            top: 722,
+            right: 24,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final label in ['Call me', 'WhatsApp', 'Email'])
+                  _contactChip(label),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 25,
+            right: 25,
+            top: 830,
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                width: double.infinity,
+                height: 53,
+                child: _submitButton(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTa(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Positioned(left: 22, top: 73, child: _BackCircle()),
-              Positioned(
-                left: 68,
-                top: 73,
-                child: LabelText(
-                  AppStrings.trOf(context, 'Report a problem'),
-                  ReportProblemScreen._titleStyle,
-                  width: 170,
-                ),
-              ),
-              Positioned(left: 25, top: 121, child: _SupportHero()),
-              Positioned(left: 22, top: 255, child: _FormCard()),
-              Positioned(
-                left: 45,
-                top: 272,
-                child: LabelText(
-                  AppStrings.trOf(context, 'What is this about?'),
-                  ReportProblemScreen._sectionStyle,
-                  width: 114,
-                ),
-              ),
-              Positioned(
-                left: 41,
-                top: 302,
-                right: 24,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final label in ['Order', 'Product', 'Payment', 'Account', 'Other'])
-                      ChoiceChip(
-                        key: Key('report-topic-${label.toLowerCase()}'),
-                        label: Text(AppStrings.trOf(context, label)),
-                        selected: _topic == label,
-                        onSelected: (_) {
-                          setState(() => _topic = label);
-                          _saveDraft();
-                        },
-                        selectedColor: ReportProblemScreen._darkGreen,
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _topic == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F),
-                        ),
-                        side: BorderSide(
-                          color: _topic == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder,
-                        ),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(14)),
-                        ),
-                        showCheckmark: false,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 384,
-                child: LabelText(
-                  AppStrings.trOf(context, 'Order ID'),
-                  ReportProblemScreen._sectionStyle,
-                  width: 50,
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 410,
-                child: Container(
-                  width: 319,
-                  height: 41,
-                  decoration: const BoxDecoration(
-                    color: AppColors.orderPale,
-                    borderRadius: BorderRadius.all(Radius.circular(10)),
-                  ),
-                ),
-              ),
-              Positioned(left: 60, top: 424, child: _AlignBoxIcon()),
-              Positioned(
-                left: 86,
-                top: 418,
-                width: 258,
-                height: 25,
-                child: TextField(
-                  key: const Key('report-order-id-field'),
-                  controller: _orderId,
-                  style: ReportProblemScreen._inputStyle.copyWith(
-                    height: 25 / 12,
-                    leadingDistribution: TextLeadingDistribution.even,
-                  ),
-                  cursorColor: ReportProblemScreen._darkGreen,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration.collapsed(
-                    hintText: AppStrings.trOf(context, 'e.g. #NX4582'),
-                    hintStyle: ReportProblemScreen._placeholderStyle.copyWith(
-                      height: 25 / 12,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 462,
-                child: LabelText(
-                  AppStrings.trOf(context, 'Tell us what happened'),
-                  ReportProblemScreen._sectionStyle,
-                  width: 133,
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 488,
-                child: Container(
-                  width: 319,
-                  height: 101,
-                  decoration: const BoxDecoration(
-                    color: AppColors.orderPale,
-                    borderRadius: BorderRadius.all(Radius.circular(10)),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 60,
-                top: 496,
-                width: 289,
-                height: 85,
-                child: TextField(
-                  key: const Key('report-description-field'),
-                  controller: _description,
-                  maxLines: null,
-                  expands: true,
-                  textAlignVertical: TextAlignVertical.top,
-                  keyboardType: TextInputType.multiline,
-                  textInputAction: TextInputAction.newline,
-                  style: ReportProblemScreen._inputStyle.copyWith(
-                    height: 25 / 12,
-                    leadingDistribution: TextLeadingDistribution.even,
-                  ),
-                  cursorColor: ReportProblemScreen._darkGreen,
-                  decoration: InputDecoration.collapsed(
-                    hintText: AppStrings.trOf(context, 'Describe the problem in a few words'),
-                    hintStyle: ReportProblemScreen._placeholderStyle.copyWith(
-                      height: 25 / 12,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 600,
-                child: LabelText(
-                  AppStrings.trOf(context, 'Add a photo'),
-                  ReportProblemScreen._sectionStyle,
-                  width: 72,
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 626,
-                child: _PhotoTile(
-                  photo: _photo,
-                  onTap: _pickPhoto,
-                  onRemove: () {
-                    setState(() => _photo = null);
-                    _saveDraft();
-                  },
-                ),
-              ),
-              Positioned(
-                left: 110,
-                top: 636,
-                right: 24,
-                child: Text(
-                  AppStrings.trOf(context, 'A screenshot or photo helps us fix it faster'),
-                  style: ReportProblemScreen._hintStyle,
-                  softWrap: true,
-                ),
-              ),
-              Positioned(
-                left: 45,
-                top: 692,
-                child: LabelText(
-                  AppStrings.trOf(context, 'How should we reach you?'),
-                  ReportProblemScreen._sectionStyle,
-                  width: 150,
-                ),
-              ),
-              Positioned(
-                left: 41,
-                top: 722,
-                right: 24,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final label in ['Call me', 'WhatsApp', 'Email'])
-                      ChoiceChip(
-                        key: Key(label == 'Call me' ? 'report-contact-call' : 'report-contact-${label.toLowerCase()}'),
-                        label: Text(AppStrings.trOf(context, label)),
-                        selected: _contact == label,
-                        onSelected: (_) {
-                          setState(() => _contact = label);
-                          _saveDraft();
-                        },
-                        selectedColor: ReportProblemScreen._darkGreen,
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _contact == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F),
-                        ),
-                        side: BorderSide(
-                          color: _contact == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder,
-                        ),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(14)),
-                        ),
-                        showCheckmark: false,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: 25,
-                right: 25,
-                top: 830,
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 53,
-                    child: FilledButton(
-                      key: const Key('report-submit'),
-                      onPressed: _submit,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: ReportProblemScreen._darkGreen,
-                        foregroundColor: const Color(0xFFC6E96D),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(26)),
-                        ),
-                        textStyle: ReportProblemScreen._submitStyle,
-                      ),
-                      child: Text(AppStrings.trOf(context, 'Submit')),
-                    ),
-                  ),
+              _BackCircle(),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(AppStrings.trOf(context, 'Report a problem'), style: ReportProblemScreen._titleStyle),
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 20),
+          _TaSupportHero(),
+          const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEFEFE),
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+              border: Border.all(color: ReportProblemScreen._cardBorder),
+              boxShadow: const [
+                BoxShadow(color: Color(0x1AB8B8B8), offset: Offset(0, 1), blurRadius: 3),
+                BoxShadow(color: Color(0x17B8B8B8), offset: Offset(0, 6), blurRadius: 6),
+                BoxShadow(color: Color(0x0DB8B8B8), offset: Offset(0, 13), blurRadius: 8),
+                BoxShadow(color: Color(0x03B8B8B8), offset: Offset(0, 23), blurRadius: 9),
+                BoxShadow(color: Color(0x00B8B8B8), offset: Offset(0, 36), blurRadius: 10),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AppStrings.trOf(context, 'What is this about?'), style: ReportProblemScreen._sectionStyle),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: [for (final label in ['Order', 'Product', 'Payment', 'Account', 'Other']) _topicChip(label)],
+                ),
+                const SizedBox(height: 16),
+                Text(AppStrings.trOf(context, 'Order ID'), style: ReportProblemScreen._sectionStyle),
+                const SizedBox(height: 8),
+                Container(
+                  height: 41,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: const BoxDecoration(color: AppColors.orderPale, borderRadius: BorderRadius.all(Radius.circular(10))),
+                  child: Row(children: [const _AlignBoxIcon(), const SizedBox(width: 8), Expanded(child: _orderIdField())]),
+                ),
+                const SizedBox(height: 16),
+                Text(AppStrings.trOf(context, 'Tell us what happened'), style: ReportProblemScreen._sectionStyle, softWrap: true),
+                const SizedBox(height: 8),
+                Container(
+                  height: 101,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: const BoxDecoration(color: AppColors.orderPale, borderRadius: BorderRadius.all(Radius.circular(10))),
+                  child: _descriptionField(),
+                ),
+                const SizedBox(height: 16),
+                Text(AppStrings.trOf(context, 'Add a photo'), style: ReportProblemScreen._sectionStyle),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _PhotoTile(photo: _photo, onTap: _pickPhoto, onRemove: () { setState(() => _photo = null); _saveDraft(); }),
+                    const SizedBox(width: 12),
+                    Expanded(child: Padding(padding: const EdgeInsets.only(top: 8), child: Text(AppStrings.trOf(context, 'A screenshot or photo helps us fix it faster'), style: ReportProblemScreen._hintStyle, softWrap: true))),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(AppStrings.trOf(context, 'How should we reach you?'), style: ReportProblemScreen._sectionStyle, softWrap: true),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: [for (final label in ['Call me', 'WhatsApp', 'Email']) _contactChip(label)],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SafeArea(
+            top: false,
+            child: SizedBox(width: double.infinity, height: 53, child: _submitButton()),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _topicChip(String label) {
+    return ChoiceChip(
+      key: Key('report-topic-${label.toLowerCase()}'),
+      label: Text(AppStrings.trOf(context, label)),
+      selected: _topic == label,
+      onSelected: (_) { setState(() => _topic = label); _saveDraft(); },
+      selectedColor: ReportProblemScreen._darkGreen,
+      backgroundColor: Colors.white,
+      labelStyle: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: _topic == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F)),
+      side: BorderSide(color: _topic == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  Widget _contactChip(String label) {
+    return ChoiceChip(
+      key: Key(label == 'Call me' ? 'report-contact-call' : 'report-contact-${label.toLowerCase()}'),
+      label: Text(AppStrings.trOf(context, label)),
+      selected: _contact == label,
+      onSelected: (_) { setState(() => _contact = label); _saveDraft(); },
+      selectedColor: ReportProblemScreen._darkGreen,
+      backgroundColor: Colors.white,
+      labelStyle: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: _contact == label ? const Color(0xFFC6E96D) : const Color(0xFF6B7B6F)),
+      side: BorderSide(color: _contact == label ? ReportProblemScreen._darkGreen : ReportProblemScreen._chipBorder),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  Widget _orderIdField() {
+    return TextField(
+      key: const Key('report-order-id-field'),
+      controller: _orderId,
+      style: ReportProblemScreen._inputStyle.copyWith(height: 25 / 12, leadingDistribution: TextLeadingDistribution.even),
+      cursorColor: ReportProblemScreen._darkGreen,
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration.collapsed(
+        hintText: AppStrings.trOf(context, 'e.g. #NX4582'),
+        hintStyle: ReportProblemScreen._placeholderStyle.copyWith(height: 25 / 12, leadingDistribution: TextLeadingDistribution.even),
+      ),
+    );
+  }
+
+  Widget _descriptionField() {
+    return TextField(
+      key: const Key('report-description-field'),
+      controller: _description,
+      maxLines: null,
+      expands: true,
+      textAlignVertical: TextAlignVertical.top,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      style: ReportProblemScreen._inputStyle.copyWith(height: 25 / 12, leadingDistribution: TextLeadingDistribution.even),
+      cursorColor: ReportProblemScreen._darkGreen,
+      decoration: InputDecoration.collapsed(
+        hintText: AppStrings.trOf(context, 'Describe the problem in a few words'),
+        hintStyle: ReportProblemScreen._placeholderStyle.copyWith(height: 25 / 12, leadingDistribution: TextLeadingDistribution.even),
+      ),
+    );
+  }
+
+  Widget _submitButton() {
+    return FilledButton(
+      key: const Key('report-submit'),
+      onPressed: _submit,
+      style: FilledButton.styleFrom(
+        backgroundColor: ReportProblemScreen._darkGreen,
+        foregroundColor: const Color(0xFFC6E96D),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
+        textStyle: ReportProblemScreen._submitStyle,
+      ),
+      child: Text(AppStrings.trOf(context, 'Submit')),
     );
   }
 }
@@ -582,6 +626,82 @@ class _BackCircle extends StatelessWidget {
         ),
         child: Center(
           child: Image.asset('assets/order/ic_back.png', width: 15, height: 15),
+        ),
+      ),
+    );
+  }
+}
+
+class _TaSupportHero extends StatelessWidget {
+  const _TaSupportHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        gradient: LinearGradient(
+          begin: Alignment(-0.704419945067802, -0.5811517293366738),
+          end: Alignment(0.4779005750097418, 0.380281631141034),
+          colors: [Color(0xFF0B341B), Color(0xFF135029)],
+        ),
+        boxShadow: [
+          BoxShadow(color: Color(0x1A000000), offset: Offset(0, 7), blurRadius: 15),
+          BoxShadow(color: Color(0x17000000), offset: Offset(0, 27), blurRadius: 27),
+          BoxShadow(color: Color(0x0D000000), offset: Offset(0, 60), blurRadius: 36),
+          BoxShadow(color: Color(0x03000000), offset: Offset(0, 107), blurRadius: 43),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(24)),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.823, -0.322),
+                    radius: 1.1,
+                    colors: [Color(0xD13CA35A), Color(0xA33CA35A), Color(0x6B3CA35A), Color(0x1A3CA35A), Color(0x003CA35A)],
+                    stops: [0, 0.19, 0.42, 0.56, 1],
+                  ),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Text(AppStrings.trOf(context, 'New request'), style: ReportProblemScreen._heroKickerStyle)),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.all(Radius.circular(14)),
+                        border: Border.all(color: const Color(0x63CDEB6B), width: 1),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _LimeDot(),
+                          const SizedBox(width: 5),
+                          Text(AppStrings.trOf(context, 'Support'), style: ReportProblemScreen._supportStyle),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(AppStrings.trOf(context, 'Tell us the issue'), style: ReportProblemScreen._heroTitleStyle, softWrap: true),
+                const SizedBox(height: 8),
+                Text(AppStrings.trOf(context, "We\u2019ll look into it and get back to you"), style: ReportProblemScreen._heroMutedStyle, softWrap: true),
+              ],
+            ),
+          ],
         ),
       ),
     );

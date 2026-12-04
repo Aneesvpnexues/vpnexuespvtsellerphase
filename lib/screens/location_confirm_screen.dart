@@ -637,38 +637,44 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
           children: [
             const Positioned(left: -94.2, top: -159.5, child: _PaleBlob()),
             const Positioned(right: 29, top: 76, child: _StepLabel()),
-            const Positioned(left: 25, top: 113.5, child: _Title()),
-            const Positioned(left: 25, top: 151, child: _Subtitle()),
-            Positioned(
-              left: 28,
-              top: 247,
-              child: _MapCard(
-                map: _buildMap(),
-                onRecenter: _recenter,
-                locating: _locating,
+            if (Localizations.localeOf(context).languageCode == 'ta')
+              Positioned.fill(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 114, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(AppStrings.trOf(context, 'Is this your location?'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.15, color: AppColors.textPrimary), softWrap: true),
+                      const SizedBox(height: 10),
+                      Text(AppStrings.trOf(context, "Move the map if the pin isn\u2019t exact, Buyers use this to find you."), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400, height: 22 / 17, color: AppColors.textSecondary), softWrap: true),
+                      const SizedBox(height: 20),
+                      Center(child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
+                      const SizedBox(height: 20),
+                      Center(
+                        child: _LocationCard(
+                          labelController: _labelController, addressController: _addressController, labelFocus: _labelFocus, addressFocus: _addressFocus,
+                          onChange: () { _labelFocus.requestFocus(); _labelController.selection = TextSelection.collapsed(offset: _labelController.text.length); },
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Center(child: _ConfirmButton(onConfirm: _confirm, saving: _saving)),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              const Positioned(left: 25, top: 113.5, child: _Title()),
+              const Positioned(left: 25, top: 151, child: _Subtitle()),
+              Positioned(left: 28, top: 247, child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
+              Positioned(
+                left: 24, top: 561,
+                child: _LocationCard(
+                  labelController: _labelController, addressController: _addressController, labelFocus: _labelFocus, addressFocus: _addressFocus,
+                  onChange: () { _labelFocus.requestFocus(); _labelController.selection = TextSelection.collapsed(offset: _labelController.text.length); },
+                ),
               ),
-            ),
-            Positioned(
-              left: 24,
-              top: 561,
-              child: _LocationCard(
-                labelController: _labelController,
-                addressController: _addressController,
-                labelFocus: _labelFocus,
-                addressFocus: _addressFocus,
-                onChange: () {
-                  _labelFocus.requestFocus();
-                  _labelController.selection = TextSelection.collapsed(
-                    offset: _labelController.text.length,
-                  );
-                },
-              ),
-            ),
-            Positioned(
-              left: 24,
-              top: 731,
-              child: _ConfirmButton(onConfirm: _confirm, saving: _saving),
-            ),
+              Positioned(left: 24, top: 731, child: _ConfirmButton(onConfirm: _confirm, saving: _saving)),
+            ],
           ],
         ),
       ),

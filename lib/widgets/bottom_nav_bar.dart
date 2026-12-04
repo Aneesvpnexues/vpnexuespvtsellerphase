@@ -44,6 +44,9 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    final double tabW = isTa ? 76.0 : 60.0;
+    final double tabHalf = tabW / 2;
     return SizedBox(
       width: designWidth,
       height: barHeight,
@@ -73,43 +76,51 @@ class BottomNavBar extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: _homeCenter - 30,
+            left: _homeCenter - tabHalf,
             top: 14,
             child: _NavItem(
               icon: Icons.home_outlined,
               label: AppStrings.trOf(context, 'Home'),
               active: selectedIndex == 0,
               onTap: onHomeTap,
+              width: tabW,
+              isTa: isTa,
             ),
           ),
           Positioned(
-            left: _productsCenter - 30,
+            left: _productsCenter - tabHalf,
             top: 14,
             child: _NavItem(
               icon: Icons.inventory_2_outlined,
               label: AppStrings.trOf(context, 'Products'),
               active: selectedIndex == 1,
               onTap: onProductsTap,
+              width: tabW,
+              isTa: isTa,
             ),
           ),
           Positioned(
-            left: _ordersCenter - 30,
+            left: _ordersCenter - tabHalf,
             top: 14,
             child: _NavItem(
               icon: Icons.receipt_long_outlined,
               label: AppStrings.trOf(context, 'Orders'),
               active: selectedIndex == 2,
               onTap: onOrdersTap,
+              width: tabW,
+              isTa: isTa,
             ),
           ),
           Positioned(
-            left: _profileCenter - 30,
+            left: _profileCenter - tabHalf,
             top: 14,
             child: _NavItem(
               icon: Icons.person_outline,
               label: AppStrings.trOf(context, 'Profile'),
               active: selectedIndex == 3,
               onTap: onProfileTap,
+              width: tabW,
+              isTa: isTa,
             ),
           ),
           Positioned(
@@ -225,29 +236,51 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
+    this.width = 60,
+    this.isTa = false,
   });
 
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback? onTap;
+  final double width;
+  final bool isTa;
 
   @override
   Widget build(BuildContext context) {
     final color = active ? AppColors.navActive : AppColors.navInactive;
+    final TextStyle style = AppTextStyles.navLabel.copyWith(color: color);
+    Widget labelWidget = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.visible,
+      softWrap: false,
+      textAlign: TextAlign.center,
+      style: style,
+    );
+    if (isTa) {
+      labelWidget = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: labelWidget,
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: HoverPress.chip(
         enabled: onTap != null,
         child: SizedBox(
-          width: 60,
+          width: width,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 26, color: color),
               const SizedBox(height: 4),
-              Text(label, style: AppTextStyles.navLabel.copyWith(color: color)),
+              SizedBox(
+                width: width,
+                child: Center(child: labelWidget),
+              ),
             ],
           ),
         ),

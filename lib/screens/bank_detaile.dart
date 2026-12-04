@@ -731,7 +731,7 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'To receive your earnings'),
       style: AppTextStyles.bankSubtitle,
@@ -802,7 +802,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Fill Your Bank Details'),
       style: AppTextStyles.bankSectionTitle,
@@ -1174,7 +1174,7 @@ class _LabelName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Account Holder Name'),
       style: AppTextStyles.bankFieldLabel,
@@ -1198,7 +1198,7 @@ class _LabelBank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, manual ? 'Other Bank Name' : 'Bank Name'),
       style: AppTextStyles.bankFieldLabel,
@@ -1220,7 +1220,7 @@ class _LabelAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Account Number'),
       style: AppTextStyles.bankFieldLabel,
@@ -1242,7 +1242,7 @@ class _LabelIfsc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'IFSC Code'),
       style: AppTextStyles.bankFieldLabel,
@@ -1507,7 +1507,7 @@ class _BannerTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Your information is safe with us.'),
       style: AppTextStyles.bankBannerTitle,
@@ -1529,7 +1529,7 @@ class _BannerBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'We use bank-grade security to protect your details.'),
       style: AppTextStyles.bankBannerBody,
@@ -1577,14 +1577,17 @@ class _BankPickerSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text(
-                        AppStrings.trOf(context, 'Select bank'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          AppStrings.trOf(context, 'Select bank'),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          softWrap: true,
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         key: const ValueKey('bank-picker-close'),
                         onPressed: () => Navigator.of(context).pop(),

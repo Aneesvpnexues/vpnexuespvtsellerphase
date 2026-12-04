@@ -142,54 +142,46 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
               children: [
                 const Positioned(right: 25, top: 84.2, child: _StepLabel()),
                 const Positioned(left: 40, top: 97, child: _Illustration()),
-                const Positioned(left: 22, top: 441.5, child: _TitleLead()),
-                const Positioned(left: 22, top: 479.5, child: _TitleAccent()),
-                const Positioned(left: 22, top: 520, child: _Subtitle()),
-                Positioned(
-                  left: 22,
-                  right: 22,
-                  top: 590,
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      _SellerTypePill(
-                        icon: Icons.spa,
-                        label: AppStrings.trOf(context, 'Farmer'),
-                        selected: _selectedIndex == 0,
-                        onTap: () => _select(0),
+                  if (Localizations.localeOf(context).languageCode == 'ta') ...[
+                    Positioned(
+                      left: 22, right: 22, top: 441.5,
+                      child: Text(
+                        AppStrings.trOf(context, 'Which best describes you?'),
+                        style: AppTextStyles.heading.copyWith(height: 1.2),
+                        softWrap: true,
                       ),
-                      _SellerTypePill(
-                        icon: Icons.storefront,
-                        label: AppStrings.trOf(context, 'Shop Owner'),
-                        selected: _selectedIndex == 1,
-                        onTap: () => _select(1),
-                      ),
-                      _SellerTypePill(
-                        icon: Icons.local_dining,
-                        label: AppStrings.trOf(context, 'Restaurant Supplier'),
-                        selected: _selectedIndex == 2,
-                        onTap: () => _select(2),
-                      ),
-                      _SellerTypePill(
-                        icon: Icons.inventory_2,
-                        label: AppStrings.trOf(context, 'Wholesaler'),
-                        selected: _selectedIndex == 3,
-                        onTap: () => _select(3),
-                      ),
-                      _SellerTypePill(
-                        icon: Icons.apartment,
-                        label: AppStrings.trOf(context, 'Business seller'),
-                        selected: _selectedIndex == 4,
-                        onTap: () => _select(4),
-                      ),
-                    ],
+                    ),
+                    const Positioned(left: 22, top: 520, child: _Subtitle()),
+                  ] else ...const [
+                    Positioned(left: 22, top: 441.5, child: _TitleLead()),
+                    Positioned(left: 22, top: 479.5, child: _TitleAccent()),
+                    Positioned(left: 22, top: 520, child: _Subtitle()),
+                  ],
+                  Positioned(
+                    left: 22,
+                    right: 22,
+                    top: Localizations.localeOf(context).languageCode == 'ta' ? 570 : 590,
+                    child: Column(
+                      children: [
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            _SellerTypePill(icon: Icons.spa, label: AppStrings.trOf(context, 'Farmer'), selected: _selectedIndex == 0, onTap: () => _select(0)),
+                            _SellerTypePill(icon: Icons.storefront, label: AppStrings.trOf(context, 'Shop Owner'), selected: _selectedIndex == 1, onTap: () => _select(1)),
+                            _SellerTypePill(icon: Icons.local_dining, label: AppStrings.trOf(context, 'Restaurant Supplier'), selected: _selectedIndex == 2, onTap: () => _select(2)),
+                            _SellerTypePill(icon: Icons.inventory_2, label: AppStrings.trOf(context, 'Wholesaler'), selected: _selectedIndex == 3, onTap: () => _select(3)),
+                            _SellerTypePill(icon: Icons.apartment, label: AppStrings.trOf(context, 'Business seller'), selected: _selectedIndex == 4, onTap: () => _select(4)),
+                          ],
+                        ),
+                        if (Localizations.localeOf(context).languageCode == 'ta') const SizedBox(height: 140),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           ContinueButton(
             buttonKey: const Key('seller-type-continue'),
             loading: _saving,

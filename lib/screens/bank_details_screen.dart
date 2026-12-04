@@ -194,7 +194,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
         bottom: false,
         child: DesignCanvas(
           designWidth: BankDetailsScreen.designWidth,
-          designHeight: BankDetailsScreen.designHeight,
+          designHeight: BankDetailsScreen.designHeight + (Localizations.localeOf(context).languageCode == 'ta' ? 40 : 0),
           trimTop: BankDetailsScreen.trimTop,
           child: Stack(
             children: [
@@ -351,7 +351,12 @@ class _BankCard extends StatelessWidget {
                 height: 13,
               ),
             ),
-            const Positioned(left: 278, top: 17, child: _PrimaryPill()),
+            Positioned(
+              right: Localizations.localeOf(context).languageCode == 'ta' ? 16 : null,
+              left: Localizations.localeOf(context).languageCode == 'ta' ? null : 278,
+              top: 17,
+              child: const _PrimaryPill(),
+            ),
             const Positioned(left: 20, top: 75.7, child: _CardDots()),
             const Positioned(left: 110, top: 75.7, child: _CardDots()),
             Positioned(
@@ -403,6 +408,30 @@ class _PrimaryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    if (isTa) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: const BoxDecoration(
+          color: AppColors.orderDark,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6, height: 6,
+              decoration: const BoxDecoration(color: AppColors.limeLight, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppStrings.trOf(context, 'Primary'),
+              style: AppTextStyles.profilePillText,
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       width: 68,
       height: 21,
@@ -414,26 +443,12 @@ class _PrimaryPill extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: 11,
-            top: 7,
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: AppColors.limeLight,
-                shape: BoxShape.circle,
-              ),
-            ),
+            left: 11, top: 7,
+            child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.limeLight, shape: BoxShape.circle)),
           ),
           Positioned(
-            left: 22,
-            top: -2,
-            child: LabelText(
-              AppStrings.trOf(context, 'Primary'),
-              AppTextStyles.profilePillText,
-              width: 48,
-              height: 20,
-            ),
+            left: 22, top: -2,
+            child: LabelText(AppStrings.trOf(context, 'Primary'), AppTextStyles.profilePillText, width: 48, height: 20),
           ),
         ],
       ),
@@ -566,67 +581,74 @@ class _UpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 362,
-        height: 113,
+        constraints: BoxConstraints(minHeight: isTa ? 113 : 113),
+        height: isTa ? null : 113,
+        padding: isTa ? const EdgeInsets.fromLTRB(21, 13, 16, 16) : null,
         decoration: const BoxDecoration(
           color: AppColors.profileCardBg,
           borderRadius: BorderRadius.all(Radius.circular(20)),
           boxShadow: [
-            BoxShadow(
-              color: Color(0x1AB8B8B8),
-              offset: Offset(0, 1),
-              blurRadius: 3,
-            ),
-            BoxShadow(
-              color: Color(0x17B8B8B8),
-              offset: Offset(0, 6),
-              blurRadius: 6,
-            ),
-            BoxShadow(
-              color: Color(0x0DB8B8B8),
-              offset: Offset(0, 13),
-              blurRadius: 8,
-            ),
-            BoxShadow(
-              color: Color(0x03B8B8B8),
-              offset: Offset(0, 23),
-              blurRadius: 9,
-            ),
+            BoxShadow(color: Color(0x1AB8B8B8), offset: Offset(0, 1), blurRadius: 3),
+            BoxShadow(color: Color(0x17B8B8B8), offset: Offset(0, 6), blurRadius: 6),
+            BoxShadow(color: Color(0x0DB8B8B8), offset: Offset(0, 13), blurRadius: 8),
+            BoxShadow(color: Color(0x03B8B8B8), offset: Offset(0, 23), blurRadius: 9),
           ],
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 22,
-              top: 13,
-              child: LabelText(AppStrings.trOf(context, 'UPI'), AppTextStyles.orderCardTitle, width: 36),
-            ),
-            const Positioned(left: 21, top: 56, child: _UpiTile()),
-            Positioned(
-              left: 66,
-              top: 53,
-              child: LabelText(
-                'anjith@upi',
-                AppTextStyles.profileMenuTitle,
-                width: 75,
+        child: isTa
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(AppStrings.trOf(context, 'UPI'), style: AppTextStyles.orderCardTitle),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _UpiTile(),
+                          const SizedBox(width: 11),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 190),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('anjith@upi', style: AppTextStyles.profileMenuTitle),
+                                const SizedBox(height: 2),
+                                Text(
+                                  AppStrings.trOf(context, 'Linked to this account'),
+                                  style: AppTextStyles.bankUpiSub,
+                                  softWrap: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const _ActivePill(),
+                    ],
+                  ),
+                ],
+              )
+            : Stack(
+                children: [
+                  Positioned(left: 22, top: 13, child: LabelText(AppStrings.trOf(context, 'UPI'), AppTextStyles.orderCardTitle, width: 36)),
+                  const Positioned(left: 21, top: 56, child: _UpiTile()),
+                  Positioned(left: 66, top: 53, child: LabelText('anjith@upi', AppTextStyles.profileMenuTitle, width: 75)),
+                  Positioned(left: 67, top: 68, child: LabelText(AppStrings.trOf(context, 'Linked to this account'), AppTextStyles.bankUpiSub, width: 107)),
+                  Positioned(left: 283, top: 63, child: _ActivePill()),
+                ],
               ),
-            ),
-            Positioned(
-              left: 67,
-              top: 68,
-              child: LabelText(
-                AppStrings.trOf(context, 'Linked to this account'),
-                AppTextStyles.bankUpiSub,
-                width: 107,
-              ),
-            ),
-            Positioned(left: 283, top: 63, child: _ActivePill()),
-          ],
-        ),
       ),
     );
   }
@@ -659,6 +681,24 @@ class _ActivePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    if (isTa) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: const BoxDecoration(
+          color: AppColors.orderTile,
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 4, height: 4, decoration: const BoxDecoration(color: AppColors.kycVerifiedText, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(AppStrings.trOf(context, 'Active'), style: AppTextStyles.kycPillText),
+          ],
+        ),
+      );
+    }
     return Container(
       width: 63,
       height: 19,
@@ -670,26 +710,12 @@ class _ActivePill extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: 9.4,
-            top: 7.06,
-            child: Container(
-              width: 3.879,
-              height: 3.879,
-              decoration: const BoxDecoration(
-                color: AppColors.kycVerifiedText,
-                shape: BoxShape.circle,
-              ),
-            ),
+            left: 9.4, top: 7.06,
+            child: Container(width: 3.879, height: 3.879, decoration: const BoxDecoration(color: AppColors.kycVerifiedText, shape: BoxShape.circle)),
           ),
           Positioned(
-            left: 16.9,
-            top: -3,
-            child: LabelText(
-              AppStrings.trOf(context, 'Active'),
-              AppTextStyles.kycPillText,
-              width: 37,
-              height: 20,
-            ),
+            left: 16.9, top: -3,
+            child: LabelText(AppStrings.trOf(context, 'Active'), AppTextStyles.kycPillText, width: 37, height: 20),
           ),
         ],
       ),
@@ -704,38 +730,43 @@ class _AddAccountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 362,
-        height: 53,
+        constraints: BoxConstraints(minHeight: 53),
+        padding: isTa ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12) : null,
+        height: isTa ? null : 53,
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.all(Radius.circular(26)),
         ),
-        child: Stack(
-          children: [
-            const Positioned(
-              left: 78,
-              top: 21,
-              child: Image(
-                image: AssetImage('assets/bank/ic_plus.png'),
-                width: 11,
-                height: 11,
+        child: isTa
+            ? Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Image(image: AssetImage('assets/bank/ic_plus.png'), width: 11, height: 11),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        AppStrings.trOf(context, 'Add another bank account'),
+                        style: AppTextStyles.bankAdd,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : Stack(
+                children: [
+                  const Positioned(left: 78, top: 21, child: Image(image: AssetImage('assets/bank/ic_plus.png'), width: 11, height: 11)),
+                  Positioned(left: 99, top: 14, child: LabelText(AppStrings.trOf(context, 'Add another bank account'), AppTextStyles.bankAdd, width: 185)),
+                ],
               ),
-            ),
-            Positioned(
-              left: 99,
-              top: 14,
-              child: LabelText(
-                AppStrings.trOf(context, 'Add another bank account'),
-                AppTextStyles.bankAdd,
-                width: 185,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

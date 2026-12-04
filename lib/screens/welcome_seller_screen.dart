@@ -740,7 +740,7 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Welcome back 👋'),
       style: AppTextStyles.welcomeBack.copyWith(
@@ -776,7 +776,7 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Enter your phone number to proceed'),
       style: AppTextStyles.phoneHint.copyWith(

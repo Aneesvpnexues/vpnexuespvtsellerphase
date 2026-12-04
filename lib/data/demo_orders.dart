@@ -22,43 +22,24 @@ class DemoOrders {
   /// before reading the clock fields so a restored delivery time matches the
   /// time the seller actually saw when they marked the order Delivered.
   static String formatDateTime(DateTime value, {String languageCode = 'en'}) {
-    const List<String> enMonths = <String>[
+    const List<String> months = <String>[
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    const List<String> siMonths = <String>[
-      '??', '???', '????', '????????', '????', '????',
-      '????', '???', '????', '???', '????', '????',
-    ];
-    final List<String> months = languageCode == 'si' ? siMonths : enMonths;
     final DateTime local = value.toLocal();
     final int hour24 = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final String period = languageCode == 'si'
-        ? (local.hour < 12 ? '??.?.' : '?.?.')
-        : (local.hour < 12 ? 'AM' : 'PM');
+    final String period = local.hour < 12 ? 'AM' : 'PM';
     final String minute = local.minute.toString().padLeft(2, '0');
-    if (languageCode == 'si') {
-      return '${local.year} ${months[local.month - 1]} ${local.day}, '
-          '$hour24:$minute $period';
-    }
     return '${local.day} ${months[local.month - 1]} ${local.year}, '
         '$hour24:$minute $period';
   }
 
   /// Formats `25 Mar 2024` — the Expected Pickup Date line.
   static String formatDate(DateTime value, {String languageCode = 'en'}) {
-    const List<String> enMonths = <String>[
+    const List<String> months = <String>[
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    const List<String> siMonths = <String>[
-      '??', '???', '????', '????????', '????', '????',
-      '????', '???', '????', '???', '????', '????',
-    ];
-    final List<String> months = languageCode == 'si' ? siMonths : enMonths;
-    if (languageCode == 'si') {
-      return '${value.year} ${months[value.month - 1]} ${value.day}';
-    }
     final String day = value.day.toString().padLeft(2, '0');
     return '$day ${months[value.month - 1]} ${value.year}';
   }

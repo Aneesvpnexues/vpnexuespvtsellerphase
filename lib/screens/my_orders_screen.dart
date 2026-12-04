@@ -140,6 +140,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         OrderSummary(
           orderId: order.orderId,
           status: OrderStatus.parseLabel(_statusOf(order)),
+          createdAt: order.order.createdAt,
         ),
     ]);
   }
@@ -503,13 +504,11 @@ class _Order {
       ? ''
       : DemoOrders.formatDateTime(order.createdAt!);
 
-  /// Order number used by newest/oldest sorting (#NX4582 -> 4582); falls
-  /// back to the creation instant for ids without digits.
+  /// Newest/oldest sorting uses the real order creation time.
   int get recency {
-    final int digits =
-        int.tryParse(orderId.replaceAll(RegExp(r'\D'), '')) ?? 0;
-    if (digits != 0) return digits;
-    return order.createdAt?.millisecondsSinceEpoch ?? 0;
+    final DateTime? t = order.createdAt;
+    if (t != null) return t.millisecondsSinceEpoch;
+    return int.tryParse(orderId.replaceAll(RegExp(r'\D'), '')) ?? 0;
   }
 
   /// Item count label — the order's own line count, the same number the

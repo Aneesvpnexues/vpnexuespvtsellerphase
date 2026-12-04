@@ -260,6 +260,12 @@ class _AppLanguageScreenState extends State<AppLanguageScreen> {
                   top: false,
                   child: _ApplyButton(
                     onTap: () {
+                      if (_selected == 'ar' || _selected == 'ur') {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(AppStrings.trOf(context, 'This language will be available soon.'))),
+                        );
+                        return;
+                      }
                       // Switches MaterialApp's locale first, then leaves the
                       // screen; the settings subtitle follows automatically.
                       LocaleService.instance.apply(_selected);
@@ -473,7 +479,7 @@ class _ApplyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSi = Localizations.localeOf(context).languageCode == 'si';
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
       AppStrings.trOf(context, 'Apply language'),
       style: const TextStyle(

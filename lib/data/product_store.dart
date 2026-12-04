@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import '../l10n/app_strings.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 import 'app_storage.dart';
@@ -96,6 +98,12 @@ class Product {
   }
 
   String get quantityLabel => '$quantity $unit available';
+
+  String localizedQuantityLabel(BuildContext context) {
+    return AppStrings.trOf(context, '{quantity} {unit} available')
+        .replaceAll('{quantity}', '$quantity')
+        .replaceAll('{unit}', unit);
+  }
 
   String get priceLabel {
     final String amount = price == price.roundToDouble()

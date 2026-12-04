@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'wallet_store.dart';
 
 /// Backend rows may carry either a legacy integer id or a UUID string. The
 /// app only uses [Order.id] for display/keys; `order_id` is the stable identity
@@ -360,10 +361,15 @@ class Order {
 /// The identity and status an order list publishes for the dashboard and
 /// notification surfaces. No display text or amount is duplicated here.
 class OrderSummary {
-  const OrderSummary({required this.orderId, required this.status});
+  const OrderSummary({
+    required this.orderId,
+    required this.status,
+    this.createdAt,
+  });
 
   final String orderId;
   final OrderStatus status;
+  final DateTime? createdAt;
 }
 
 class OrderStore extends ChangeNotifier {
@@ -409,25 +415,52 @@ class OrderStore extends ChangeNotifier {
   /// published My Orders feed and any loaded backend orders are included;
   /// persisted local status moves win, and a loaded [Order] wins over a feed
   /// row for the same id.
-  OrderCounts get dashboardCounts {
+  OrderCounts get dashboardCounts => dashboardCountsForPeriod(null);
+
+  /// Same as [dashboardCounts], but limited to orders created in [period].
+  /// When [period] is null, all orders are included.
+  OrderCounts dashboardCountsForPeriod(WalletPeriod? period) {
     final Map<String, OrderStatus> effective = <String, OrderStatus>{};
+    final Map<String, DateTime?> createdAtById = <String, DateTime?>{};
     for (final OrderSummary entry in _feed) {
       if (entry.orderId.isEmpty) continue;
       effective.putIfAbsent(
         entry.orderId,
         () => _localStatus[entry.orderId] ?? entry.status,
       );
+      createdAtById.putIfAbsent(entry.orderId, () => entry.createdAt);
     }
     for (final Order order in _orders) {
       if (order.orderId.isEmpty) continue;
       effective[order.orderId] = _localStatus[order.orderId] ?? order.status;
+      createdAtById[order.orderId] = order.createdAt ?? createdAtById[order.orderId];
+    }
+
+    bool inPeriod(DateTime? createdAt) {
+      if (period == null) return true;
+      if (createdAt == null) return false;
+      final DateTime now = DateTime.now();
+      final DateTime local = createdAt.toLocal();
+      switch (period) {
+        case WalletPeriod.week:
+          final DateTime weekStart =
+              DateTime(now.year, now.month, now.day - (now.weekday - 1));
+          return !local.isBefore(weekStart);
+        case WalletPeriod.month:
+          return local.year == now.year && local.month == now.month;
+        case WalletPeriod.year:
+          return local.year == now.year;
+      }
     }
 
     int complete = 0;
     int progress = 0;
     int other = 0;
-    for (final OrderStatus status in effective.values) {
-      switch (status.dashboardGroup) {
+    int total = 0;
+    for (final MapEntry<String, OrderStatus> entry in effective.entries) {
+      if (!inPeriod(createdAtById[entry.key])) continue;
+      total++;
+      switch (entry.value.dashboardGroup) {
         case OrderStatusGroup.complete:
           complete++;
         case OrderStatusGroup.progress:
@@ -437,7 +470,7 @@ class OrderStore extends ChangeNotifier {
       }
     }
     return OrderCounts(
-      total: effective.length,
+      total: total,
       complete: complete,
       progress: progress,
       other: other,
