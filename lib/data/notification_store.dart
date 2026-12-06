@@ -77,7 +77,9 @@ class NotificationStore extends ChangeNotifier {
   /// Currently visible notifications, newest-relevant first.
   List<AppNotification> get notifications {
     final List<AppNotification> result = <AppNotification>[];
-    final List<String> newIds = OrderStore.instance.newOrderIds;
+    final List<String> newIds = OrderStore.instance.sampleMode
+        ? const <String>[]
+        : OrderStore.instance.newOrderIds;
     if (newIds.isNotEmpty) {
       result.add(
         AppNotification(

@@ -17,14 +17,14 @@ import '../widgets/page_header.dart';
 /// in the empty band above the hero pops the route, "Preview product" opens
 /// the product details page (Zeplin 171) and "Add another product" opens the
 /// Add Products flow (Zeplin 124).
-class OrderPrivewScreen extends StatelessWidget {
-  const OrderPrivewScreen({super.key});
+class OrderPreviewScreen extends StatelessWidget {
+  const OrderPreviewScreen({super.key});
 
   static const double designWidth = 412;
   static const double designHeight = 917;
 
-  static const String heroAsset = 'assets/order_privew/hero.png';
-  static const String tileAsset = 'assets/order_privew/tile.png';
+  static const String heroAsset = 'assets/order_preview/hero.png';
+  static const String tileAsset = 'assets/order_preview/tile.png';
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +73,7 @@ class OrderPrivewScreen extends StatelessWidget {
               child: Text(
                 AppStrings.trOf(
                   context,
-                  'Buyers can noww see it and place orders.',
+                  'Buyers can now see it and place orders.',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -142,7 +142,7 @@ class _ProductCard extends StatelessWidget {
             top: 12,
             width: 75,
             height: 74,
-            child: Image.asset(OrderPrivewScreen.tileAsset, fit: BoxFit.fill),
+            child: Image.asset(OrderPreviewScreen.tileAsset, fit: BoxFit.fill),
           ),
           Positioned(
             left: 117.8,

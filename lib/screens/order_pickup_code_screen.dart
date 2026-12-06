@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/demo_orders.dart';
+import '../data/order_date_format.dart';
 import '../data/order_errors.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
@@ -981,7 +981,7 @@ class _DeliveryCard extends StatelessWidget {
     final bool isDelivery = order.pickupType == PickupType.delivery;
     final String dateLabel = order.expectedPickupDate == null
         ? '24 Mar 2024'
-        : DemoOrders.formatDate(order.expectedPickupDate!);
+        : OrderDateFormat.formatDate(order.expectedPickupDate!);
     return Container(
       width: 368,
       height: 166,

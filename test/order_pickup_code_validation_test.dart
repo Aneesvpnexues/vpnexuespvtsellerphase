@@ -9,6 +9,9 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:seller_app/data/api_config.dart';
+
+import 'fixtures/demo_orders.dart';
+
 import 'package:seller_app/data/order_errors.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/seller_order_repository.dart';
@@ -85,6 +88,52 @@ void main() {
       );
     });
 
+    test('local samples accept only their own order-bound test code', () async {
+      final Order sample = DemoOrders.catalog.firstWhere(
+        (Order order) => order.orderId == '#NX4582',
+      );
+      OrderStore.instance.enterSampleMode(DemoOrders.catalog);
+      final _FakeOrderApi api = _FakeOrderApi(result: sample);
+      final SellerOrderRepository repository = SellerOrderRepository(
+        api: api,
+      );
+
+      expect(OrderStore.instance.samplePickupCodeFor(sample.orderId), '4582');
+      await expectLater(
+        repository.confirmPickup(sample.orderId, '0000', order: sample),
+        throwsA(isA<InvalidCompletionCodeException>()),
+      );
+      expect(
+        OrderStore.instance.orderById(sample.orderId)!.status,
+        OrderStatus.accepted,
+      );
+
+      final Order verified = await repository.confirmPickup(
+        sample.orderId,
+        '4582',
+        order: sample,
+      );
+
+      expect(verified.status, OrderStatus.confirmed);
+      expect(api.confirmCalls, 0);
+      expect(
+        OrderStore.instance.orderById(sample.orderId)!.status,
+        OrderStatus.confirmed,
+      );
+    });
+
+    test('sample pickup codes are unavailable for real orders', () async {
+      final Order real = _order(
+        id: 20,
+        orderId: '#NX4582',
+        sellerId: 'seller-1',
+        status: OrderStatus.accepted,
+      );
+      await OrderStore.instance.setOrders(<Order>[real]);
+
+      expect(OrderStore.instance.samplePickupCodeFor(real.orderId), isNull);
+    });
+
     test('sends a valid real code to the RPC and applies the row', () async {
       await _configureSupabaseThroughAssetMock();
       AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
@@ -146,52 +195,55 @@ void main() {
       );
     });
 
-    test('a network failure is reported, not treated as a wrong code',
-        () async {
-      await _configureSupabaseThroughAssetMock();
-      AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
-      final Order real = _order(
-        id: 24,
-        orderId: '#REAL4',
-        sellerId: 'seller-1',
-        status: OrderStatus.accepted,
-      );
-      await OrderStore.instance.setOrders(<Order>[real]);
-      final _FakeOrderApi api = _FakeOrderApi(error: Exception('offline'));
+    test(
+      'a network failure is reported, not treated as a wrong code',
+      () async {
+        await _configureSupabaseThroughAssetMock();
+        AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+        final Order real = _order(
+          id: 24,
+          orderId: '#REAL4',
+          sellerId: 'seller-1',
+          status: OrderStatus.accepted,
+        );
+        await OrderStore.instance.setOrders(<Order>[real]);
+        final _FakeOrderApi api = _FakeOrderApi(error: Exception('offline'));
 
-      await expectLater(
-        SellerOrderRepository(api: api)
-            .confirmPickup(real.orderId, '1234', order: real),
-        throwsA(
-          isA<PickupVerificationException>().having(
-            (PickupVerificationException e) => e.message,
-            'message',
-            'Could not verify code. Try again.',
+        await expectLater(
+          SellerOrderRepository(api: api)
+              .confirmPickup(real.orderId, '1234', order: real),
+          throwsA(
+            isA<PickupVerificationException>().having(
+              (PickupVerificationException e) => e.message,
+              'message',
+              'Could not verify code. Try again.',
+            ),
           ),
-        ),
-      );
-      expect(
-        OrderStore.instance.orderById('#REAL4')!.status,
-        OrderStatus.accepted,
-      );
-    });
+        );
+        expect(
+          OrderStore.instance.orderById('#REAL4')!.status,
+          OrderStatus.accepted,
+        );
+      },
+    );
   });
 
   // -------------------------------------------------------------------- API
 
   group('SupabaseOrderApi.confirmOrderPickup', () {
-    test('POSTs the order id and code to the RPC and parses the row',
-        () async {
+    test('POSTs the order id and code to the RPC and parses the row', () async {
       late http.Request captured;
       final SupabaseOrderApi api = SupabaseOrderApi(
         client: MockClient((http.Request request) async {
           captured = request;
           return http.Response(
             jsonEncode(<String, dynamic>{
-              'id': 'uuid-1',
-              'order_id': '#NX4582',
-              'status': 'confirmed',
-              'status_changed_at': '2026-12-02T10:30:00Z',
+              'order': <String, dynamic>{
+                'id': 'uuid-1',
+                'order_id': '#NX4582',
+                'status': 'confirmed',
+                'status_changed_at': '2026-12-02T10:30:00Z',
+              },
             }),
             200,
             headers: <String, String>{'content-type': 'application/json'},
@@ -199,6 +251,7 @@ void main() {
         }),
         supabaseUrl: 'https://test.supabase.co',
         anonKey: 'test-anon-key',
+        idTokenProvider: () async => 'firebase-id-token',
       )..setUserId('seller-1');
 
       final Order updated = await api.confirmOrderPickup(
@@ -207,58 +260,49 @@ void main() {
       );
 
       expect(captured.method, 'POST');
-      expect(captured.url.path, '/rest/v1/rpc/confirm_order_pickup');
+      expect(captured.url.path, '/functions/v1/confirm-order-pickup');
+      expect(captured.headers['authorization'], 'Bearer firebase-id-token');
       final Map<String, dynamic> body =
           jsonDecode(captured.body) as Map<String, dynamic>;
-      expect(body['p_order_id'], '#NX4582');
-      expect(body['p_code'], '4582');
+      expect(body['orderId'], '#NX4582');
+      expect(body['code'], '4582');
       expect(updated.status, OrderStatus.confirmed);
       expect(updated.orderId, '#NX4582');
-      expect(
-        updated.statusChangedAt,
-        DateTime.parse('2026-12-02T10:30:00Z'),
-      );
+      expect(updated.statusChangedAt, DateTime.parse('2026-12-02T10:30:00Z'));
     });
 
-    test('also accepts the one-element array response shape', () async {
+    test('rejects a malformed Edge Function success payload', () async {
       final SupabaseOrderApi api = SupabaseOrderApi(
         client: MockClient((http.Request request) async {
           return http.Response(
-            jsonEncode(<Object>[
-              <String, dynamic>{
-                'order_id': '#NX4582',
-                'status': 'confirmed',
-              },
-            ]),
+            jsonEncode(<String, dynamic>{'unexpected': true}),
             200,
             headers: <String, String>{'content-type': 'application/json'},
           );
         }),
         supabaseUrl: 'https://test.supabase.co',
         anonKey: 'test-anon-key',
+        idTokenProvider: () async => 'firebase-id-token',
       )..setUserId('seller-1');
 
-      final Order updated = await api.confirmOrderPickup(
-        orderId: '#NX4582',
-        code: '4582',
+      await expectLater(
+        api.confirmOrderPickup(orderId: '#NX4582', code: '4582'),
+        throwsA(isA<PickupVerificationException>()),
       );
-      expect(updated.status, OrderStatus.confirmed);
     });
 
     test('maps invalid_completion_code to the wrong-code exception', () async {
       final SupabaseOrderApi api = SupabaseOrderApi(
         client: MockClient((http.Request request) async {
           return http.Response(
-            jsonEncode(<String, dynamic>{
-              'code': 'P0001',
-              'message': 'invalid_completion_code',
-            }),
+            jsonEncode(<String, dynamic>{'error': 'invalid_completion_code'}),
             400,
             headers: <String, String>{'content-type': 'application/json'},
           );
         }),
         supabaseUrl: 'https://test.supabase.co',
         anonKey: 'test-anon-key',
+        idTokenProvider: () async => 'firebase-id-token',
       )..setUserId('seller-1');
 
       await expectLater(
@@ -267,8 +311,7 @@ void main() {
       );
     });
 
-    test('a missing RPC is a verification failure, not a wrong code',
-        () async {
+    test('a missing RPC is a verification failure, not a wrong code', () async {
       final SupabaseOrderApi api = SupabaseOrderApi(
         client: MockClient((http.Request request) async {
           return http.Response(
@@ -282,6 +325,7 @@ void main() {
         }),
         supabaseUrl: 'https://test.supabase.co',
         anonKey: 'test-anon-key',
+        idTokenProvider: () async => 'firebase-id-token',
       )..setUserId('seller-1');
 
       await expectLater(
@@ -299,10 +343,7 @@ void main() {
           captured = request;
           return http.Response(
             jsonEncode(<Map<String, dynamic>>[
-              <String, dynamic>{
-                'order_id': '#NX4582',
-                'status': 'accepted',
-              },
+              <String, dynamic>{'order_id': '#NX4582', 'status': 'accepted'},
             ]),
             200,
             headers: <String, String>{'content-type': 'application/json'},
@@ -324,8 +365,11 @@ void main() {
     test('no matched row means the server already moved on', () async {
       final SupabaseOrderApi api = SupabaseOrderApi(
         client: MockClient((http.Request request) async {
-          return http.Response('[]', 200,
-              headers: <String, String>{'content-type': 'application/json'});
+          return http.Response(
+            '[]',
+            200,
+            headers: <String, String>{'content-type': 'application/json'},
+          );
         }),
         supabaseUrl: 'https://test.supabase.co',
         anonKey: 'test-anon-key',
@@ -344,35 +388,38 @@ void main() {
 
   // ------------------------------------------------------------------ store
 
-  test('applyRemoteOrder keeps local items when the response has none',
-      () async {
-    final Order local = _order(
-      id: 30,
-      orderId: '#KEEP',
-      status: OrderStatus.accepted,
-    );
-    await OrderStore.instance.setOrders(<Order>[local]);
-
-    await OrderStore.instance.applyRemoteOrder(
-      _order(
+  test(
+    'applyRemoteOrder keeps local items when the response has none',
+    () async {
+      final Order local = _order(
         id: 30,
         orderId: '#KEEP',
-        status: OrderStatus.confirmed,
-        items: const <OrderItem>[],
-      ),
-    );
+        status: OrderStatus.accepted,
+      );
+      await OrderStore.instance.setOrders(<Order>[local]);
 
-    final Order stored = OrderStore.instance.orderById('#KEEP')!;
-    expect(stored.status, OrderStatus.confirmed);
-    expect(stored.itemCount, 1);
-    expect(stored.items.single.productName, 'Fresh Tomatoes');
-  });
+      await OrderStore.instance.applyRemoteOrder(
+        _order(
+          id: 30,
+          orderId: '#KEEP',
+          status: OrderStatus.confirmed,
+          items: const <OrderItem>[],
+        ),
+      );
+
+      final Order stored = OrderStore.instance.orderById('#KEEP')!;
+      expect(stored.status, OrderStatus.confirmed);
+      expect(stored.itemCount, 1);
+      expect(stored.items.single.productName, 'Fresh Tomatoes');
+    },
+  );
 
   // ---------------------------------------------------------------- widgets
 
   group('OrderPickupCodeScreen', () {
-    testWidgets('a wrong code shows the error and does not navigate',
-        (WidgetTester tester) async {
+    testWidgets('a wrong code shows the error and does not navigate', (
+      WidgetTester tester,
+    ) async {
       _useTallViewport(tester);
       final Order order = _order(id: 40, orderId: '#UI-WRONG');
       await OrderStore.instance.setOrders(<Order>[order]);
@@ -405,15 +452,14 @@ void main() {
       );
 
       // Editing the code clears the error immediately.
-      await tester.enterText(
-        find.byKey(const Key('pickup-code-field')),
-        '45',
-      );
+      await tester.enterText(find.byKey(const Key('pickup-code-field')), '45');
       await tester.pump();
       expect(find.text('Incorrect code. Try again.'), findsNothing);
     });
 
-    testWidgets('a verified code completes the order', (WidgetTester tester) async {
+    testWidgets('a verified code returns the confirmed order to Active', (
+      WidgetTester tester,
+    ) async {
       _useTallViewport(tester);
       final Order order = _order(id: 41, orderId: '#UI-VALID');
       await OrderStore.instance.setOrders(<Order>[order]);
@@ -439,11 +485,14 @@ void main() {
 
       expect(repository.calls, 1);
       expect(repository.lastCode, '4582');
-      expect(find.text('Order completed'), findsOneWidget);
+      expect(find.text('My Orders'), findsOneWidget);
+      expect(find.text('#UI-VALID'), findsOneWidget);
+      expect(find.text('Order completed'), findsNothing);
     });
 
-    testWidgets('a verification failure stays on the screen',
-        (WidgetTester tester) async {
+    testWidgets('a verification failure stays on the screen', (
+      WidgetTester tester,
+    ) async {
       _useTallViewport(tester);
       final Order order = _order(id: 42, orderId: '#UI-ERROR');
       await OrderStore.instance.setOrders(<Order>[order]);
@@ -481,8 +530,9 @@ void main() {
       );
     });
 
-    testWidgets('a second tap while verifying does not submit twice',
-        (WidgetTester tester) async {
+    testWidgets('a second tap while verifying does not submit twice', (
+      WidgetTester tester,
+    ) async {
       _useTallViewport(tester);
       final Order order = _order(id: 43, orderId: '#UI-PENDING');
       await OrderStore.instance.setOrders(<Order>[order]);
@@ -513,11 +563,10 @@ void main() {
 
       expect(repository.calls, 1);
 
-      pending.complete(
-        order.copyWith(status: OrderStatus.confirmed),
-      );
+      pending.complete(order.copyWith(status: OrderStatus.confirmed));
       await tester.pumpAndSettle();
-      expect(find.text('Order completed'), findsOneWidget);
+      expect(find.text('My Orders'), findsOneWidget);
+      expect(find.text('#UI-PENDING'), findsOneWidget);
     });
   });
 }
@@ -547,7 +596,8 @@ Order _order({
   pickupType: PickupType.buyerPickup,
   statusChangedAt: statusChangedAt,
   buyerName: 'Buyer $id',
-  items: items ??
+  items:
+      items ??
       <OrderItem>[
         OrderItem(
           id: id * 10,
@@ -565,15 +615,13 @@ Order _order({
 /// Stubs only the network write; every other behaviour stays real.
 class _FakeOrderApi extends SupabaseOrderApi {
   _FakeOrderApi({this.result, this.error})
-    : super(
-        supabaseUrl: 'https://test.supabase.co',
-        anonKey: 'test-anon-key',
-      );
+    : super(supabaseUrl: 'https://test.supabase.co', anonKey: 'test-anon-key');
 
   final Order? result;
   final Object? error;
   String? lastOrderId;
   String? lastCode;
+  int confirmCalls = 0;
 
   @override
   void setUserId(String? userId) {}
@@ -583,6 +631,7 @@ class _FakeOrderApi extends SupabaseOrderApi {
     required Object orderId,
     required String code,
   }) async {
+    confirmCalls++;
     lastOrderId = orderId.toString();
     lastCode = code;
     if (error != null) throw error!;

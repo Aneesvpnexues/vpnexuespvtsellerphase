@@ -56,16 +56,18 @@ void main() {
         makeOrder('#ON1004', OrderStatus.delivered),
       ]);
 
-      expect(OrderStore.instance.activeOrdersCount, 1);
+      expect(OrderStore.instance.acceptedOrdersCount, 1);
       expect(OrderStore.instance.newOrdersCount, 1);
       expect(OrderStore.instance.newOrderIds, <String>['#ON1002']);
+      expect(OrderStore.instance.dashboardCounts.active, 2);
 
       // Accepting the pending order moves it out of "new" into "active".
       await OrderStore.instance.markOrder('#ON1002', OrderStatus.accepted);
 
-      expect(OrderStore.instance.activeOrdersCount, 2);
+      expect(OrderStore.instance.acceptedOrdersCount, 2);
       expect(OrderStore.instance.newOrdersCount, 0);
       expect(OrderStore.instance.newOrderIds, isEmpty);
+      expect(OrderStore.instance.dashboardCounts.active, 3);
     },
   );
 
@@ -77,13 +79,13 @@ void main() {
     ]);
 
     expect(OrderStore.instance.newOrdersCount, 2);
-    expect(OrderStore.instance.activeOrdersCount, 1);
+    expect(OrderStore.instance.acceptedOrdersCount, 1);
 
     await OrderStore.instance.markOrder('#ON2010', OrderStatus.delivered);
 
     expect(OrderStore.instance.newOrdersCount, 1);
     expect(OrderStore.instance.newOrderIds, <String>['#ON2011']);
-    expect(OrderStore.instance.activeOrdersCount, 1);
+    expect(OrderStore.instance.acceptedOrdersCount, 1);
   });
 
   test('the same order is never counted twice across both sources', () async {

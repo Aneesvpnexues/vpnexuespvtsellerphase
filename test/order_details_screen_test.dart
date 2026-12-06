@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fixtures/demo_orders.dart';
+
+import 'package:seller_app/data/order_store.dart';
+import 'package:seller_app/screens/order_details_screen.dart';
+import 'package:seller_app/screens/order_pickup_code_screen.dart';
 import 'package:seller_app/screens/my_orders_screen.dart';
 import 'package:seller_app/widgets/page_header.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Regression tests for bug SELLER-020: tapping a different order in
 /// My Orders must open *that* order's own summary (unique order id, buyer,
@@ -9,6 +16,12 @@ import 'package:seller_app/widgets/page_header.dart';
 /// fixed one for every row.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await OrderStore.instance.clear();
+    OrderStore.instance.enterSampleMode(DemoOrders.catalog);
+  });
 
   Future<void> openDetails(WidgetTester tester, String orderId) async {
     await tester.tap(find.text(orderId));
@@ -20,7 +33,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('every order opens its own details summary', (WidgetTester tester) async {
+  testWidgets('every order opens its own details summary', (
+    WidgetTester tester,
+  ) async {
     // Tall viewport so the whole artboard (list and details) is on screen.
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
@@ -89,5 +104,71 @@ void main() {
 
     // Back on the Orders page, ready to open the next order again.
     expect(find.text('My Orders'), findsOneWidget);
+  });
+
+  testWidgets('details remain scrollable and fit a narrow phone', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: OrderDetailsScreen(orderId: '#NX4582')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('order-details-scroll')),
+      findsOneWidget,
+    );
+    expect(find.text('Buyer Pickup'), findsWidgets);
+    expect(find.text('Delivery'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('order summary note and pickup delivery heading stay unclipped', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    OrderStore.instance.exitSampleMode();
+    final Order sample = DemoOrders.catalog.first.copyWith(
+      orderId: '#AN-TEST-20261203124025-FEE96298-P',
+      status: OrderStatus.accepted,
+    );
+    await OrderStore.instance.setOrders(<Order>[sample]);
+
+    await tester.pumpWidget(
+      MaterialApp(home: OrderDetailsScreen(orderId: sample.orderId)),
+    );
+    await tester.pumpAndSettle();
+
+    final Rect totalBand = tester.getRect(
+      find.byKey(const Key('order-summary-total-band')),
+    );
+    final Rect purchaseNote = tester.getRect(
+      find.text('Prices shown are at time of purchase'),
+    );
+    expect(purchaseNote.top, greaterThanOrEqualTo(totalBand.bottom + 6));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OrderPickupCodeScreen(orderId: sample.orderId, order: sample),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Rect deliveryHeading = tester.getRect(find.text('Delivery Details'));
+    final Rect deliverySubtitle = tester.getRect(
+      find.textContaining('Waiting for the buyer to arrive'),
+    );
+    expect(deliverySubtitle.top, greaterThanOrEqualTo(deliveryHeading.bottom));
+    expect(tester.takeException(), isNull);
   });
 }

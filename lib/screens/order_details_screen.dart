@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/currency.dart';
-import '../data/demo_orders.dart';
+import '../data/order_date_format.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
 import '../services/buyer_contact_launcher.dart';
@@ -54,11 +54,7 @@ class OrderDetailsScreen extends StatelessWidget {
     final OrderStore store = OrderStore.instance;
     final Order? stored = store.orderById(orderId);
     if (stored != null) return stored;
-    if (!store.hasOrders) {
-      for (final Order demo in DemoOrders.catalog) {
-        if (demo.orderId == orderId) return demo;
-      }
-    }
+    // No demo catalog fallback; rely on loaded store data.
     return Order(
       id: 0,
       orderId: orderId,
@@ -954,7 +950,7 @@ class _OrderHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final String dateLabel = date == null
         ? ''
-        : DemoOrders.formatDateTime(
+        : OrderDateFormat.formatDateTime(
             date!,
             languageCode: Localizations.localeOf(context).languageCode,
           );
@@ -1956,7 +1952,7 @@ class _DeliveryCard extends StatelessWidget {
     final bool isDelivery = order.pickupType == PickupType.delivery;
     final String dateLabel = order.expectedPickupDate == null
         ? '-'
-        : DemoOrders.formatDate(
+        : OrderDateFormat.formatDate(
             order.expectedPickupDate!,
             languageCode: Localizations.localeOf(context).languageCode,
           );
