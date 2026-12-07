@@ -7,6 +7,7 @@ import 'package:seller_app/screens/business_details_screen.dart';
 import 'package:seller_app/screens/location_screen.dart';
 import 'package:seller_app/screens/otp_screen.dart';
 import 'package:seller_app/screens/welcome_seller_screen.dart';
+import 'package:seller_app/services/app_environment.dart';
 import 'package:seller_app/services/auth_flow.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +30,7 @@ class _FakeAuthFlow extends AuthFlow {
 void main() {
   setUp(() async {
     AuthFlow.debugOverride = null;
+    AppEnvironment.debugForceTestAuthBypass = null;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final AppStorage storage = await AppStorage.create();
     await SessionStore.instance.attachStorage(storage);
@@ -39,6 +41,7 @@ void main() {
 
   tearDown(() {
     AuthFlow.debugOverride = null;
+    AppEnvironment.debugForceTestAuthBypass = null;
     SessionStore.instance.endSession();
     SellerProfileStore.instance.reset();
   });
@@ -52,7 +55,7 @@ void main() {
   }
 
   testWidgets(
-    'signup validates selected country and starts onboarding without OTP',
+    'debug signup persists once and starts onboarding without requesting OTP',
     (WidgetTester tester) async {
       String? checkedPhone;
       String? createdPhone;
@@ -60,6 +63,7 @@ void main() {
       int registrationCreates = 0;
       final _FakeAuthFlow auth = _FakeAuthFlow();
       AuthFlow.debugOverride = auth;
+      AppEnvironment.debugForceTestAuthBypass = true;
 
       await pumpPhone(
         tester,
@@ -99,7 +103,8 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).at(1), '771234567');
       await tester.tap(find.text('Create account'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
 
       expect(checkedPhone, '+94771234567');
       expect(createdPhone, '+94771234567');
@@ -113,6 +118,8 @@ void main() {
       expect(SessionStore.instance.userName, 'Test Seller');
       expect(SessionStore.instance.phone, '+94771234567');
       expect(SessionStore.instance.uid, isEmpty);
+      expect(SessionStore.instance.localUserId, 'pending-registration-id');
+      expect(SessionStore.instance.isTestSession, isTrue);
     },
   );
 

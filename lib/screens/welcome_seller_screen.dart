@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../data/country_codes.dart';
 import '../data/api_error.dart';
+import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
-import '../data/user_store.dart';
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 import '../theme/app_colors.dart';
@@ -31,9 +32,10 @@ import 'otp_screen.dart';
 ///   sent (see [_sendOtp]). A verified login continues on the OTP screen,
 ///   which restores the seller's data and routes to Home or the first
 ///   unfinished onboarding step.
-/// - Sign Up: Name + Phone only. "Create account" stores a *pending*
-///   registration in Supabase and starts onboarding at STEP 01 without OTP
-///   verification while that step is temporarily disabled.
+/// - Sign Up: Name + Phone only. "Create account" checks the number, then
+///   verifies it with Firebase OTP (the debug test-auth build uses its demo
+///   code) and only after verification stores the pending registration and
+///   starts onboarding at STEP 01.
 /// Both states share the terms footer.
 class WelcomeSellerScreen extends StatefulWidget {
   const WelcomeSellerScreen({
@@ -168,13 +170,6 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       widget.registrationChecker?.call(phoneE164) ??
       EdgeApi.instance.isRegistered(phone: phoneE164);
 
-  Future<Map<String, dynamic>> _createRegistration({
-    required String name,
-    required String phoneE164,
-  }) =>
-      widget.registrationCreator?.call(name: name, phoneE164: phoneE164) ??
-      SupabaseProductApi().createRegistration(name: name, phoneE164: phoneE164);
-
   @override
   void dispose() {
     AuthFlow.instance.autoVerified = null;
@@ -222,7 +217,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       final bool registered = await _isRegistered(e164);
       if (!mounted) return;
       if (!registered) {
-        await EdgeApi.instance.signOutAnonymous();
+        if (!AppEnvironment.testAuthBypassEnabled) {
+          await EdgeApi.instance.signOutAnonymous();
+        }
         if (!mounted) return;
         setState(() {
           _sending = false;
@@ -238,7 +235,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         );
         return;
       }
-      await EdgeApi.instance.signOutAnonymous();
+      if (!AppEnvironment.testAuthBypassEnabled) {
+        await EdgeApi.instance.signOutAnonymous();
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -293,7 +292,16 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => OtpScreen(phone: display)));
   }
 
-  /// Sign Up tab: save the pending registration and open onboarding directly.
+  /// Sign Up tab: Name + Phone only.
+  ///
+  /// 1. Check the number before anything else, so an existing seller is sent
+  ///    back to Login instead of creating a second account.
+  /// 2. Verify the number with Firebase OTP. The debug test-auth build
+  ///    accepts its demo code without sending an SMS; release builds always
+  ///    go through Firebase.
+  /// 3. Only after verification does the OTP screen write the pending
+  ///    registration row and open onboarding, so a failed/abandoned OTP never
+  ///    leaves an unverified registration behind.
   Future<void> _createAccount() async {
     if (_creating) return;
     final String name = _signUpName.text.trim();
@@ -313,6 +321,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     FocusScope.of(context).unfocus();
 
     final String e164 = '${_country.dial}$digits';
+    final String display = '${_country.dial} $digits';
     setState(() => _creating = true);
     try {
       final bool registered = await _isRegistered(e164);
@@ -328,47 +337,45 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         return;
       }
 
-      final Map<String, dynamic> registration = await _createRegistration(
-        name: name,
-        phoneE164: e164,
-      );
-      if (!mounted) return;
-
-      final String registrationId = (registration['id'] ?? '')
-          .toString()
-          .trim();
-      if (registrationId.isEmpty) {
-        setState(() => _creating = false);
-        _showError(
-          AppStrings.trOf(
-            context,
-            'Could not create your account. Please try again.',
-          ),
+      // A debug build with the explicit test-auth flag persists the same
+      // pending registration a production sign-up would create, but does not
+      // ask Firebase to send or verify an SMS. The separate local seller
+      // scope is deliberately not a Firebase UID or verification claim.
+      if (AppEnvironment.testAuthBypassEnabled) {
+        await _finishDebugRegistration(
+          name: name,
+          phoneDigits: digits,
+          phoneE164: e164,
         );
         return;
       }
 
-      final SellerProfileStore store = SellerProfileStore.instance;
-      store.reset();
-      store.registrationId = registrationId;
-      store.userId = registrationId;
-      UserStore.instance.register(
-        SellerAccount(name: name, phone: e164, email: '', password: ''),
-      );
-      store.save(
-        name: name,
-        mobile: e164,
-        email: '',
-        sellerType: store.sellerType,
-      );
-      SessionStore.instance.startSession(
-        phone: e164,
-        userName: name,
-        method: SessionStore.signupMethod,
-      );
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const Step01LocationScreen()),
-        (Route<dynamic> route) => false,
+      // A stale anonymous session can swallow the number about to be
+      // verified (`credential-already-in-use`). The test-auth bypass never
+      // creates one, so it has nothing to sign out of.
+      if (!AppEnvironment.testAuthBypassEnabled) {
+        await EdgeApi.instance.signOutAnonymous();
+      }
+      if (!mounted) return;
+
+      void openOtp() =>
+          _openRegistrationOtp(name: name, display: display);
+
+      AuthFlow.instance.autoVerified = openOtp;
+      await AuthFlow.instance.sendOtp(
+        e164: e164,
+        display: display,
+        onCodeSent: () {
+          // Instant verification can finish before codeSent; openOtp has
+          // already navigated in that case.
+          if (!mounted || AuthFlow.instance.verified) return;
+          openOtp();
+        },
+        onError: (String message) {
+          if (!mounted) return;
+          setState(() => _creating = false);
+          _showError(message);
+        },
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -387,10 +394,110 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       _showError(
         AppStrings.trOf(
           context,
+          'Could not check your account. Please check your connection and try again.',
+        ),
+      );
+    }
+  }
+
+  /// Completes only the development/test registration bypass.
+  ///
+  /// The backend row stays `pending` with `phone_verified = false`, exactly as
+  /// created by [SupabaseProductApi.createRegistration]. A future production
+  /// Firebase login remains responsible for the genuine verification/link
+  /// operation. The server's unique phone constraint is the final duplicate
+  /// guard if two clients pass the earlier registration lookup at once.
+  Future<void> _finishDebugRegistration({
+    required String name,
+    required String phoneDigits,
+    required String phoneE164,
+  }) async {
+    try {
+      final Map<String, dynamic> registration =
+          widget.registrationCreator != null
+          ? await widget.registrationCreator!(name: name, phoneE164: phoneE164)
+          : await SupabaseProductApi().createRegistration(
+              name: name,
+              phoneE164: phoneE164,
+            );
+      final String registrationId = (registration['id'] ?? '')
+          .toString()
+          .trim();
+      if (registrationId.isEmpty) {
+        throw const ApiException(
+          'Could not create your account. Please try again.',
+        );
+      }
+      if (!mounted) return;
+
+      final SellerProfileStore profile = SellerProfileStore.instance;
+      profile.reset();
+      profile.registrationId = registrationId;
+      profile.userId = registrationId;
+      profile.save(
+        name: name,
+        mobile: phoneE164,
+        email: '',
+        sellerType: profile.sellerType,
+      );
+      ProductStore.instance.userId = registrationId;
+      SessionStore.instance.startSession(
+        phone: phoneE164,
+        userName: name,
+        method: SessionStore.signupMethod,
+        localUserId: registrationId,
+      );
+
+      setState(() => _creating = false);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const Step01LocationScreen()),
+        (Route<dynamic> route) => false,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 409) {
+        _backToLogin(
+          phoneDigits,
+          message: AppStrings.trOf(
+            context,
+            'This mobile number already has an account. Please use Login.',
+          ),
+        );
+        return;
+      }
+      setState(() => _creating = false);
+      _showError(error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _creating = false);
+      _showError(
+        AppStrings.trOf(
+          context,
           'Could not create your account. Please check your connection and try again.',
         ),
       );
     }
+  }
+
+  /// Opens the OTP screen for a new registration. The pending registration
+  /// row is written only after the code is verified (see `OtpScreen`).
+  void _openRegistrationOtp({
+    required String name,
+    required String display,
+  }) {
+    AuthFlow.instance.autoVerified = null;
+    if (!mounted) return;
+    setState(() => _creating = false);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OtpScreen(
+          phone: display,
+          isRegistration: true,
+          pendingName: name,
+          registrationCreator: widget.registrationCreator,
+        ),
+      ),
+    );
   }
 
   @override

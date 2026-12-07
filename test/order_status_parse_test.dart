@@ -42,4 +42,44 @@ void main() {
     expect(OrderStatus.rejected.displayLabel, 'Rejected');
     expect(OrderStatus.cancelled.displayLabel, 'Cancelled');
   });
+
+  test('seller lifecycle permits only valid forward or closing transitions', () {
+    expect(
+      OrderStatus.pending.canTransitionTo(OrderStatus.accepted),
+      isTrue,
+    );
+    expect(
+      OrderStatus.pending.canTransitionTo(OrderStatus.rejected),
+      isTrue,
+    );
+    expect(
+      OrderStatus.pending.canTransitionTo(OrderStatus.delivered),
+      isFalse,
+    );
+    expect(
+      OrderStatus.accepted.canTransitionTo(OrderStatus.confirmed),
+      isTrue,
+    );
+    expect(
+      OrderStatus.confirmed.canTransitionTo(OrderStatus.delivered),
+      isTrue,
+    );
+    expect(
+      OrderStatus.confirmed.canTransitionTo(OrderStatus.rejected),
+      isFalse,
+    );
+
+    for (final OrderStatus terminal in <OrderStatus>[
+      OrderStatus.delivered,
+      OrderStatus.rejected,
+      OrderStatus.cancelled,
+    ]) {
+      expect(terminal.isTerminal, isTrue, reason: terminal.value);
+      expect(
+        terminal.canTransitionTo(OrderStatus.accepted),
+        isFalse,
+        reason: terminal.value,
+      );
+    }
+  });
 }

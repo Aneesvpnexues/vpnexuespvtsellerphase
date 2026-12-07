@@ -64,6 +64,65 @@ enum OrderStatus {
   static OrderStatus parseLabel(String? label) => parseStatus(label);
 }
 
+/// The seller-side lifecycle: pending → accepted → confirmed → delivered,
+/// with rejection/cancellation ending the order early.
+///
+/// Production writes go through `SellerOrderRepository`, which checks this
+/// before touching the store or the backend. `OrderStore.markOrder` stays a
+/// low-level state writer so timestamp/reconciliation code and sample orders
+/// can still record arbitrary snapshots.
+extension OrderStatusTransitions on OrderStatus {
+  bool get isTerminal =>
+      this == OrderStatus.delivered ||
+      this == OrderStatus.rejected ||
+      this == OrderStatus.cancelled;
+
+  /// How far through the happy path a status is; terminal statuses rank 0
+  /// because they are handled separately by [isTerminal].
+  int get progressRank => switch (this) {
+    OrderStatus.pending => 0,
+    OrderStatus.accepted => 1,
+    OrderStatus.confirmed => 2,
+    OrderStatus.delivered => 3,
+    OrderStatus.rejected || OrderStatus.cancelled => 0,
+  };
+
+  /// Whether the seller flow may move from this status to [next].
+  ///
+  /// Re-applying the current status is always allowed so callers are
+  /// idempotent; everything else must follow the lifecycle.
+  bool canTransitionTo(OrderStatus next) {
+    if (next == this) return true;
+    return switch (this) {
+      OrderStatus.pending =>
+        next == OrderStatus.accepted ||
+            next == OrderStatus.rejected ||
+            next == OrderStatus.cancelled,
+      OrderStatus.accepted =>
+        next == OrderStatus.confirmed ||
+            next == OrderStatus.rejected ||
+            next == OrderStatus.cancelled,
+      OrderStatus.confirmed => next == OrderStatus.delivered,
+      OrderStatus.delivered ||
+      OrderStatus.rejected ||
+      OrderStatus.cancelled => false,
+    };
+  }
+
+  /// Which status wins when a locally recorded status meets a freshly fetched
+  /// backend status.
+  ///
+  /// A terminal backend status always wins (another device finished the
+  /// order). A terminal local status survives a lagging backend row until the
+  /// write syncs. For two in-flight statuses the further one wins, so a
+  /// refresh can never move Confirmed back to Accepted.
+  OrderStatus preferRemote(OrderStatus remote) {
+    if (remote.isTerminal) return remote;
+    if (isTerminal) return this;
+    return remote.progressRank >= progressRank ? remote : this;
+  }
+}
+
 /// Dashboard grouping for an order's current status.
 ///
 /// Delivered orders are completed sales. Pending/accepted/confirmed orders are
@@ -773,8 +832,14 @@ class OrderStore extends ChangeNotifier {
             savedStatusTime == null) {
           return order;
         }
+        final OrderStatus effective = savedStatus == null
+            ? order.status
+            : savedStatus.preferRemote(order.status);
+        // Keep the override map in step with what the row actually shows, so
+        // statusOf() and the rendered card cannot disagree after a refresh.
+        if (savedStatus != null) _localStatus[order.orderId] = effective;
         return order.copyWith(
-          status: savedStatus ?? order.status,
+          status: effective,
           // Backend timestamps win; the local ones are offline fallbacks.
           statusChangedAt: _mergedStatusTime(
             order,
@@ -957,8 +1022,12 @@ class OrderStore extends ChangeNotifier {
               savedStatusTime == null) {
             return order;
           }
+          final OrderStatus effective = savedStatus == null
+              ? order.status
+              : savedStatus.preferRemote(order.status);
+          if (savedStatus != null) _localStatus[order.orderId] = effective;
           return order.copyWith(
-            status: savedStatus ?? order.status,
+            status: effective,
             statusChangedAt: _mergedStatusTime(
               order,
               savedStatus,
@@ -1014,11 +1083,13 @@ class OrderStore extends ChangeNotifier {
     final savedStatus = _localStatus[order.orderId];
     final savedTime = _deliveryTimes[order.orderId];
     final savedStatusTime = _statusTimes[order.orderId];
+    final OrderStatus? effective = savedStatus?.preferRemote(order.status);
+    if (effective != null) _localStatus[order.orderId] = effective;
     final Order orderToAdd =
         savedStatus == null && savedTime == null && savedStatusTime == null
         ? order
         : order.copyWith(
-            status: savedStatus ?? order.status,
+            status: effective ?? order.status,
             statusChangedAt: _mergedStatusTime(
               order,
               savedStatus,

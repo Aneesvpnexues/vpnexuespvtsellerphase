@@ -4,11 +4,13 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import 'api_config.dart';
 import 'api_error.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
+import 'session_store.dart';
 
 /// Returns the current Firebase ID token, or null when signed out.
 typedef IdTokenProvider = Future<String?> Function();
@@ -406,17 +408,41 @@ class SupabaseOrderApi {
   }
 
   void _ensureSignedIn() {
-    if ((_userId == null || _userId!.trim().isEmpty) &&
-        (AuthFlow.instance.firebaseUid == null ||
-            AuthFlow.instance.firebaseUid!.trim().isEmpty)) {
+    // The development OTP bypass intentionally creates no Firebase identity.
+    // It may exercise isolated in-memory sample orders, but it must never use
+    // the configured REST endpoint as a substitute for authenticated seller
+    // access. An unlabelled endpoint could be production, and its anon key is
+    // not a test-session authorization mechanism.
+    if (AppEnvironment.testAuthBypassEnabled) {
       throw const ApiException(
-        'You must be signed in to access orders. '
-        'Please complete phone OTP login and try again.',
+        'Development test sessions cannot access real orders.',
       );
     }
-    if (_userId == null || _userId!.trim().isEmpty) {
-      _userId = AuthFlow.instance.firebaseUid?.trim();
+    if (_userId != null && _userId!.trim().isNotEmpty) return;
+
+    final String? firebaseUid = AuthFlow.instance.firebaseUid;
+    if (firebaseUid != null && firebaseUid.trim().isNotEmpty) {
+      _userId = firebaseUid.trim();
+      return;
     }
+
+    // A debug test-auth session has no Firebase UID; its local seller scope
+    // is the only identity available. It is never treated as a Firebase UID.
+    final String sessionUid = SessionStore.instance.uid.trim();
+    if (sessionUid.isNotEmpty) {
+      _userId = sessionUid;
+      return;
+    }
+    final String localUserId = SessionStore.instance.localUserId.trim();
+    if (localUserId.isNotEmpty) {
+      _userId = localUserId;
+      return;
+    }
+
+    throw const ApiException(
+      'You must be signed in to access orders. '
+      'Please complete phone OTP login and try again.',
+    );
   }
 
   Map<String, String> get _headers => <String, String>{

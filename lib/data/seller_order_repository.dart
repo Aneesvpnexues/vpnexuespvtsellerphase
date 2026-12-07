@@ -5,6 +5,7 @@ import 'api_error.dart';
 import 'api_config.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
+import 'session_store.dart';
 import 'supabase_order_api.dart';
 import 'supabase_product_api.dart';
 import 'wallet_store.dart';
@@ -40,7 +41,7 @@ class SellerOrderRepository {
       store.setLoadError('Could not reach the orders service.');
       return;
     }
-    final String userId = AuthFlow.instance.firebaseUid?.trim() ?? '';
+    final String userId = _currentSellerId();
     if (userId.isEmpty) {
       store.setLoadError('Please sign in again to view your orders.');
       return;
@@ -79,6 +80,13 @@ class SellerOrderRepository {
       fallback: source?.status ?? status,
     );
     if (effective == status) return;
+    if (!effective.canTransitionTo(status)) {
+      debugPrint(
+        '[orders] ignored invalid status move for $orderId: '
+        '${effective.value} -> ${status.value}',
+      );
+      return;
+    }
 
     // Sample mode is local-only: a sample order must never PATCH a real row.
     if (store.sampleMode) {
@@ -96,8 +104,8 @@ class SellerOrderRepository {
         : (source?.id.toString() ?? orderId);
     if (backendOrderId.isEmpty) return;
     if (!ApiConfig.hasSupabaseCredentials) return;
-    final String? userId = AuthFlow.instance.firebaseUid?.trim();
-    if (userId == null || userId.isEmpty) return;
+    final String userId = _currentSellerId();
+    if (userId.isEmpty) return;
 
     try {
       _api.setUserId(userId);
@@ -206,6 +214,16 @@ class SellerOrderRepository {
     final DateTime? alreadyRecorded =
         source?.deliveredAt ?? store.deliveredAtOf(orderId);
 
+    if (effectiveStatus != OrderStatus.delivered &&
+        !effectiveStatus.canTransitionTo(OrderStatus.delivered)) {
+      // The order is not confirmed yet — a stale slide/retry must never jump
+      // it straight to Delivered or write a completion time.
+      debugPrint(
+        '[orders] ignored delivery for $orderId from ${effectiveStatus.value}',
+      );
+      return;
+    }
+
     // Sample mode records the completion locally and never PATCHes a real row.
     if (store.sampleMode) {
       if (effectiveStatus != OrderStatus.delivered ||
@@ -230,8 +248,8 @@ class SellerOrderRepository {
     final String backendOrderId = businessKey != null && businessKey.isNotEmpty
         ? businessKey
         : (source?.id.toString() ?? orderId);
-    final String? userId = AuthFlow.instance.firebaseUid?.trim();
-    if (userId == null || userId.isEmpty) {
+    final String userId = _currentSellerId();
+    if (userId.isEmpty) {
       throw const ApiException('Please sign in again to complete this order.');
     }
 
@@ -279,5 +297,18 @@ class SellerOrderRepository {
     );
     await store.applyRemoteOrder(completed);
     await WalletStore.instance.refresh();
+  }
+
+  /// Firebase UID when the OTP flow created one, otherwise the locally
+  /// persisted session UID. A debug test-auth session has neither, so it uses
+  /// the separate local seller scope (never treated as a Firebase UID).
+  static String _currentSellerId() {
+    final String? firebaseUid = AuthFlow.instance.firebaseUid;
+    if (firebaseUid != null && firebaseUid.trim().isNotEmpty) {
+      return firebaseUid.trim();
+    }
+    final String uid = SessionStore.instance.uid.trim();
+    if (uid.isNotEmpty) return uid;
+    return SessionStore.instance.localUserId.trim();
   }
 }

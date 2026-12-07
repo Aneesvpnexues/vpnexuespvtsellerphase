@@ -8,6 +8,8 @@ import 'api_config.dart';
 import 'api_error.dart';
 import 'product_store.dart';
 import 'seller_profile_store.dart';
+import 'session_store.dart';
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 
@@ -611,6 +613,17 @@ class SupabaseProductApi {
       return;
     }
 
+    // Debug test-auth sessions have no Firebase UID but still need a local
+    // seller scope for onboarding writes. It remains a separate value so it
+    // can never be written into `firebase_uid` (see [_isRegistrationId]).
+    if (AppEnvironment.testAuthBypassEnabled) {
+      final String localUserId = SessionStore.instance.localUserId.trim();
+      if (localUserId.isNotEmpty) {
+        userId = localUserId;
+        return;
+      }
+    }
+
     final String registrationId = SellerProfileStore.instance.registrationId
         .trim();
     if (registrationId.isNotEmpty) {
@@ -624,11 +637,19 @@ class SupabaseProductApi {
     );
   }
 
-  /// True when [id] is the pending-registration uuid rather than a Firebase
-  /// Auth UID — such a value must never be written into `firebase_uid`.
-  static bool _isRegistrationId(String id) =>
-      id.trim() == SellerProfileStore.instance.registrationId.trim() &&
-      id.trim().isNotEmpty;
+  /// True when [id] is a local (non-Firebase) seller scope — the pending
+  /// registration uuid, or the local id of a debug test-auth session. Such a
+  /// value must never be written into `firebase_uid`.
+  static bool _isRegistrationId(String id) {
+    final String trimmed = id.trim();
+    if (trimmed.isEmpty) return false;
+    if (trimmed == SellerProfileStore.instance.registrationId.trim()) {
+      return true;
+    }
+    return AppEnvironment.testAuthBypassEnabled &&
+        SessionStore.instance.isTestSession &&
+        trimmed == SessionStore.instance.localUserId.trim();
+  }
 
   /// The identity the seller's rows are keyed by, after [_ensureSignedIn].
   String get _identityId => userId!.trim();

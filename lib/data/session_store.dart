@@ -10,9 +10,10 @@ import 'app_storage.dart';
 /// [endSession] removes only the session record, so logging out never deletes
 /// the seller profile or the products.
 ///
-/// Login accepts exactly one credential pair — phone [validPhone] with OTP
-/// [validOtp] — regardless of which accounts exist in [UserStore]. These are
-/// test-only credentials; a local check like this is not production-secure.
+/// [validOtp] is the fixed demo code used only when the app is built with the
+/// debug test-auth bypass (see `AppEnvironment`). Production login is the
+/// Firebase phone-OTP flow in `AuthFlow`; the demo code is never accepted by
+/// that flow unless both debug mode and the explicit bypass define are on.
 class SessionStore extends ChangeNotifier {
   SessionStore({this._storage});
 
@@ -22,7 +23,7 @@ class SessionStore extends ChangeNotifier {
   static const String validPhone = '9876543210';
 
   /// The only OTP the Login flow accepts.
-  static const String validOtp = '786123';
+  static const String validOtp = '123123';
 
   /// [method] of a session opened by the Login (OTP) flow: the seller
   /// continues straight on the home page, on this launch and on relaunch.
@@ -38,6 +39,7 @@ class SessionStore extends ChangeNotifier {
   String _userName = '';
   String _method = '';
   String _uid = '';
+  String _localUserId = '';
 
   bool get isAuthenticated => _authenticated;
 
@@ -55,6 +57,18 @@ class SessionStore extends ChangeNotifier {
   /// when Firebase itself has not restored its own session yet. Empty for
   /// sign-up sessions, which never create a Firebase user.
   String get uid => _uid;
+
+  /// Non-Firebase seller scope used only by a debug test-auth session.
+  ///
+  /// This is the pending `seller_registrations.id` (or a legacy profile id)
+  /// that product/order rows are keyed by while the demo build has no
+  /// Firebase user. It is deliberately a separate field from [uid] so no
+  /// screen, API or persistence record can mistake it for a Firebase UID.
+  /// Empty for every normal production session.
+  String get localUserId => _localUserId;
+
+  /// Whether this is a debug test session with no Firebase identity.
+  bool get isTestSession => _localUserId.trim().isNotEmpty && _uid.isEmpty;
 
   /// Whether [phone] + [otp] is the fixed credential pair this build accepts.
   static bool credentialsValid({required String phone, required String otp}) =>
@@ -78,6 +92,7 @@ class SessionStore extends ChangeNotifier {
       _userName = map['userName'] as String? ?? '';
       _method = map['method'] as String? ?? '';
       _uid = map['uid'] as String? ?? '';
+      _localUserId = map['localUserId'] as String? ?? '';
       notifyListeners();
     } catch (_) {
       // Corrupt session record — treat as signed out.
@@ -93,11 +108,15 @@ class SessionStore extends ChangeNotifier {
   /// session already recorded, so a later `startSession` call that only
   /// refreshes the display name never drops the id. The session is persisted
   /// so an app relaunch restores it.
+  ///
+  /// [localUserId] is only ever set by the debug test-auth bypass and is
+  /// stored apart from [uid] — it is never treated as a Firebase identity.
   void startSession({
     required String phone,
     required String userName,
     required String method,
     String uid = '',
+    String localUserId = '',
   }) {
     _authenticated = true;
     _phone = phone.trim();
@@ -105,6 +124,9 @@ class SessionStore extends ChangeNotifier {
     _method = method;
     if (uid.trim().isNotEmpty) {
       _uid = uid.trim();
+    }
+    if (localUserId.trim().isNotEmpty) {
+      _localUserId = localUserId.trim();
     }
     notifyListeners();
     _persist();
@@ -118,6 +140,7 @@ class SessionStore extends ChangeNotifier {
     _userName = '';
     _method = '';
     _uid = '';
+    _localUserId = '';
     notifyListeners();
     final KeyValueStore? storage = _storage;
     if (storage != null) {
@@ -137,6 +160,7 @@ class SessionStore extends ChangeNotifier {
             'userName': _userName,
             'method': _method,
             'uid': _uid,
+            'localUserId': _localUserId,
           }),
         )
         .ignore();

@@ -1,0 +1,30 @@
+VP Nexues Seller App — 2026-12-07
+
+Completed work
+- Added a debug-only development authentication bypass guarded by both
+  `kDebugMode` and `APP_TEST_AUTH_BYPASS=true`.
+- Registration in the bypass path keeps name/phone validation and duplicate
+  protection, creates the existing pending registration record, leaves
+  `phone_verified` false, and opens onboarding without requesting Firebase SMS.
+- Login in the bypass path displays and validates the single configured demo
+  OTP: `123123`. It creates an isolated local test session without inventing a
+  Firebase UID or token.
+- Kept Firebase phone authentication unchanged for standard debug and release
+  builds.
+- Prevented local test-auth sessions from reading or changing real orders via
+  the configured Supabase REST endpoint.
+- Added lifecycle transition protections and regression coverage for terminal
+  order states and invalid status moves.
+- Audited the order pickup-code flow: real orders require Firebase-authorized,
+  backend pickup-code verification; only in-memory sample orders expose a test
+  code. No separate delivery OTP exists in this repository.
+- Added VS Code launch profiles:
+  - `VP Nexues — Debug (No SMS OTP)`
+  - `VP Nexues — Debug (Firebase OTP)`
+- Added the implementation/audit plan in
+  `docs/superpowers/plans/2026-12-07-seller-development-auth-order-lifecycle.md`.
+
+Verification note
+- Source whitespace validation (`git diff --check`) passed.
+- Flutter formatting, tests, and analysis could not run because the C: drive
+  has 0 GB free. Run them after freeing disk space before making a release.
