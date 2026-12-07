@@ -55,7 +55,21 @@ class WalletStore extends ChangeNotifier {
     try {
       final List<Map<String, dynamic>> rows =
           await SupabaseProductApi().fetchTransactions();
-      _txns = rows;
+      final Set<String> remoteOrderIds = rows
+          .where(_isCredit)
+          .map((Map<String, dynamic> t) => _orderId(t))
+          .where((String id) => id.isNotEmpty)
+          .toSet();
+      final List<Map<String, dynamic>> pendingLocal = _txns
+          .where((Map<String, dynamic> t) {
+            if (!_isCredit(t)) return false;
+            final String id = _orderId(t);
+            return id.isNotEmpty && !remoteOrderIds.contains(id);
+          })
+          .toList(growable: false);
+      _txns = pendingLocal.isEmpty
+          ? rows
+          : <Map<String, dynamic>>[...pendingLocal, ...rows];
       _loaded = true;
     } catch (_) {
       // Keep previous data; Profile shows zeros until a later refresh works.
@@ -63,6 +77,36 @@ class WalletStore extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  /// Returns true if a credit transaction already exists for [orderId].
+  bool hasCreditForOrder(String orderId) {
+    final String key = orderId.trim();
+    if (key.isEmpty) return false;
+    return _txns.any(
+      (Map<String, dynamic> t) => _isCredit(t) && _orderId(t) == key,
+    );
+  }
+
+  /// Records a sale credit locally so Home Sales Overview, Profile balance,
+  /// and WalletPage update immediately. Deduplicates by [orderId].
+  void recordOrderSale({
+    required String orderId,
+    required double amount,
+    DateTime? dateTime,
+  }) {
+    final String key = orderId.trim();
+    if (key.isEmpty || amount <= 0 || hasCreditForOrder(key)) return;
+    final Map<String, dynamic> entry = <String, dynamic>{
+      'type': 'credit',
+      'amount': amount,
+      'title': 'Order $key completed',
+      'order_id': key,
+      'created_at': (dateTime ?? DateTime.now()).toUtc().toIso8601String(),
+    };
+    _txns = <Map<String, dynamic>>[entry, ..._txns];
+    _loaded = true;
+    notifyListeners();
   }
 
   /// Clears the ledger on logout so the next seller never sees stale rows.
@@ -171,6 +215,9 @@ class WalletStore extends ChangeNotifier {
 
   static bool _isCredit(Map<String, dynamic> txn) =>
       (txn['type'] ?? '').toString().trim() == 'credit';
+
+  static String _orderId(Map<String, dynamic> txn) =>
+      (txn['order_id'] ?? '').toString().trim();
 
   static double _amount(Map<String, dynamic> txn) {
     final Object? raw = txn['amount'];

@@ -833,24 +833,40 @@ class _SalesCard extends StatelessWidget {
     }
   }
 
+  static DateTime _periodStart(WalletPeriod period) {
+    final DateTime now = DateTime.now();
+    switch (period) {
+      case WalletPeriod.week:
+        return DateTime(now.year, now.month, now.day - (now.weekday - 1));
+      case WalletPeriod.month:
+        return DateTime(now.year, now.month, 1);
+      case WalletPeriod.year:
+        return DateTime(now.year, 1, 1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([
         WalletStore.instance,
+        OrderStore.instance,
         GeoService.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
         final WalletPeriod period = store.period;
         final String countryCode = GeoService.instance.countryCode ?? 'IN';
-        // Use credited seller transactions as the shared source of truth so
-        // Home and Profile show the same monthly earnings/order counts.
         final double totalSales = store.earnedIn(period);
-        final int orders = store.ordersIn(period);
-        final int complete = orders;
-        final int progressCount = 0;
-        final double percent = orders == 0 ? 0.0 : 1.0;
+        final int creditedOrders = store.ordersIn(period);
+        final OrderCounts counts = OrderStore.instance.countsSince(
+          _periodStart(period),
+        );
+        final int complete = math.max(creditedOrders, counts.complete);
+        final int progressCount = counts.progress;
+        final int orders = complete + progressCount;
+        final double percent =
+            orders == 0 ? 0.0 : (complete / orders).clamp(0.0, 1.0);
 
         return Container(
           width: 362,
@@ -921,7 +937,7 @@ class _SalesCard extends StatelessWidget {
                 left: 14,
                 top: 104,
                 child: _SalesTrendPill(
-                  delta: orders == 0 ? '0%' : '100%',
+                  delta: '${(percent * 100).round()}%',
                   label: 'completed',
                 ),
               ),

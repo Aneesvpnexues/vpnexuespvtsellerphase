@@ -559,6 +559,50 @@ class OrderStore extends ChangeNotifier {
     );
   }
 
+  /// Period-filtered order counts for the Sales Overview card.
+  OrderCounts countsSince(DateTime start) {
+    final Map<String, OrderStatus> effective = <String, OrderStatus>{};
+    for (final OrderSummary entry in _feed) {
+      if (entry.orderId.isEmpty) continue;
+      effective.putIfAbsent(
+        entry.orderId,
+        () => _localStatus[entry.orderId] ?? entry.status,
+      );
+    }
+    for (final Order order in _orders) {
+      if (order.orderId.isEmpty) continue;
+      final OrderStatus status = _localStatus[order.orderId] ?? order.status;
+      final DateTime? stamp = status == OrderStatus.delivered
+          ? (order.deliveredAt ?? _deliveryTimes[order.orderId] ?? order.createdAt)
+          : order.createdAt;
+      if (stamp != null && stamp.toLocal().isBefore(start)) {
+        effective.remove(order.orderId);
+        continue;
+      }
+      effective[order.orderId] = status;
+    }
+
+    int complete = 0;
+    int progress = 0;
+    int other = 0;
+    for (final OrderStatus status in effective.values) {
+      switch (status.dashboardGroup) {
+        case OrderStatusGroup.complete:
+          complete++;
+        case OrderStatusGroup.progress:
+          progress++;
+        case OrderStatusGroup.other:
+          other++;
+      }
+    }
+    return OrderCounts(
+      total: effective.length,
+      complete: complete,
+      progress: progress,
+      other: other,
+    );
+  }
+
   Future<void> get ready => _ready;
 
   /// Publishes the orders currently shown in My Orders. Unchanged feeds do

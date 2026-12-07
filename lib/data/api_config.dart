@@ -45,7 +45,7 @@ class ApiConfig {
   static const String _configuredDeliveryPartnerSampleHandoverCode =
       String.fromEnvironment(
         'DELIVERY_PARTNER_SAMPLE_HANDOVER_CODE',
-        defaultValue: '1234',
+        defaultValue: '1321',
       );
 
   // Buyer-created orders reach this shared database with an empty
@@ -191,7 +191,7 @@ class ApiConfig {
     final String code = _runtimeDeliveryPartnerSampleHandoverCode.isNotEmpty
         ? _runtimeDeliveryPartnerSampleHandoverCode
         : _configuredDeliveryPartnerSampleHandoverCode.trim();
-    return code.isEmpty ? '1234' : code;
+    return code.isEmpty ? '1321' : code;
   }
 
   /// Whether the confirmation flow should require a Delivery Partner

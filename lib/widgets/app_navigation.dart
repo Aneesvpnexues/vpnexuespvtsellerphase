@@ -6,6 +6,7 @@ import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_order_repository.dart';
 import '../data/sales_store.dart';
+import '../data/wallet_store.dart';
 import '../screens/add_products_screen.dart';
 import '../screens/bank_detaile.dart';
 import '../screens/business_details_screen.dart';
@@ -217,12 +218,21 @@ void goToOrderConfirmation(
   DateTime? dateTime,
   Order? order,
 }) {
+  final double effectiveAmount = order?.finalTotal ?? amount;
+  final DateTime effectiveTime = dateTime ?? DateTime.now();
   SalesStore.instance.recordSale(
-    amount: order?.finalTotal ?? amount,
+    amount: effectiveAmount,
     itemsCount: order?.itemCount ?? itemsCount,
     orderId: orderId,
-    dateTime: dateTime ?? DateTime.now(),
+    dateTime: effectiveTime,
   );
+  if (order != null) {
+    WalletStore.instance.recordOrderSale(
+      orderId: order.orderId.isNotEmpty ? order.orderId : orderId,
+      amount: effectiveAmount,
+      dateTime: effectiveTime,
+    );
+  }
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),

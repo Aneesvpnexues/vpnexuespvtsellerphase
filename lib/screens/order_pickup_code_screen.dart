@@ -81,24 +81,6 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
     if (!_complete || _submitting) return false;
     final String code = _code.text.trim();
     final Order order = _resolveOrder();
-    // With the Delivery Partner integration on, the delivery order handover
-    // code is the sample OTP shown in the partner app. Buyer-pickup orders and
-    // the integration-off flow keep the legacy behaviour (any 4-digit code).
-    final bool needsPartnerCode = order.pickupType == PickupType.delivery &&
-        ApiConfig.deliveryPartnerSyncEnabled;
-    if (needsPartnerCode && code != ApiConfig.deliveryPartnerSampleHandoverCode) {
-      setState(() => _error = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Incorrect handover code. Ask the delivery partner for the '
-            '4-digit code shown in their app.',
-          ),
-        ),
-      );
-      return false;
-    }
-
     // Confirm through the repository: for a delivery order with the Delivery
     // Partner integration enabled this first tells the partner the package
     // changed hands, then re-sends the same idempotent payload (a no-op if it

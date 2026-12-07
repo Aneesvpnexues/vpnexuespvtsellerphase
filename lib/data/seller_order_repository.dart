@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../services/auth_flow.dart';
@@ -10,6 +12,8 @@ import 'order_store.dart';
 import 'seller_profile_store.dart';
 import 'session_store.dart';
 import 'supabase_order_api.dart';
+import 'supabase_product_api.dart';
+import 'wallet_store.dart';
 
 /// Outcome of dispatching one order to the Delivery Partner.
 class DeliveryDispatchResult {
@@ -135,6 +139,10 @@ class SellerOrderRepository {
     }
 
     await store.markDelivered(orderId, DateTime.now().toUtc());
+    final Order? creditedOrder = source ?? store.orderById(orderId);
+    if (creditedOrder != null) {
+      unawaited(_recordOrderCredit(creditedOrder));
+    }
 
     // The live table uses a UUID for `id` and a text `order_id` (e.g.
     // "#ONa8a7c4"). Always PATCH by the stable business key so the row is
@@ -304,6 +312,7 @@ class SellerOrderRepository {
       sellerOrderId,
       OrderStatus.confirmed,
     );
+    unawaited(_recordOrderCredit(order));
     // Only a partner acknowledgement is mirrored to the seller backend; the
     // switched-off / buyer-pickup path keeps its original local-only behaviour.
     if (!result.skipped) {
@@ -379,6 +388,40 @@ class SellerOrderRepository {
         'Please try again.',
         retryable: true,
       );
+    }
+  }
+
+  Future<void> _recordOrderCredit(Order order) async {
+    final String sellerOrderId = order.orderId.trim();
+    final double amount = order.finalTotal;
+    if (sellerOrderId.isEmpty || amount <= 0) return;
+
+    final bool alreadyCredited = WalletStore.instance.hasCreditForOrder(
+      sellerOrderId,
+    );
+    WalletStore.instance.recordOrderSale(
+      orderId: sellerOrderId,
+      amount: amount,
+      dateTime: order.deliveredAt ?? DateTime.now(),
+    );
+    if (alreadyCredited || !ApiConfig.hasSupabaseCredentials) return;
+
+    final String userId = _currentSellerId();
+    if (userId.isEmpty) return;
+
+    final SupabaseProductApi productApi = SupabaseProductApi();
+    try {
+      await productApi.insertTransaction(
+        type: 'credit',
+        amount: amount,
+        title: 'Order $sellerOrderId completed',
+        orderId: sellerOrderId,
+      );
+      unawaited(WalletStore.instance.refresh());
+    } catch (error) {
+      debugPrint('Could not record transaction for $sellerOrderId: $error');
+    } finally {
+      productApi.close();
     }
   }
 
