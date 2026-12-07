@@ -15,6 +15,7 @@ import 'artboard.dart';
 import 'bottom_nav_bar.dart';
 import 'hover_press.dart';
 import 'page_header.dart';
+import 'seller_avatar.dart';
 
 /// Shared chrome for the seller Profile screens — Zeplin "Android Compact -
 /// 151" (Account tab), "Android Compact - 152" (Business tab) and
@@ -591,21 +592,15 @@ class _SellerCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.avatarGreen,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      store.initials,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.surface,
-                      ),
+                  SellerAvatar(
+                    initials: store.initials,
+                    avatarUrl: store.avatarUrl,
+                    size: 48,
+                    backgroundColor: AppColors.avatarGreen,
+                    initialsStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.surface,
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -666,21 +661,15 @@ class _SellerCard extends StatelessWidget {
                 Positioned(
                   left: 22,
                   top: 15,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.avatarGreen,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      store.initials,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.surface,
-                      ),
+                  child: SellerAvatar(
+                    initials: store.initials,
+                    avatarUrl: store.avatarUrl,
+                    size: 48,
+                    backgroundColor: AppColors.avatarGreen,
+                    initialsStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.surface,
                     ),
                   ),
                 ),

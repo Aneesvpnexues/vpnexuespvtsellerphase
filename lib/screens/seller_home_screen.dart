@@ -338,7 +338,7 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount = OrderStore.instance.activeOrdersCount;
+        final activeCount = OrderStore.instance.dashboardCounts.active;
         final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
 
         return Container(

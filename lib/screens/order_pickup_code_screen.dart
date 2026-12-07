@@ -104,12 +104,7 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
       goToOrderConfirmation(
         context,
         orderId: widget.orderId,
-        // The sale recorded on the home Sales Overview is this order's own
-        // total and line count, not a fixed sample pair.
-        amount: shown.finalTotal,
-        itemsCount: shown.itemCount,
         order: shown,
-        dateTime: DateTime.now(),
       );
       return true;
     } on InvalidCompletionCodeException {

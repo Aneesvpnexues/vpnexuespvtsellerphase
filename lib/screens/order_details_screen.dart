@@ -117,7 +117,6 @@ class OrderDetailsScreen extends StatelessWidget {
           context,
           orderId: orderId,
           order: order,
-          dateTime: DateTime.now(),
         );
       case OrderStatus.delivered:
       case OrderStatus.rejected:
@@ -951,9 +950,7 @@ class _OrderHero extends StatelessWidget {
     final String dateLabel = date == null
         ? ''
         : OrderDateFormat.formatDateTime(
-            date!,
-            languageCode: Localizations.localeOf(context).languageCode,
-          );
+            date!);
     return Container(
       width: 362,
       decoration: BoxDecoration(
@@ -1952,10 +1949,7 @@ class _DeliveryCard extends StatelessWidget {
     final bool isDelivery = order.pickupType == PickupType.delivery;
     final String dateLabel = order.expectedPickupDate == null
         ? '-'
-        : OrderDateFormat.formatDate(
-            order.expectedPickupDate!,
-            languageCode: Localizations.localeOf(context).languageCode,
-          );
+        : OrderDateFormat.formatDate(order.expectedPickupDate!);
     final String note = (order.buyerNote?.isNotEmpty ?? false)
         ? order.buyerNote!
         : AppStrings.trOf(context, 'No note was added to this order.');
