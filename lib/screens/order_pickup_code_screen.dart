@@ -9,7 +9,9 @@ import '../data/order_date_format.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../l10n/app_strings.dart';
+import '../services/app_environment.dart';
 import '../services/buyer_contact_launcher.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -172,9 +174,12 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
       );
     }
     final Order order = loadedOrder;
-    final String? testCode = OrderStore.instance.samplePickupCodeFor(
-      widget.orderId,
-    );
+    final String? testCode =
+        OrderStore.instance.samplePickupCodeFor(widget.orderId) ??
+        (AppEnvironment.testDataWritesEnabled &&
+                SessionStore.instance.isTestSession
+            ? SessionStore.testOrderPickupCode
+            : null);
     final double codeCardHeight = testCode == null ? 218 : 242;
     const double headerTop = 73;
     const double segmentTop = 117;

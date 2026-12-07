@@ -39,7 +39,7 @@ class SupabaseProductApi {
 
   Future<List<Product>> fetchProducts() async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductReadAccess();
     // Backend enforcement: only return rows owned by this Firebase UID.
     // RLS or API-level filtering guarantees User A never sees User B's rows.
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/sellers_products').replace(
@@ -85,7 +85,7 @@ class SupabaseProductApi {
     List<String> imageUrls = const <String>[],
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductWriteAccess();
     final http.Response response = await _client.post(
       Uri.parse('$_supabaseUrl/rest/v1/sellers_products'),
       headers: _writeHeaders,
@@ -412,20 +412,21 @@ class SupabaseProductApi {
 
   Future<Product> updateProduct(Product product) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductWriteAccess();
     _ensureId(product.id, 'update');
-    // Backend enforcement: only the owning Firebase UID can update.
+    // Always use the authenticated/test-scoped owner, rather than trusting a
+    // stale Product object to choose the row or to rewrite its owner column.
     final http.Response response = await _client.patch(
-      _productUri(product.id, product.userId),
+      _productUri(product.id, userId!),
       headers: _writeHeaders,
-      body: jsonEncode(_rowFromProduct(product)),
+      body: jsonEncode(_rowFromProduct(product, userId: userId)),
     );
     return _productFromWriteResponse(response, 'Could not update the product.');
   }
 
   Future<void> deleteProduct(String id) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductWriteAccess();
     _ensureId(id, 'delete');
     // Backend enforcement: only the owning Firebase UID can delete.
     final http.Response response = await _client.delete(
@@ -442,7 +443,7 @@ class SupabaseProductApi {
   /// Requires `017_seller_transactions.sql` to have been run in Supabase.
   Future<List<Map<String, dynamic>>> fetchTransactions() async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductReadAccess();
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_transactions')
         .replace(
           queryParameters: <String, String>{
@@ -482,7 +483,7 @@ class SupabaseProductApi {
     DateTime? createdAt,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureProductWriteAccess();
 
     final String normalizedOrderId = orderId?.trim() ?? '';
     if (type == 'credit' && normalizedOrderId.isNotEmpty) {
@@ -635,6 +636,49 @@ class SupabaseProductApi {
       'You must be signed in to access your data. '
       'Please sign up or complete phone OTP login and try again.',
     );
+  }
+
+  /// Uses the owner id resolved from the exact test seller profile for product
+  /// reads. A newly registered test seller has no matched profile owner yet,
+  /// so it is limited to the local registration id instead.
+  void _ensureProductReadAccess() {
+    if (!AppEnvironment.testAuthBypassEnabled) {
+      _ensureSignedIn();
+      return;
+    }
+
+    final String testSellerId = SessionStore.instance.testOrderSellerId.trim();
+    final String localTestId = SessionStore.instance.localUserId.trim();
+    if (!AppEnvironment.testOrderReadsEnabled ||
+        !SessionStore.instance.isTestSession ||
+        localTestId.isEmpty) {
+      throw const ApiException(
+        'Development test sessions cannot access this seller\'s products.',
+      );
+    }
+
+    final String allowedOwner = testSellerId.isNotEmpty
+        ? testSellerId
+        : localTestId;
+    if (userId?.trim().isNotEmpty == true &&
+        userId!.trim() != allowedOwner) {
+      throw const ApiException(
+        'Development test sessions cannot access this seller\'s products.',
+      );
+    }
+    userId = allowedOwner;
+  }
+
+  /// Product mutation requires the extra test-data-write opt-in. It remains
+  /// unavailable to a local OTP bypass unless all debug guards are active.
+  void _ensureProductWriteAccess() {
+    _ensureProductReadAccess();
+    if (AppEnvironment.testAuthBypassEnabled &&
+        !AppEnvironment.testDataWritesEnabled) {
+      throw const ApiException(
+        'Development test sessions are read-only. Enable test data writes to modify products.',
+      );
+    }
   }
 
   /// True when [id] is a local (non-Firebase) seller scope — the pending
@@ -825,7 +869,8 @@ class SupabaseProductApi {
   /// The `seller_profiles` columns every lookup in this file selects.
   static const String _profileSelect =
       'user_id,display_name,phone_number,location,business_address,'
-      'business_name,seller_type,latitude,longitude,created_at,updated_at';
+      'business_name,seller_type,firebase_uid,latitude,longitude,created_at,'
+      'updated_at';
 
   /// [_profileSelect] without the STEP 01 coordinates. Used as a retry when a
   /// database that has not run `021_seller_registrations_setup.sql` answers
@@ -833,11 +878,18 @@ class SupabaseProductApi {
   /// just because those two columns are missing.
   static const String _profileSelectBase =
       'user_id,display_name,phone_number,location,business_address,'
+      'business_name,seller_type,firebase_uid,created_at,updated_at';
+
+  /// Fallback for databases that have not yet added `firebase_uid`. The
+  /// current test-order bridge simply falls back to the legacy profile id.
+  static const String _profileSelectLegacy =
+      'user_id,display_name,phone_number,location,business_address,'
       'business_name,seller_type,created_at,updated_at';
 
   static const List<String> _profileSelectVariants = <String>[
     _profileSelect,
     _profileSelectBase,
+    _profileSelectLegacy,
   ];
 
   /// Fetches up to 10 `seller_profiles` rows whose `phone_number` ends with
@@ -1495,7 +1547,10 @@ class SupabaseProductApi {
     };
   }
 
-  static Map<String, dynamic> _rowFromProduct(Product product) {
+  static Map<String, dynamic> _rowFromProduct(
+    Product product, {
+    String? userId,
+  }) {
     return <String, dynamic>{
       'product_name': product.name,
       'category': _categoryValue(product.category),
@@ -1504,7 +1559,7 @@ class SupabaseProductApi {
       'unit': _unitValue(product.unit),
       'product_descrption': product.description,
       'product_avaliblit': product.status.apiValue,
-      'user_id': product.userId.trim(),
+      'user_id': (userId ?? product.userId).trim(),
       'buyer_pickup_enabled': product.buyerPickupEnabled,
       'delivery_enabled': product.deliveryEnabled,
     };

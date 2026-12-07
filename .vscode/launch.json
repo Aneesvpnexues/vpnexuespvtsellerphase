@@ -8,7 +8,9 @@
       "program": "lib/main.dart",
       "flutterMode": "debug",
       "toolArgs": [
-        "--dart-define=APP_TEST_AUTH_BYPASS=true"
+        "--dart-define=APP_TEST_AUTH_BYPASS=true",
+        "--dart-define=APP_TEST_ORDER_READS=true",
+        "--dart-define=APP_TEST_DATA_WRITES=true"
       ]
     },
     {

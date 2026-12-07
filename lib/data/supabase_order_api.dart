@@ -38,7 +38,7 @@ class SupabaseOrderApi {
 
   Future<List<Order>> fetchOrders() async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderReadAccess();
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
       queryParameters: <String, String>{
         'select': '*,order_items!order_items_order_id_fkey(*)',
@@ -72,7 +72,7 @@ class SupabaseOrderApi {
 
   Future<Order?> fetchOrderById(String orderId) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderReadAccess();
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
       queryParameters: <String, String>{
         'select': '*,order_items!order_items_order_id_fkey(*)',
@@ -113,7 +113,7 @@ class SupabaseOrderApi {
     bool deliveryEnabled = false,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String now = DateTime.now().toUtc().toIso8601String();
     final String databaseId = _newUuid();
@@ -236,7 +236,7 @@ class SupabaseOrderApi {
     OrderStatus? expectedStatus,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String backendOrderId = orderId.toString();
     final Map<String, dynamic> body = <String, dynamic>{
@@ -287,7 +287,23 @@ class SupabaseOrderApi {
     required String code,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
+
+    // The production endpoint verifies a Firebase ID token before checking
+    // the buyer's order-specific code. A local no-SMS test session has no
+    // token by design, so the explicitly enabled test-data workflow uses its
+    // own visible code and the same guarded status write instead. This branch
+    // cannot run in a release/Firebase-OTP build.
+    if (AppEnvironment.testDataWritesEnabled) {
+      if (code.trim() != SessionStore.testOrderPickupCode) {
+        throw const InvalidCompletionCodeException();
+      }
+      return updateOrderStatus(
+        orderId: orderId,
+        status: OrderStatus.confirmed,
+        expectedStatus: OrderStatus.accepted,
+      );
+    }
 
     final String? token = await _idTokenProvider();
     if (token == null || token.trim().isEmpty) {
@@ -376,7 +392,7 @@ class SupabaseOrderApi {
 
   Future<void> deleteOrder(Object orderId) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String backendOrderId = orderId.toString();
     final http.Response response = await _client.delete(
@@ -407,17 +423,18 @@ class SupabaseOrderApi {
     }
   }
 
-  void _ensureSignedIn() {
-    // The development OTP bypass intentionally creates no Firebase identity.
-    // It may exercise isolated in-memory sample orders, but it must never use
-    // the configured REST endpoint as a substitute for authenticated seller
-    // access. An unlabelled endpoint could be production, and its anon key is
-    // not a test-session authorization mechanism.
+  /// Allows a mutation only for the explicitly opted-in, matched test seller.
+  /// Normal sessions keep the original Firebase/session identity resolution.
+  void _ensureOrderWriteAccess() {
     if (AppEnvironment.testAuthBypassEnabled) {
-      throw const ApiException(
-        'Development test sessions cannot access real orders.',
-      );
+      _ensureTestOrderAccess(writes: true);
+      return;
     }
+
+    _ensureNormalSellerId();
+  }
+
+  void _ensureNormalSellerId() {
     if (_userId != null && _userId!.trim().isNotEmpty) return;
 
     final String? firebaseUid = AuthFlow.instance.firebaseUid;
@@ -426,8 +443,8 @@ class SupabaseOrderApi {
       return;
     }
 
-    // A debug test-auth session has no Firebase UID; its local seller scope
-    // is the only identity available. It is never treated as a Firebase UID.
+    // A non-Firebase onboarding session has no Firebase UID; its local seller
+    // scope is the only identity available. It is never treated as one.
     final String sessionUid = SessionStore.instance.uid.trim();
     if (sessionUid.isNotEmpty) {
       _userId = sessionUid;
@@ -443,6 +460,36 @@ class SupabaseOrderApi {
       'You must be signed in to access orders. '
       'Please complete phone OTP login and try again.',
     );
+  }
+
+  /// Read access for a designated debug test session.
+  ///
+  /// The local OTP bypass never creates a Firebase user or token. It may read
+  /// only the owner id resolved from the exact matching seller profile, and
+  /// only when the developer has separately enabled test order reads.
+  void _ensureOrderReadAccess() {
+    if (AppEnvironment.testAuthBypassEnabled) {
+      _ensureTestOrderAccess(writes: false);
+      return;
+    }
+    _ensureNormalSellerId();
+  }
+
+  void _ensureTestOrderAccess({required bool writes}) {
+    final String testSellerId = SessionStore.instance.testOrderSellerId.trim();
+    if (!AppEnvironment.testOrderReadsEnabled ||
+        !SessionStore.instance.isTestSession ||
+        testSellerId.isEmpty ||
+        _userId?.trim() != testSellerId) {
+      throw const ApiException(
+        'Development test sessions cannot access real orders.',
+      );
+    }
+    if (writes && !AppEnvironment.testDataWritesEnabled) {
+      throw const ApiException(
+        'Development test sessions are read-only. Enable test data writes to modify orders.',
+      );
+    }
   }
 
   Map<String, String> get _headers => <String, String>{

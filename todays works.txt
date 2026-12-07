@@ -11,8 +11,24 @@ Completed work
   Firebase UID or token.
 - Kept Firebase phone authentication unchanged for standard debug and release
   builds.
-- Prevented local test-auth sessions from reading or changing real orders via
-  the configured Supabase REST endpoint.
+- Added a separately gated (`APP_TEST_ORDER_READS=true`) debug-only test-data
+  path for existing sellers. After the demo OTP, the app resolves the exact
+  matched seller profile and queries only that profile's stored Firebase owner
+  ID (or its legacy profile ID when no Firebase owner is stored). It does not
+  create a Firebase token or hardcode a particular user.
+- Added `APP_TEST_DATA_WRITES=true` to the no-SMS debug launch profile. With
+  all three debug flags enabled, the matched test seller can fetch, add, edit
+  and delete their products; read their wallet data; and progress only their
+  own orders through the normal lifecycle. The owner ID remains part of every
+  product and order request, so a different seller's rows cannot be selected
+  by the app. The same scoped data refresh runs after the debug test session
+  is restored on an app restart.
+- The debug pickup step uses a test-only guarded status update because the
+  production pickup endpoint requires a real Firebase token. Standard Firebase
+  OTP builds keep the server-side pickup-code verification unchanged.
+- Added regression coverage for the order-read opt-in, owner-ID mismatch,
+  blocked writes, explicitly enabled order/product writes, and test-session
+  persistence.
 - Added lifecycle transition protections and regression coverage for terminal
   order states and invalid status moves.
 - Audited the order pickup-code flow: real orders require Firebase-authorized,
@@ -27,4 +43,6 @@ Completed work
 Verification note
 - Source whitespace validation (`git diff --check`) passed.
 - Flutter formatting, tests, and analysis could not run because the C: drive
-  has 0 GB free. Run them after freeing disk space before making a release.
+  has 0 GB free. A targeted `dart format` check was started but did not
+  complete and was stopped; run formatting, tests and analysis after freeing
+  disk space before making a release.

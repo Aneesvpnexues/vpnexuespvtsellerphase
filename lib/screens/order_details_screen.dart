@@ -141,9 +141,14 @@ class OrderDetailsScreen extends StatelessWidget {
           orderId,
           fallback: order.status,
         );
-        final String? slideLabel = _slideLabelFor(status);
+        final bool isReadOnlyTestOrder =
+            SellerOrderRepository.isReadOnlyTestOrderSession;
+        final String? slideLabel = isReadOnlyTestOrder
+            ? null
+            : _slideLabelFor(status);
         final bool canReject =
-            status == OrderStatus.pending || status == OrderStatus.accepted;
+            !isReadOnlyTestOrder &&
+            (status == OrderStatus.pending || status == OrderStatus.accepted);
 
         // Delivered orders show the moment the status changed, not the
         // original order date (BUG-002); My Orders renders the exact same
@@ -169,7 +174,9 @@ class OrderDetailsScreen extends StatelessWidget {
         final double slideTop = canReject ? actionsTop + 48 + 16 : actionsTop;
 
         double canvasHeight = deliveryTop + deliveryHeight + 28;
-        if (slideLabel != null) {
+        if (isReadOnlyTestOrder) {
+          canvasHeight = actionsTop + _ReadOnlyTestNotice.height + 28;
+        } else if (slideLabel != null) {
           canvasHeight = slideTop + 58 + 28;
         } else if (canReject) {
           canvasHeight = actionsTop + 48 + 28;
@@ -237,6 +244,14 @@ class OrderDetailsScreen extends StatelessWidget {
                         onTap: () => unawaited(_confirmReject(context)),
                       ),
                     ),
+                  if (isReadOnlyTestOrder)
+                    Positioned(
+                      left: 22,
+                      top: actionsTop,
+                      width: 368,
+                      height: _ReadOnlyTestNotice.height,
+                      child: const _ReadOnlyTestNotice(),
+                    ),
                   if (slideLabel != null)
                     Positioned(
                       left: 22,
@@ -252,6 +267,56 @@ class OrderDetailsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A test session without the dedicated data-write flag cannot change existing
+/// backend orders. The notice replaces the normal order actions instead of
+/// leaving controls that appear tappable but have no authorised effect.
+class _ReadOnlyTestNotice extends StatelessWidget {
+  const _ReadOnlyTestNotice();
+
+  static const double height = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label:
+          'Development test mode. These existing orders are available for viewing only.',
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.attentionAmberBg,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          border: Border.all(color: const Color(0x667B5B0D)),
+        ),
+        child: const Row(
+          children: <Widget>[
+            Icon(
+              Icons.visibility_outlined,
+              size: 18,
+              color: AppColors.attentionAmber,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Development mode: existing orders are view only.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.attentionAmber,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

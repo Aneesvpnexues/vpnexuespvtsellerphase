@@ -54,6 +54,21 @@ void main() {
     expect(restored.uid, '');
   });
 
+  test('a debug test-order owner scope survives a relaunch', () async {
+    final SessionStore store = await relaunch();
+    store.startSession(
+      phone: '+91 98765 43210',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    final SessionStore restored = await relaunch();
+    expect(restored.isTestSession, isTrue);
+    expect(restored.testOrderSellerId, 'stored-firebase-owner-id');
+  });
+
   test('refreshing a session keeps the uid that is already recorded', () async {
     final SessionStore store = await relaunch();
     store.startSession(

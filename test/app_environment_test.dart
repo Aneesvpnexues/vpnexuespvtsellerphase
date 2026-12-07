@@ -1,18 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:seller_app/data/api_error.dart';
+import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/session_store.dart';
 import 'package:seller_app/data/supabase_order_api.dart';
+import 'package:seller_app/data/supabase_product_api.dart';
 import 'package:seller_app/services/app_environment.dart';
 import 'package:seller_app/services/auth_flow.dart';
 
 void main() {
   setUp(() {
     AppEnvironment.debugForceTestAuthBypass = null;
+    AppEnvironment.debugForceTestOrderReads = null;
+    AppEnvironment.debugForceTestDataWrites = null;
+    SessionStore.instance.endSession();
   });
 
   tearDown(() {
     AppEnvironment.debugForceTestAuthBypass = null;
+    AppEnvironment.debugForceTestOrderReads = null;
+    AppEnvironment.debugForceTestDataWrites = null;
+    SessionStore.instance.endSession();
   });
 
   test('test authentication bypass needs an explicit debug opt-in', () {
@@ -64,5 +73,181 @@ void main() {
       ),
     );
     expect(requests, 0);
+  });
+
+  test('an explicitly enabled local test session can read only its owner',
+      () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    final List<http.Request> requests = <http.Request>[];
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request request) async {
+        requests.add(request);
+        return http.Response('[]', 200);
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('stored-firebase-owner-id');
+
+    await expectLater(api.fetchOrders(), completion(isEmpty));
+    expect(requests, hasLength(1));
+    expect(
+      requests.single.url.queryParameters['seller_id'],
+      'eq.stored-firebase-owner-id',
+    );
+    api.close();
+  });
+
+  test('a local test session cannot read a different seller owner', () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    var requests = 0;
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request request) async {
+        requests++;
+        return http.Response('[]', 200);
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('another-seller');
+
+    await expectLater(api.fetchOrders(), throwsA(isA<ApiException>()));
+    expect(requests, 0);
+    api.close();
+  });
+
+  test('the debug order-read opt-in never permits an order write', () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    var requests = 0;
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request request) async {
+        requests++;
+        return http.Response('[]', 200);
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('stored-firebase-owner-id');
+
+    await expectLater(
+      api.updateOrderStatus(
+        orderId: '#TEST1',
+        status: OrderStatus.accepted,
+      ),
+      throwsA(
+        isA<ApiException>().having(
+          (ApiException error) => error.message,
+          'message',
+          'Development test sessions are read-only. Enable test data writes to modify orders.',
+        ),
+      ),
+    );
+    expect(requests, 0);
+    api.close();
+  });
+
+  test('the explicit test-data write opt-in can update only the matched order',
+      () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    AppEnvironment.debugForceTestDataWrites = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    final List<http.Request> requests = <http.Request>[];
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request request) async {
+        requests.add(request);
+        return http.Response(
+          '[{"id": 1, "order_id": "#TEST1", '
+          '"seller_id": "stored-firebase-owner-id", '
+          '"status": "accepted"}]',
+          200,
+        );
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('stored-firebase-owner-id');
+
+    final Order updated = await api.updateOrderStatus(
+      orderId: '#TEST1',
+      status: OrderStatus.accepted,
+      expectedStatus: OrderStatus.pending,
+    );
+
+    expect(updated.status, OrderStatus.accepted);
+    expect(requests, hasLength(1));
+    expect(requests.single.method, 'PATCH');
+    expect(
+      requests.single.url.queryParameters['seller_id'],
+      'eq.stored-firebase-owner-id',
+    );
+    api.close();
+  });
+
+  test('the explicit test-data write opt-in scopes product reads and writes',
+      () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    AppEnvironment.debugForceTestDataWrites = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    final List<http.Request> requests = <http.Request>[];
+    final SupabaseProductApi api = SupabaseProductApi(
+      client: MockClient((http.Request request) async {
+        requests.add(request);
+        return http.Response(request.method == 'GET' ? '[]' : '', 204);
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    );
+
+    await expectLater(api.fetchProducts(), completion(isEmpty));
+    await api.deleteProduct('product-1');
+
+    expect(requests, hasLength(2));
+    for (final http.Request request in requests) {
+      expect(
+        request.url.queryParameters['user_id'],
+        'eq.stored-firebase-owner-id',
+      );
+    }
+    expect(requests.last.method, 'DELETE');
+    api.close();
   });
 }

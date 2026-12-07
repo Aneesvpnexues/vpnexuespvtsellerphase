@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import 'api_error.dart';
 import 'api_config.dart';
@@ -94,6 +95,13 @@ class SellerOrderRepository {
       return;
     }
 
+    if (isReadOnlyTestOrderSession) {
+      store.setLoadError(
+        'Development test orders are read-only. Sign in with Firebase OTP to change an order.',
+      );
+      return;
+    }
+
     await store.markOrder(orderId, status);
 
     // The live table uses a UUID for `id` and a text `order_id` (e.g.
@@ -165,7 +173,15 @@ class SellerOrderRepository {
       return store.orderById(orderId) ?? sample;
     }
 
-    final String? userId = AuthFlow.instance.firebaseUid?.trim();
+    if (isReadOnlyTestOrderSession) {
+      throw const PickupVerificationException(
+        'Development test orders are read-only. Sign in with Firebase OTP to confirm pickup.',
+      );
+    }
+
+    final String? userId = AppEnvironment.testDataWritesEnabled
+        ? _currentSellerId()
+        : AuthFlow.instance.firebaseUid?.trim();
     if (!ApiConfig.hasSupabaseCredentials || userId == null || userId.isEmpty) {
       throw const PickupVerificationException(
         'Internet needed to verify code.',
@@ -232,6 +248,12 @@ class SellerOrderRepository {
         await store.markDelivered(orderId, DateTime.now().toUtc());
       }
       return;
+    }
+
+    if (isReadOnlyTestOrderSession) {
+      throw const ApiException(
+        'Development test orders are read-only. Sign in with Firebase OTP to complete an order.',
+      );
     }
 
     if (!ApiConfig.hasSupabaseCredentials) {
@@ -301,8 +323,14 @@ class SellerOrderRepository {
 
   /// Firebase UID when the OTP flow created one, otherwise the locally
   /// persisted session UID. A debug test-auth session has neither, so it uses
-  /// the separate local seller scope (never treated as a Firebase UID).
+  /// the separately resolved test-data owner id. That id is allowed only when
+  /// all three debug flags are active and is never a Firebase identity.
   static String _currentSellerId() {
+    if (AppEnvironment.testAuthBypassEnabled) {
+      final String testOrderSellerId = SessionStore.instance.testOrderSellerId
+          .trim();
+      if (testOrderSellerId.isNotEmpty) return testOrderSellerId;
+    }
     final String? firebaseUid = AuthFlow.instance.firebaseUid;
     if (firebaseUid != null && firebaseUid.trim().isNotEmpty) {
       return firebaseUid.trim();
@@ -311,4 +339,13 @@ class SellerOrderRepository {
     if (uid.isNotEmpty) return uid;
     return SessionStore.instance.localUserId.trim();
   }
+
+  /// A no-SMS debug session is read-only unless the separate test-data-write
+  /// flag is enabled. This is public for screens to render a clear,
+  /// non-tappable state when only reads are authorized.
+  static bool get isReadOnlyTestOrderSession =>
+      AppEnvironment.testOrderReadsEnabled &&
+      !AppEnvironment.testDataWritesEnabled &&
+      SessionStore.instance.isTestSession &&
+      SessionStore.instance.testOrderSellerId.trim().isNotEmpty;
 }

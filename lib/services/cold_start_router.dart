@@ -15,6 +15,7 @@ import '../screens/location_confirm_screen.dart';
 import '../screens/seller_home_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/welcome_seller_screen.dart';
+import 'app_environment.dart';
 import 'auth_flow.dart';
 import 'onboarding_flow.dart';
 import 'session_guard.dart';
@@ -154,7 +155,15 @@ class ColdStartRouter {
       }
 
       final SellerProfileStore store = SellerProfileStore.instance;
-      ProductStore.instance.userId = uid;
+      // A no-SMS test login deliberately has no Firebase UID. Its persisted
+      // server owner is safe to use only while the explicit debug test-data
+      // read guard is active; otherwise a local session remains offline-only.
+      final String testDataOwner = AppEnvironment.testOrderReadsEnabled &&
+              session.isTestSession
+          ? session.testOrderSellerId.trim()
+          : '';
+      final String dataOwner = uid.isNotEmpty ? uid : testDataOwner;
+      ProductStore.instance.userId = dataOwner;
       if (uid.isNotEmpty) store.userId = uid;
 
       // --- is the session still real? ------------------------------------
@@ -170,7 +179,7 @@ class ColdStartRouter {
       // and there is no Firebase identity to query anything with. Wiring the
       // registration id above is all that is needed — a phone-only match
       // could land on somebody else's row.
-      if (uid.isEmpty) return;
+      if (dataOwner.isEmpty) return;
 
       // --- refresh this seller's data ------------------------------------
       // No pre-clear: `refresh` replaces the remote rows and keeps the
@@ -180,7 +189,9 @@ class ColdStartRouter {
       // still costs the seller nothing.
       WalletStore.instance.reset();
 
-      LocationConfirmScreen.retryPendingLocation(uid: uid, phone: phone);
+      if (uid.isNotEmpty) {
+        LocationConfirmScreen.retryPendingLocation(uid: uid, phone: phone);
+      }
 
       try {
         await SellerProductRepository().refresh(ProductStore.instance);
@@ -198,6 +209,10 @@ class ColdStartRouter {
 
       // Pull the wallet ledger in the background — Profile reads it later.
       unawaited(WalletStore.instance.refresh());
+
+      // A test-data session has no Firebase identity and must not run the
+      // authenticated profile/bank/KYC merge below.
+      if (uid.isEmpty) return;
 
       if (phone.trim().isNotEmpty) {
         await _mergeServerCompletion(uid: uid, phone: phone, store: store);

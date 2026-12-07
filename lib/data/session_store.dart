@@ -25,6 +25,11 @@ class SessionStore extends ChangeNotifier {
   /// The only OTP the Login flow accepts.
   static const String validOtp = '123123';
 
+  /// Four-digit code used only by the separately opted-in debug test-data
+  /// workflow to advance a designated test order from Accepted to Confirmed.
+  /// This is not a login OTP and is never accepted in a Firebase session.
+  static const String testOrderPickupCode = '4582';
+
   /// [method] of a session opened by the Login (OTP) flow: the seller
   /// continues straight on the home page, on this launch and on relaunch.
   static const String loginMethod = 'login';
@@ -40,6 +45,7 @@ class SessionStore extends ChangeNotifier {
   String _method = '';
   String _uid = '';
   String _localUserId = '';
+  String _testOrderSellerId = '';
 
   bool get isAuthenticated => _authenticated;
 
@@ -67,6 +73,13 @@ class SessionStore extends ChangeNotifier {
   /// Empty for every normal production session.
   String get localUserId => _localUserId;
 
+  /// The owner id read from the exact seller profile selected during an
+  /// explicitly enabled debug login. It may be that profile's stored Firebase
+  /// UID or its legacy profile id, but it is never treated as a Firebase
+  /// session identity. It exists solely to scope explicitly enabled test-data
+  /// reads and writes.
+  String get testOrderSellerId => _testOrderSellerId;
+
   /// Whether this is a debug test session with no Firebase identity.
   bool get isTestSession => _localUserId.trim().isNotEmpty && _uid.isEmpty;
 
@@ -93,6 +106,7 @@ class SessionStore extends ChangeNotifier {
       _method = map['method'] as String? ?? '';
       _uid = map['uid'] as String? ?? '';
       _localUserId = map['localUserId'] as String? ?? '';
+      _testOrderSellerId = map['testOrderSellerId'] as String? ?? '';
       notifyListeners();
     } catch (_) {
       // Corrupt session record — treat as signed out.
@@ -111,12 +125,15 @@ class SessionStore extends ChangeNotifier {
   ///
   /// [localUserId] is only ever set by the debug test-auth bypass and is
   /// stored apart from [uid] — it is never treated as a Firebase identity.
+  /// [testOrderSellerId] is an independently resolved server owner id used
+  /// only for explicitly enabled test-data access in that same debug session.
   void startSession({
     required String phone,
     required String userName,
     required String method,
     String uid = '',
     String localUserId = '',
+    String testOrderSellerId = '',
   }) {
     _authenticated = true;
     _phone = phone.trim();
@@ -124,9 +141,20 @@ class SessionStore extends ChangeNotifier {
     _method = method;
     if (uid.trim().isNotEmpty) {
       _uid = uid.trim();
+      _localUserId = '';
+      _testOrderSellerId = '';
     }
     if (localUserId.trim().isNotEmpty) {
+      // A no-SMS test login is explicitly not a Firebase session. Clear a
+      // stale UID from a previous production login before marking it local.
+      _uid = '';
       _localUserId = localUserId.trim();
+      // A new local test identity must never inherit another tester's order
+      // owner scope when this device changes accounts without being restarted.
+      _testOrderSellerId = testOrderSellerId.trim();
+    }
+    if (localUserId.trim().isEmpty && testOrderSellerId.trim().isNotEmpty) {
+      _testOrderSellerId = testOrderSellerId.trim();
     }
     notifyListeners();
     _persist();
@@ -141,6 +169,7 @@ class SessionStore extends ChangeNotifier {
     _method = '';
     _uid = '';
     _localUserId = '';
+    _testOrderSellerId = '';
     notifyListeners();
     final KeyValueStore? storage = _storage;
     if (storage != null) {
@@ -161,6 +190,7 @@ class SessionStore extends ChangeNotifier {
             'method': _method,
             'uid': _uid,
             'localUserId': _localUserId,
+            'testOrderSellerId': _testOrderSellerId,
           }),
         )
         .ignore();
