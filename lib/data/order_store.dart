@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+
+import 'wallet_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Backend rows may carry either a legacy integer id or a UUID string. The
@@ -524,25 +526,85 @@ class OrderStore extends ChangeNotifier {
   /// published My Orders feed and any loaded backend orders are included;
   /// persisted local status moves win, and a loaded [Order] wins over a feed
   /// row for the same id.
-  OrderCounts get dashboardCounts {
+  double deliveredSalesForPeriod(WalletPeriod? period) {
+    final Map<String, Order> byId = <String, Order>{};
+    for (final Order order in _orders) {
+      if (order.orderId.isEmpty) continue;
+      byId[order.orderId] = order;
+    }
+    double total = 0;
+    for (final Order order in byId.values) {
+      final OrderStatus status = _localStatus[order.orderId] ?? order.status;
+      if (status != OrderStatus.delivered) continue;
+      final DateTime? when = order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      if (period != null) {
+        if (when == null) {
+          // include unknown timestamps
+        } else {
+          final DateTime now = DateTime.now();
+          final DateTime local = when.toLocal();
+          final bool inPeriod = switch (period) {
+            WalletPeriod.week => !local.isBefore(DateTime(now.year, now.month, now.day - (now.weekday - 1))),
+            WalletPeriod.month => local.year == now.year && local.month == now.month,
+            WalletPeriod.year => local.year == now.year,
+          };
+          if (!inPeriod) continue;
+        }
+      }
+      total += order.finalTotal;
+    }
+    return total;
+  }
+
+  OrderCounts get dashboardCounts => dashboardCountsForPeriod(null);
+
+  /// Same as [dashboardCounts], but limited to orders created in [period].
+  /// When [period] is null, all orders are included.
+  OrderCounts dashboardCountsForPeriod(WalletPeriod? period) {
     final Map<String, OrderStatus> effective = <String, OrderStatus>{};
+    final Map<String, DateTime?> createdAtById = <String, DateTime?>{};
     for (final OrderSummary entry in _feed) {
       if (entry.orderId.isEmpty) continue;
       effective.putIfAbsent(
         entry.orderId,
         () => _localStatus[entry.orderId] ?? entry.status,
       );
+      createdAtById.putIfAbsent(entry.orderId, () => null);
     }
     for (final Order order in _orders) {
       if (order.orderId.isEmpty) continue;
       effective[order.orderId] = _localStatus[order.orderId] ?? order.status;
+      createdAtById[order.orderId] =
+          order.createdAt ?? createdAtById[order.orderId];
+    }
+
+    bool inPeriod(DateTime? createdAt) {
+      if (period == null) return true;
+      // If timestamp is missing, keep the order visible rather than dropping
+      // real orders from counts.
+      if (createdAt == null) return true;
+      final DateTime now = DateTime.now();
+      final DateTime local = createdAt.toLocal();
+      switch (period) {
+        case WalletPeriod.week:
+          final DateTime weekStart =
+              DateTime(now.year, now.month, now.day - (now.weekday - 1));
+          return !local.isBefore(weekStart);
+        case WalletPeriod.month:
+          return local.year == now.year && local.month == now.month;
+        case WalletPeriod.year:
+          return local.year == now.year;
+      }
     }
 
     int complete = 0;
     int progress = 0;
     int other = 0;
-    for (final OrderStatus status in effective.values) {
-      switch (status.dashboardGroup) {
+    int total = 0;
+    for (final MapEntry<String, OrderStatus> entry in effective.entries) {
+      if (!inPeriod(createdAtById[entry.key])) continue;
+      total++;
+      switch (entry.value.dashboardGroup) {
         case OrderStatusGroup.complete:
           complete++;
         case OrderStatusGroup.progress:
@@ -552,7 +614,7 @@ class OrderStore extends ChangeNotifier {
       }
     }
     return OrderCounts(
-      total: effective.length,
+      total: total,
       complete: complete,
       progress: progress,
       other: other,

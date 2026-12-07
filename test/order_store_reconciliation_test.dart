@@ -37,7 +37,7 @@ void main() {
     // (the PATCH never landed). The refresh must show server truth.
     await store.setOrders(<Order>[
       order('#STALE', OrderStatus.pending),
-    ], authoritative: true);
+    ]);
 
     expect(store.orderById('#STALE')!.status, OrderStatus.pending);
     expect(store.statusFor('#STALE'), isNull);
@@ -67,7 +67,7 @@ void main() {
       ]);
       await store.markDelivered('#DEMO2', DateTime.utc(2026, 12, 2, 9));
 
-      await store.setOrders(const <Order>[], authoritative: true);
+      await store.setOrders(const <Order>[]);
 
       expect(store.orders, isEmpty);
       expect(store.statusFor('#DEMO1'), isNull);

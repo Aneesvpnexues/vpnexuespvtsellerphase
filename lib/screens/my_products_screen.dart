@@ -196,7 +196,7 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final String countLabel = productCount == 1
         ? AppStrings.trOf(context, '1 Product')
-        : '$productCount Products';
+        : AppStrings.trOf(context, '{count} Products').replaceAll('{count}', '$productCount');
     return Container(
       width: 368,
       height: 45,
@@ -270,6 +270,68 @@ class _FilterTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    TextStyle styleFor(_ProductFilter filter) => TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
+    );
+
+    if (isTa) {
+      Widget tab(_ProductFilter filter, String key) {
+        final bool active = selected == filter;
+        return Expanded(
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onSelected(filter),
+            child: HoverPress.chip(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: active ? Colors.white : Colors.transparent,
+                    borderRadius: const BorderRadius.all(Radius.circular(23)),
+                  ),
+                  child: Center(
+                    child: Text(
+                      AppStrings.trOf(context, filter.label),
+                      style: styleFor(filter),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      return Container(
+        width: 368,
+        height: 52,
+        decoration: const BoxDecoration(
+          color: Color(0xB8E3F1CC),
+          borderRadius: BorderRadius.all(Radius.circular(28)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tab(_ProductFilter.all, 'products-filter-all'),
+            tab(_ProductFilter.active, 'products-filter-active'),
+            tab(_ProductFilter.outOfStock, 'products-filter-out-of-stock'),
+            tab(_ProductFilter.draft, 'products-filter-draft'),
+          ],
+        ),
+      );
+    }
+
     final double pillLeft = switch (selected) {
       _ProductFilter.all => 4,
       _ProductFilter.active => 112,
@@ -282,11 +344,6 @@ class _FilterTabs extends StatelessWidget {
       _ProductFilter.outOfStock => 89,
       _ProductFilter.draft => 58,
     };
-    TextStyle styleFor(_ProductFilter filter) => TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
-    );
 
     return Container(
       width: 368,
@@ -312,78 +369,46 @@ class _FilterTabs extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 4,
-            top: 0,
-            width: 99,
-            height: 45,
+            left: 4, top: 0, width: 99, height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-all'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.all),
               child: HoverPress.chip(
-                child: Center(
-                    child: Text(
-                      AppStrings.trOf(context, _ProductFilter.all.label),
-                      style: styleFor(_ProductFilter.all),
-                    ),
-                ),
+                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.all.label), style: styleFor(_ProductFilter.all))),
               ),
             ),
           ),
           Positioned(
-            left: 103,
-            top: 0,
-            width: 85,
-            height: 45,
+            left: 103, top: 0, width: 85, height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-active'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.active),
               child: HoverPress.chip(
-                child: Center(
-                    child: Text(
-                      AppStrings.trOf(context, _ProductFilter.active.label),
-                      style: styleFor(_ProductFilter.active),
-                    ),
-                ),
+                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.active.label), style: styleFor(_ProductFilter.active))),
               ),
             ),
           ),
           Positioned(
-            left: 188,
-            top: 0,
-            width: 106,
-            height: 45,
+            left: 188, top: 0, width: 106, height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-out-of-stock'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.outOfStock),
               child: HoverPress.chip(
-                child: Center(
-                    child: Text(
-                      AppStrings.trOf(context, _ProductFilter.outOfStock.label),
-                      style: styleFor(_ProductFilter.outOfStock),
-                    ),
-                ),
+                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.outOfStock.label), style: styleFor(_ProductFilter.outOfStock))),
               ),
             ),
           ),
           Positioned(
-            left: 294,
-            top: 0,
-            width: 70,
-            height: 45,
+            left: 294, top: 0, width: 70, height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-draft'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.draft),
               child: HoverPress.chip(
-                child: Center(
-                    child: Text(
-                      AppStrings.trOf(context, _ProductFilter.draft.label),
-                      style: styleFor(_ProductFilter.draft),
-                    ),
-                ),
+                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.draft.label), style: styleFor(_ProductFilter.draft))),
               ),
             ),
           ),
@@ -436,7 +461,7 @@ class _EmptyProductsState extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     filtered
-                        ? AppStrings.trOf(context, 'No products found')
+                        ? AppStrings.trOf(context, 'No matching products')
                         : AppStrings.trOf(context, 'No products yet'),
                     style: const TextStyle(
                       fontSize: 16,
@@ -604,62 +629,65 @@ class _ProductRow extends StatelessWidget {
             Positioned(
               left: 122,
               top: 6,
-              width: 150,
-              child: Text(
-                product.name,
-                style: AppTextStyles.productName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Positioned(
-              left: 122,
-              top: 27,
-              width: 150,
-              child: Text(
-                product.quantityLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Color(0x7A000000)),
-              ),
-            ),
-            Positioned(
-              left: 122,
-              top: 52,
-              child: _StatusPill(status: product.status),
-            ),
-            const Positioned(
-              left: 122,
-              top: 80,
-              child: Icon(
-                Icons.analytics_outlined,
-                size: 22,
-                color: Color(0xFF5A5A5A),
-              ),
-            ),
-            Positioned(
-              left: 150,
-              top: 80,
+              right: 96,
+              bottom: 6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    AppStrings.trOf(context, 'This week'),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0x7A000000),
-                      height: 1.0,
-                    ),
+                    product.name,
+                    style: AppTextStyles.productName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    AppStrings.trOf(context, '0 sold'),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      height: 1.0,
-                    ),
+                    product.quantityLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Color(0x7A000000)),
+                  ),
+                  const SizedBox(height: 6),
+                  _StatusPill(status: product.status),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.analytics_outlined,
+                        size: 22,
+                        color: Color(0xFF5A5A5A),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.trOf(context, 'This week'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Color(0x7A000000),
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppStrings.trOf(context, '0 sold'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -758,14 +786,6 @@ class _ProductImage extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(14)),
         child: ProductImageView(
           product: product,
-          placeholder: Container(
-            color: const Color(0xFF7BAE5A),
-            child: const Icon(
-              Icons.eco_outlined,
-              size: 32,
-              color: Colors.white,
-            ),
-          ),
         ),
       ),
     );
@@ -989,51 +1009,40 @@ class _PromoCard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: HoverPress.button(
                 child: Container(
-                  width: 96,
-                  height: 23,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: const BoxDecoration(
                     color: Color(0xFF0D3B20),
                     borderRadius: BorderRadius.all(Radius.circular(14)),
                   ),
-                  child: Stack(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Positioned(
-                        left: 4,
-                        top: 4,
-                        child: Container(
-                          width: 15,
-                          height: 15,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFCAEA71),
-                            shape: BoxShape.circle,
-                          ),
+                      Container(
+                        width: 15,
+                        height: 15,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFCAEA71),
+                          shape: BoxShape.circle,
                         ),
-                      ),
-                      const Positioned(
-                        left: 7,
-                        top: 7,
-                        child: Icon(
+                        child: const Icon(
                           Icons.add,
                           size: 9,
                           color: Color(0xFF0D3B20),
                         ),
                       ),
-                      Positioned(
-                        left: 25,
-                        top: 0,
-                        bottom: 0,
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              AppStrings.trOf(context, 'Add product'),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          AppStrings.trOf(context, 'Add product'),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            height: 1.2,
                           ),
+                          softWrap: true,
+                          maxLines: 2,
+                          overflow: TextOverflow.visible,
                         ),
                       ),
                     ],

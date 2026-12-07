@@ -567,16 +567,61 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
             child: Stack(
               children: [
                 const Positioned(left: 0, top: 0, child: _HeaderBackground()),
-                const Positioned(left: 200, top: 0, child: _Illustration()),
                 const Positioned(left: 21, top: 30, child: _BackButton()),
                 const Positioned(right: 22.5, top: 34.63, child: _StepLabel()),
-                const Positioned(left: 22, top: 99.15, child: _TitleLead()),
-                const Positioned(left: 22, top: 134.79, child: _TitleAccent()),
-                const Positioned(left: 22, top: 180.74, child: _Subtitle()),
-                const Positioned(
-                  left: 23,
-                  top: 209.75,
-                  child: _ProgressTrack(),
+                Positioned(
+                  left: 22,
+                  right: 22,
+                  top: 90,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool narrow = constraints.maxWidth < 340;
+                      final heading = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppStrings.trOf(context, 'Verify your details'),
+                            style: AppTextStyles.headingLarge.copyWith(
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            AppStrings.trOf(context, 'A quick verification'),
+                            style: AppTextStyles.verifySubtitle,
+                          ),
+                          const SizedBox(height: 12),
+                          const _ProgressTrack(),
+                        ],
+                      );
+                      final illustration = Image.asset(
+                        VerifyDetaileScreen.illustrationAsset,
+                        width: narrow ? 180 : 160,
+                        height: narrow ? 180 : 160,
+                        fit: BoxFit.contain,
+                      );
+                      if (narrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Center(child: illustration),
+                            const SizedBox(height: 8),
+                            heading,
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: heading),
+                          const SizedBox(width: 8),
+                          illustration,
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 const Positioned(left: 0, top: 342, child: _Sheet()),
                 // Profile completion card.
@@ -762,20 +807,6 @@ class _HeaderBackground extends StatelessWidget {
   }
 }
 
-class _Illustration extends StatelessWidget {
-  const _Illustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      VerifyDetaileScreen.illustrationAsset,
-      width: 212,
-      height: 318,
-      fit: BoxFit.fill,
-    );
-  }
-}
-
 class _BackButton extends StatelessWidget {
   const _BackButton();
 
@@ -802,42 +833,6 @@ class _StepLabel extends StatelessWidget {
     return Text(
       AppStrings.trOf(context, 'STEP 03'),
       style: AppTextStyles.stepLabel,
-    );
-  }
-}
-
-class _TitleLead extends StatelessWidget {
-  const _TitleLead();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(context, 'Verify your'),
-      style: AppTextStyles.headingLarge,
-    );
-  }
-}
-
-class _TitleAccent extends StatelessWidget {
-  const _TitleAccent();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(context, 'details'),
-      style: AppTextStyles.headingMint,
-    );
-  }
-}
-
-class _Subtitle extends StatelessWidget {
-  const _Subtitle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(context, 'A quick verification'),
-      style: AppTextStyles.verifySubtitle,
     );
   }
 }

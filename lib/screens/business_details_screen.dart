@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
 import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
@@ -63,6 +64,14 @@ class _Step03BusinessDetailsScreenState
   @override
   void initState() {
     super.initState();
+    final SellerProfileStore store = SellerProfileStore.instance;
+    final SessionStore session = SessionStore.instance;
+    _name.text = session.userName.trim().isNotEmpty
+        ? session.userName
+        : store.name;
+    _phone.text = session.phone.trim().isNotEmpty
+        ? session.phone
+        : store.mobile;
     _seedLocationFromStore();
     for (final controller in _controllers) {
       controller.addListener(_onChanged);
@@ -221,33 +230,54 @@ class _Step03BusinessDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    final double taShift = isTa ? 70.0 : 0.0;
     return Scaffold(
       backgroundColor: AppColors.stepPageBg,
       body: Stack(
         children: [
           Artboard(
             designWidth: Step03BusinessDetailsScreen.designWidth,
-            designHeight: Step03BusinessDetailsScreen.designHeight,
+            designHeight: Step03BusinessDetailsScreen.designHeight + taShift,
             keyboardBottomInset: ContinueButton.keyboardInset,
             child: Stack(
               children: [
-                const Positioned(left: 200, top: 0, child: _Leaves()),
-                const Positioned(left: 22, top: 105.63, child: _StepLabel()),
-                const Positioned(left: 25, top: 139, child: _ProgressTrack()),
-                const Positioned(left: 22, top: 162.33, child: _TitleLead()),
-                const Positioned(left: 22, top: 196.83, child: _TitleYour()),
-                const Positioned(left: 105, top: 196.83, child: _TitleAccent()),
-                const Positioned(left: 22, top: 248.2, child: _Subtitle()),
-                const Positioned(left: 22, top: 330.89, child: _SectionTitle()),
-                const Positioned(right: 24.5, top: 326, child: _PillNote()),
+                Positioned(left: 200, top: 0, child: _Leaves()),
+                Positioned(left: 22, top: 105.63, child: _StepLabel()),
+                Positioned(left: 25, top: 139, child: _ProgressTrack()),
+                if (Localizations.localeOf(context).languageCode == 'ta')
+                  Positioned(
+                    left: 22, right: 22, top: 162.33,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AppStrings.trOf(context, 'Tell us about your business'), style: AppTextStyles.headingLarge.copyWith(height: 1.15), softWrap: true),
+                        const SizedBox(height: 12),
+                        Text(AppStrings.trOf(context, "Let's create your profile"), style: AppTextStyles.stepSubtitleAlt, softWrap: true),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(AppStrings.trOf(context, 'Business Details'), style: AppTextStyles.sectionTitle),
+                            _PillNote(),
+                          ],
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  Positioned(left: 22, right: 22, top: 162.33, child: Text(AppStrings.trOf(context, 'Tell us about your business'), style: AppTextStyles.headingLarge.copyWith(height: 1.15), softWrap: true)),
+                  Positioned(left: 22, top: 248.2, child: _Subtitle()),
+                  Positioned(left: 22, right: 24, top: 326, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [const Expanded(child: _SectionTitle()), const SizedBox(width: 8), _PillNote()])),
+                ],
                 // Field rows.
-                const Positioned(left: 22, top: 380.5, child: _TileName()),
-                const Positioned(left: 43, top: 419.5, child: _Connector1()),
-                const Positioned(left: 89, top: 438, child: _Divider1()),
-                const Positioned(left: 89, top: 383.8, child: _LabelName()),
+                Positioned(left: 22, top: 380.5 + taShift, child: _TileName()),
+                Positioned(left: 43, top: 419.5 + taShift, child: _Connector1()),
+                Positioned(left: 89, top: 438 + taShift, child: _Divider1()),
+                Positioned(left: 89, top: 383.8 + taShift, child: _LabelName()),
                 Positioned(
                   left: 89,
-                  top: 405.04,
+                  top: 405.04 + taShift,
                   child: _FieldInput(
                     fieldKey: const Key('businessName'),
                     width: 299,
@@ -255,17 +285,17 @@ class _Step03BusinessDetailsScreenState
                     hint: AppStrings.trOf(context, 'Enter your name..'),
                   ),
                 ),
-                const Positioned(left: 22, top: 457.5, child: _TileBusiness()),
-                const Positioned(left: 43, top: 496.5, child: _Connector2()),
-                const Positioned(left: 89, top: 515, child: _Divider2()),
-                const Positioned(
+                Positioned(left: 22, top: 457.5 + taShift, child: _TileBusiness()),
+                Positioned(left: 43, top: 496.5 + taShift, child: _Connector2()),
+                Positioned(left: 89, top: 515 + taShift, child: _Divider2()),
+                Positioned(
                   left: 89,
-                  top: 460.64,
+                  top: 460.64 + taShift,
                   child: _LabelBusiness(),
                 ),
                 Positioned(
                   left: 89,
-                  top: 481.68,
+                  top: 481.68 + taShift,
                   child: _FieldInput(
                     fieldKey: const Key('businessFarm'),
                     width: 299,
@@ -273,13 +303,13 @@ class _Step03BusinessDetailsScreenState
                     hint: AppStrings.trOf(context, 'Enter Business name'),
                   ),
                 ),
-                const Positioned(left: 22, top: 533.5, child: _TilePhone()),
-                const Positioned(left: 43, top: 572.5, child: _Connector3()),
-                const Positioned(left: 89, top: 593, child: _Divider3()),
-                const Positioned(left: 89, top: 537.31, child: _LabelPhone()),
+                Positioned(left: 22, top: 533.5 + taShift, child: _TilePhone()),
+                Positioned(left: 43, top: 572.5 + taShift, child: _Connector3()),
+                Positioned(left: 89, top: 593 + taShift, child: _Divider3()),
+                Positioned(left: 89, top: 537.31 + taShift, child: _LabelPhone()),
                 Positioned(
                   left: 89,
-                  top: 557.69,
+                  top: 557.69 + taShift,
                   child: _FieldInput(
                     fieldKey: const Key('businessPhone'),
                     width: 200,
@@ -287,22 +317,22 @@ class _Step03BusinessDetailsScreenState
                     keyboardType: TextInputType.phone,
                   ),
                 ),
-                const Positioned(
+                Positioned(
                   right: 24.5,
-                  top: 541,
+                  top: 541 + taShift,
                   child: _VerifiedBadge(),
                 ),
-                const Positioned(left: 22, top: 611.5, child: _TileLocation()),
-                const Positioned(left: 43, top: 650.5, child: _Connector4()),
-                const Positioned(left: 89, top: 670, child: _Divider4()),
-                const Positioned(
+                Positioned(left: 22, top: 611.5 + taShift, child: _TileLocation()),
+                Positioned(left: 43, top: 650.5 + taShift, child: _Connector4()),
+                Positioned(left: 89, top: 670 + taShift, child: _Divider4()),
+                Positioned(
                   left: 89,
-                  top: 613.54,
+                  top: 613.54 + taShift,
                   child: _LabelLocation(),
                 ),
                 Positioned(
                   left: 89,
-                  top: 635.12,
+                  top: 635.12 + taShift,
                   child: _FieldInput(
                     fieldKey: const Key('businessLocation'),
                     width: 240,
@@ -316,14 +346,14 @@ class _Step03BusinessDetailsScreenState
                 ),
                 Positioned(
                   right: 24.5,
-                  top: 636.5,
+                  top: 636.5 + taShift,
                   child: _ChangeLink(onTap: _openLocationMap),
                 ),
-                const Positioned(left: 22, top: 688.5, child: _TileAddress()),
-                const Positioned(left: 89, top: 691.81, child: _LabelAddress()),
+                Positioned(left: 22, top: 688.5 + taShift, child: _TileAddress()),
+                Positioned(left: 89, top: 691.81 + taShift, child: _LabelAddress()),
                 Positioned(
                   left: 89,
-                  top: 713.28,
+                  top: 713.28 + taShift,
                   child: _FieldInput(
                     fieldKey: const Key('businessAddress'),
                     width: 299,
@@ -405,39 +435,6 @@ class _Segment extends StatelessWidget {
   }
 }
 
-class _TitleLead extends StatelessWidget {
-  const _TitleLead();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Tell us about'), style: AppTextStyles.headingLarge);
-  }
-}
-
-class _TitleYour extends StatelessWidget {
-  const _TitleYour();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'your'), style: AppTextStyles.headingLarge);
-  }
-}
-
-class _TitleAccent extends StatelessWidget {
-  const _TitleAccent();
-
-  @override
-  Widget build(BuildContext context) {
-    // "business" filled with a horizontal green gradient (#00AF13 -> #035A0D).
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [AppColors.stepPageAccent, AppColors.stepPageHeadingEnd],
-      ).createShader(bounds),
-      child: Text(AppStrings.trOf(context, 'business'), style: AppTextStyles.headingLarge),
-    );
-  }
-}
-
 class _Subtitle extends StatelessWidget {
   const _Subtitle();
 
@@ -464,26 +461,32 @@ class _PillNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
     return Container(
-      width: 126.5,
-      height: 27,
+      constraints: const BoxConstraints(minHeight: 27),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.verifyPillBorder),
         borderRadius: BorderRadius.circular(8),
       ),
-      // Scales the note down under the Ahem test font (glyphs render one em
-      // wide there); with bundled Roboto on device it renders 1:1.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          AppStrings.trOf(context, 'All fields are required'),
-          style: AppTextStyles.pillNote,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-        ),
-      ),
+      child: isSi
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                AppStrings.trOf(context, 'All fields are required'),
+                style: AppTextStyles.pillNote,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+              ),
+            )
+          : Text(
+              AppStrings.trOf(context, 'All fields are required'),
+              style: AppTextStyles.pillNote,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+            ),
     );
   }
 }

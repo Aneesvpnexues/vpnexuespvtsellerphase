@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/kyc_store.dart';
 import '../data/order_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/product_store.dart';
 import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
@@ -76,10 +78,12 @@ class _ProfileShellState extends State<ProfileShell> {
   @override
   void initState() {
     super.initState();
-    // First open of Profile: pull the ledger once (splash/otp may have
-    // already loaded it — skip in that case).
+    // Refresh wallet/orders so Profile totals stay current without visiting Orders.
     if (!WalletStore.instance.loaded && !WalletStore.instance.loading) {
       WalletStore.instance.refresh();
+    }
+    if (!OrderStore.instance.isLoading) {
+      SellerOrderRepository().refresh(OrderStore.instance);
     }
   }
 
@@ -95,7 +99,7 @@ class _ProfileShellState extends State<ProfileShell> {
             Positioned.fill(
               child: Artboard(
                 designWidth: ProfileShell.designWidth,
-                designHeight: ProfileShell.designHeight,
+                designHeight: Localizations.localeOf(context).languageCode == 'ta' ? 960 : ProfileShell.designHeight,
                 // Scale with the viewport width like the other screens;
                 // a short viewport scrolls instead of zooming the whole UI out.
                 scrollable: true,
@@ -118,10 +122,10 @@ class _ProfileShellState extends State<ProfileShell> {
                         onPersonalDetails: widget.onPersonalDetails,
                       ),
                     ),
-                    const Positioned(left: 17, top: 427, child: _StatsRow()),
+                    Positioned(left: 17, top: Localizations.localeOf(context).languageCode == 'ta' ? 475 : 427, child: const _StatsRow()),
                     Positioned(
                       left: 17,
-                      top: 502,
+                      top: Localizations.localeOf(context).languageCode == 'ta' ? 550 : 502,
                       child: _TabBar(
                         selectedTab: widget.selectedTab,
                         onAccountTab: widget.onAccountTab,
@@ -129,7 +133,7 @@ class _ProfileShellState extends State<ProfileShell> {
                         onAppTab: widget.onAppTab,
                       ),
                     ),
-                    Positioned(left: 17, top: 560, child: widget.listCard),
+                    Positioned(left: 17, top: Localizations.localeOf(context).languageCode == 'ta' ? 608 : 560, child: widget.listCard),
                   ],
                 ),
               ),
@@ -203,6 +207,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return ListenableBuilder(
       listenable: Listenable.merge([
         WalletStore.instance,
@@ -212,9 +217,10 @@ class _BalanceCard extends StatelessWidget {
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
+        final double dy = isTa ? 18 : 0;
         return Container(
           width: 378,
-          height: 250,
+          height: isTa ? 268 : 250,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: const LinearGradient(
@@ -231,59 +237,126 @@ class _BalanceCard extends StatelessWidget {
             children: [
               Positioned(
                 left: 24,
-                top: 23,
-                child: Text(
-                  AppStrings.trOf(context, 'Withdrawal balance'),
-                  style: AppTextStyles.balanceLabel,
-                ),
-              ),
-              Positioned(
                 right: 24,
                 top: 20,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _showPeriodPicker(context),
-                  child: Container(
-                    height: 28,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.monthPillBorder),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Dot(color: AppColors.limeAccent, size: 7),
-                        SizedBox(width: 6),
-                        Text(
-                          store.period.chipLabel,
-                          style: AppTextStyles.monthPill,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                child: isTa
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AppStrings.trOf(context, 'Withdrawal balance'),
+                              style: AppTextStyles.balanceLabel,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _showPeriodPicker(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.monthPillBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _Dot(color: AppColors.limeAccent, size: 7),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    AppStrings.trOf(context, store.period.chipLabel),
+                                    style: AppTextStyles.monthPill,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AppStrings.trOf(context, 'Withdrawal balance'),
+                              style: AppTextStyles.balanceLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            height: 28,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.monthPillBorder),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const _Dot(color: AppColors.limeAccent, size: 7),
+                                const SizedBox(width: 6),
+                                Text(
+                                  AppStrings.trOf(context, 'This year'),
+                                  style: AppTextStyles.monthPill,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
               ),
               Positioned(
                 left: 22,
-                top: 52,
+                top: 52 + dy,
                 child: Text(
-                  formatCurrency(store.withdrawalBalance, countryCode: GeoService.instance.countryCode),
+                  () {
+                    final double walletEarned = store.earnedIn(WalletPeriod.year);
+                    final double orderEarned = OrderStore.instance
+                        .deliveredSalesForPeriod(WalletPeriod.year);
+                    final double earned =
+                        walletEarned > 0 ? walletEarned : orderEarned;
+                    return formatCurrency(
+                      earned,
+                      countryCode: GeoService.instance.countryCode,
+                    );
+                  }(),
                   style: AppTextStyles.balanceAmount,
                 ),
               ),
               Positioned(
                 left: 24,
-                top: 110,
+                top: 110 + dy,
                 child: Text(
-                  '${formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode)} '
-                  'earned from ${store.periodOrders} orders',
+                  () {
+                    final double walletEarned = store.earnedIn(WalletPeriod.year);
+                    final double orderEarned = OrderStore.instance
+                        .deliveredSalesForPeriod(WalletPeriod.year);
+                    final double earned =
+                        walletEarned > 0 ? walletEarned : orderEarned;
+                    final int count = OrderStore.instance
+                        .dashboardCountsForPeriod(WalletPeriod.year)
+                        .complete;
+                    return AppStrings.trOf(
+                      context,
+                      '{amount} earned from {count} orders',
+                    )
+                        .replaceAll(
+                          '{amount}',
+                          formatCurrency(
+                            earned,
+                            countryCode: GeoService.instance.countryCode,
+                          ),
+                        )
+                        .replaceAll('{count}', '$count');
+                  }(),
                   style: AppTextStyles.balanceSub,
                 ),
               ),
               Positioned(
                 left: 0,
-                top: 125,
+                top: 125 + dy,
                 child: CustomPaint(
                   size: const Size(364, 60),
                   painter: _ChartLinePainter(),
@@ -291,20 +364,22 @@ class _BalanceCard extends StatelessWidget {
               ),
               Positioned(
                 left: 21,
-                top: 190,
+                top: 190 + dy,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => goToWallet(context),
                   child: Container(
-                    width: 152,
-                    height: 37,
+                    width: Localizations.localeOf(context).languageCode == 'ml' ? 160 : 152,
+                    height: Localizations.localeOf(context).languageCode == 'ml' ? 44 : 37,
                     alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       color: AppColors.limeAccent,
                       borderRadius: BorderRadius.circular(19),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.north_east,
@@ -312,9 +387,14 @@ class _BalanceCard extends StatelessWidget {
                           color: AppColors.withdrawText,
                         ),
                         SizedBox(width: 6),
-                        Text(
-                          AppStrings.trOf(context, 'Withdraw'),
-                          style: AppTextStyles.withdrawBtn,
+                        Flexible(
+                          child: Text(
+                            AppStrings.trOf(context, 'Withdraw'),
+                            style: AppTextStyles.withdrawBtn,
+                            textAlign: TextAlign.center,
+                            maxLines: Localizations.localeOf(context).languageCode == 'ml' ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -322,33 +402,36 @@ class _BalanceCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: 191,
-                top: 190,
+                left: Localizations.localeOf(context).languageCode == 'ml' ? 194 : 191,
+                top: 190 + dy,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => goToWallet(context),
                   child: Container(
-                    width: 151,
-                    height: 37,
+                    width: Localizations.localeOf(context).languageCode == 'ml' ? 160 : 151,
+                    height: Localizations.localeOf(context).languageCode == 'ml' ? 44 : 37,
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       color: AppColors.transactionsBtn,
                       borderRadius: BorderRadius.circular(19),
                     ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.north_east, size: 14, color: AppColors.surface),
-                          SizedBox(width: 6),
-                          Text(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.north_east, size: 14, color: AppColors.surface),
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
                             AppStrings.trOf(context, 'Transactions'),
                             style: AppTextStyles.transactionsBtn,
+                            textAlign: TextAlign.center,
+                            maxLines: Localizations.localeOf(context).languageCode == 'ml' ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -385,7 +468,7 @@ class _WalletPeriodOption extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                period.chipLabel,
+                AppStrings.trOf(context, period.chipLabel),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -476,15 +559,119 @@ class _SellerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       onTap: onPersonalDetails,
       child: AnimatedBuilder(
-        animation: SellerProfileStore.instance,
+        animation: Listenable.merge(<Listenable>[
+          SellerProfileStore.instance,
+          KycStore.instance,
+        ]),
         builder: (context, _) {
           final SellerProfileStore store = SellerProfileStore.instance;
+          final bool isVerified = KycStore.instance.isStoreVerified;
           final ({Color bg, Color fg}) typeStyle =
               _sellerTypeStyle(store.sellerType);
           final String location = store.locationDisplay;
+
+          Widget badge(String label, Color bg, Color fg) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Dot(color: fg, size: 6),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: AppTextStyles.verifiedBadge.copyWith(
+                      color: fg == AppColors.sellerVerifiedText ? null : fg,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (isTa) {
+            return Container(
+              width: 378,
+              padding: const EdgeInsets.fromLTRB(22, 15, 16, 18),
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0F000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SellerAvatar(
+                    initials: store.initials,
+                    avatarUrl: store.avatarUrl,
+                    size: 48,
+                    backgroundColor: AppColors.avatarGreen,
+                    initialsStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.surface,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          store.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.sellerName,
+                        ),
+                        if (location.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.sellerSub,
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (isVerified)
+                              badge(
+                                AppStrings.trOf(context, 'Verified Seller'),
+                                AppColors.sellerVerifiedBg,
+                                AppColors.sellerVerifiedText,
+                              ),
+                            badge(
+                              AppStrings.trOf(context, store.sellerType.label),
+                              typeStyle.bg,
+                              typeStyle.fg,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
 
           return Container(
             width: 378,
@@ -520,7 +707,7 @@ class _SellerCard extends StatelessWidget {
                 Positioned(
                   left: 81,
                   top: location.isEmpty ? 28 : 20,
-                  width: 155,
+                  right: 150,
                   child: Text(
                     store.name,
                     maxLines: 1,
@@ -532,7 +719,7 @@ class _SellerCard extends StatelessWidget {
                   Positioned(
                     left: 81,
                     top: 44,
-                    width: 155,
+                    right: 150,
                     child: Text(
                       location,
                       maxLines: 1,
@@ -544,15 +731,14 @@ class _SellerCard extends StatelessWidget {
                   right: 17,
                   top: 0,
                   bottom: 0,
-                  child: IntrinsicWidth(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (isVerified) ...[
                         Container(
                           height: 24,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
                             color: AppColors.sellerVerifiedBg,
                             borderRadius: BorderRadius.circular(12),
@@ -564,42 +750,50 @@ class _SellerCard extends StatelessWidget {
                                 color: AppColors.sellerVerifiedText,
                                 size: 6,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 4),
                               Text(
                                 AppStrings.trOf(context, 'Verified Seller'),
-                                style: AppTextStyles.verifiedBadge,
+                                style: AppTextStyles.verifiedBadge.copyWith(
+                                  height: 1.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                                softWrap: false,
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Container(
-                          height: 24,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          decoration: BoxDecoration(
-                            color: typeStyle.bg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _Dot(color: typeStyle.fg, size: 6),
-                              const SizedBox(width: 6),
-                              Text(
-                                AppStrings.trOf(
-                                  context,
-                                  store.sellerType.label,
-                                ),
-                                style: AppTextStyles.verifiedBadge.copyWith(
-                                  color: typeStyle.fg,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
-                    ),
+                      Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: typeStyle.bg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Dot(color: typeStyle.fg, size: 6),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppStrings.trOf(
+                                context,
+                                store.sellerType.label,
+                              ),
+                              style: AppTextStyles.verifiedBadge.copyWith(
+                                color: typeStyle.fg,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.visible,
+                              softWrap: false,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -628,14 +822,14 @@ class _StatsRow extends StatelessWidget {
           children: [
             _StatCard(
               width: 104,
-              value: '${store.periodOrders}',
+              value: '${OrderStore.instance.dashboardCounts.total}',
               label: AppStrings.trOf(context, 'Orders'),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 127,
               value: formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode),
-              label: store.period.chipLabel,
+              label: AppStrings.trOf(context, store.period.chipLabel),
             ),
             SizedBox(width: 12),
             _StatCard(

@@ -110,6 +110,42 @@ class SellerOrderRepository {
     });
   }
 
+  Future<void> updateStatus(
+    String orderId,
+    OrderStatus status, {
+    Order? order,
+  }) async {
+    if (orderId.isEmpty) return;
+    final OrderStore store = OrderStore.instance;
+    final Order? source = order ?? store.orderById(orderId);
+    final OrderStatus effective = store.statusOf(
+      orderId,
+      fallback: source?.status ?? status,
+    );
+    if (effective == status) return;
+    await store.markOrder(orderId, status);
+
+    final String? businessKey = source?.orderId;
+    final String backendOrderId = businessKey != null && businessKey.isNotEmpty
+        ? businessKey
+        : (source?.id.toString() ?? orderId);
+    if (backendOrderId.isEmpty) return;
+    if (!ApiConfig.hasSupabaseCredentials) return;
+    final String userId = _currentSellerId();
+    if (userId.isEmpty && !ApiConfig.includeUnassignedOrders) return;
+
+    try {
+      _api.setUserId(userId);
+      final Order updated = await _api.updateOrderStatus(
+        orderId: backendOrderId,
+        status: status,
+      );
+      await store.applyRemoteOrder(updated);
+    } catch (error) {
+      debugPrint('Could not sync order status $orderId: $error');
+    }
+  }
+
   /// Marks an order Delivered and captures the exact completion time.
   ///
   /// The local stamp happens first so the UI (and SharedPreferences) always

@@ -57,39 +57,75 @@ class _WalletPageState extends State<WalletPage> {
                 child: PageHeader(title: AppStrings.trOf(context, 'Wallet')),
               ),
               const Positioned(left: 22, top: 65, child: _BalanceCard()),
+              if (Localizations.localeOf(context).languageCode == 'ta')
+                Positioned(
+                  left: 22,
+                  right: 22,
+                  top: 271,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in [
+                        (0, 'All'),
+                        (1, 'Credited'),
+                        (2, 'Withdrawn'),
+                      ])
+                        ChoiceChip(
+                          label: Text(AppStrings.trOf(context, entry.$2)),
+                          selected: _filter == entry.$1,
+                          onSelected: (_) => setState(() => _filter = entry.$1),
+                          showCheckmark: false,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          labelStyle: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _filter == entry.$1 ? AppColors.limeAccent : AppColors.tabUnselectedText,
+                          ),
+                          backgroundColor: AppColors.dashboardBg,
+                          selectedColor: AppColors.chipActive,
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.5)),
+                        ),
+                    ],
+                  ),
+                )
+              else ...[
+                Positioned(
+                  left: 22,
+                  top: 271,
+                  child: _Chip(
+                    width: 48.5,
+                    label: AppStrings.trOf(context, 'All'),
+                    selected: _filter == 0,
+                    onTap: () => setState(() => _filter = 0),
+                  ),
+                ),
+                Positioned(
+                  left: 91,
+                  top: 271,
+                  child: _Chip(
+                    width: 90,
+                    label: AppStrings.trOf(context, 'Credited'),
+                    selected: _filter == 1,
+                    onTap: () => setState(() => _filter = 1),
+                  ),
+                ),
+                Positioned(
+                  left: 202,
+                  top: 271,
+                  child: _Chip(
+                    width: 110.5,
+                    label: AppStrings.trOf(context, 'Withdrawn'),
+                    selected: _filter == 2,
+                    onTap: () => setState(() => _filter = 2),
+                  ),
+                ),
+              ],
               Positioned(
                 left: 22,
-                top: 271,
-                child: _Chip(
-                  width: 48.5,
-                  label: AppStrings.trOf(context, 'All'),
-                  selected: _filter == 0,
-                  onTap: () => setState(() => _filter = 0),
-                ),
-              ),
-              Positioned(
-                left: 91,
-                top: 271,
-                child: _Chip(
-                  width: 90,
-                  label: AppStrings.trOf(context, 'Credited'),
-                  selected: _filter == 1,
-                  onTap: () => setState(() => _filter = 1),
-                ),
-              ),
-              Positioned(
-                left: 202,
-                top: 271,
-                child: _Chip(
-                  width: 110.5,
-                  label: AppStrings.trOf(context, 'Withdrawn'),
-                  selected: _filter == 2,
-                  onTap: () => setState(() => _filter = 2),
-                ),
-              ),
-              Positioned(
-                left: 22,
-                top: 320,
+                top: Localizations.localeOf(context).languageCode == 'ta' ? 332 : 320,
                 child: _TransactionsCard(filter: _filter),
               ),
             ],

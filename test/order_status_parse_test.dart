@@ -34,12 +34,12 @@ void main() {
     expect(OrderStatus.parseStatus('returned'), OrderStatus.pending);
   });
 
-  test('display labels use Completed for the delivered state', () {
-    expect(OrderStatus.pending.displayLabel, 'Pending');
-    expect(OrderStatus.accepted.displayLabel, 'Accepted');
-    expect(OrderStatus.confirmed.displayLabel, 'Confirmed');
-    expect(OrderStatus.delivered.displayLabel, 'Completed');
-    expect(OrderStatus.rejected.displayLabel, 'Rejected');
-    expect(OrderStatus.cancelled.displayLabel, 'Cancelled');
+  test('display labels use Delivered for the delivered state', () {
+    expect(OrderStatus.pending.label, 'Pending');
+    expect(OrderStatus.accepted.label, 'Accepted');
+    expect(OrderStatus.confirmed.label, 'Confirmed');
+    expect(OrderStatus.delivered.label, 'Delivered');
+    expect(OrderStatus.rejected.label, 'Rejected');
+    expect(OrderStatus.cancelled.label, 'Cancelled');
   });
 }

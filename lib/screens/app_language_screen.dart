@@ -254,14 +254,24 @@ class _AppLanguageScreenState extends State<AppLanguageScreen> {
               ),
               Positioned(
                 left: 25,
-                top: 850,
-                child: _ApplyButton(
-                  onTap: () {
-                    // Switches MaterialApp's locale first, then leaves the
-                    // screen; the settings subtitle follows automatically.
-                    LocaleService.instance.apply(_selected);
-                    Navigator.of(context).maybePop();
-                  },
+                right: 25,
+                top: 840,
+                child: SafeArea(
+                  top: false,
+                  child: _ApplyButton(
+                    onTap: () {
+                      if (_selected == 'ar' || _selected == 'ur') {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(AppStrings.trOf(context, 'This language will be available soon.'))),
+                        );
+                        return;
+                      }
+                      // Switches MaterialApp's locale first, then leaves the
+                      // screen; the settings subtitle follows automatically.
+                      LocaleService.instance.apply(_selected);
+                      Navigator.of(context).maybePop();
+                    },
+                  ),
                 ),
               ),
             ],
@@ -469,14 +479,27 @@ class _ApplyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Apply language'),
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.limeAccent,
+      ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: HoverPress.button(
         child: Container(
           key: const ValueKey('apply-language'),
-          width: 362,
+          width: double.infinity,
           height: 53,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: AppColors.orderDark,
@@ -504,14 +527,7 @@ class _ApplyButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
-            AppStrings.trOf(context, 'Apply language'),
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.limeAccent,
-            ),
-          ),
+          child: isSi ? FittedBox(fit: BoxFit.scaleDown, child: text) : text,
         ),
       ),
     );
