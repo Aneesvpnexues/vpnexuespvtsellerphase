@@ -252,9 +252,9 @@ const Map<String, String> arTranslations = <String, String>{
   'Business Location': 'موقع العمل',
   'Buyer see a green tick on your profile':
       'يرى المشتري علامة خضراء على ملفك الشخصي',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       'سيستلم المشتري الطلب من\nموقعك',
-  'Buyers can now see it and place orders.':
+  'Buyers can noww see it and place orders.':
       'يمكن للمشترين الآن رؤيته وتقديم الطلبات.',
   'Buyers collect from your location': 'يستلم المشترون من موقعك',
   'Choose your location': 'اختر موقعك',

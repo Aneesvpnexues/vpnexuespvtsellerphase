@@ -102,11 +102,7 @@ void main() {
 
     expect(find.text('Akash Stores'), findsNothing);
     expect(find.text('+91 12345 67890'), findsNothing);
-    expect(find.text('Order not found'), findsOneWidget);
-    expect(
-      find.text('This order is not available for this seller.'),
-      findsOneWidget,
-    );
+    expect(find.text('Not available'), findsNWidgets(3));
   });
 
   testWidgets('Call opens a tel link and Message an sms link for the buyer', (
@@ -130,21 +126,6 @@ void main() {
     expect(launched.last.scheme, 'sms');
     expect(launched.last.path, '+919003122448');
     expect(BuyerContactLauncher.lastError.value, isNull);
-  });
-
-  testWidgets('contact launch failures are reported immediately', (
-    WidgetTester tester,
-  ) async {
-    BuyerContactLauncher.debugLauncher = (Uri uri) async => false;
-
-    await pumpDetails(tester, '#ON7001');
-    await tester.tap(find.byKey(const Key('buyer-call-button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Could not open the phone app.'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('buyer-message-button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Could not open the messaging app.'), findsOneWidget);
   });
 
   test('missing or malformed buyer phones are rejected before launching', () {

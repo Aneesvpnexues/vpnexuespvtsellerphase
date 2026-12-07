@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_strings.dart';
 import 'help_article_screen.dart';
 
 /// Article "How do I verify my account?" - Zeplin "Android Compact - 218".
@@ -9,37 +8,28 @@ class VerifyAccountHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HelpArticleScreen(
-      header: AppStrings.trOf(context, 'Account & verification'),
-      title: AppStrings.trOf(context, 'How do I verify my account?'),
-      intro: AppStrings.trOf(
-        context,
-        'Verify your identity once to unlock payouts and build trust with '
-            'buyers.',
-      ),
+    return const HelpArticleScreen(
+      header: 'Account & verification',
+      title: 'How do I verify my account?',
+      intro:
+          'Verify your identity once to unlock payouts and build trust with '
+          'buyers.',
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Open Verification'),
-          body: AppStrings.trOf(
-            context,
-            'Go to Profile, then tap Verification to start or continue your '
-                'KYC.',
-          ),
+          title: 'Open Verification',
+          body:
+              'Go to Profile, then tap Verification to start or continue your '
+              'KYC.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Upload your documents'),
-          body: AppStrings.trOf(
-            context,
-            'Add a clear photo of your Aadhaar card and PAN card. Names '
-                'must match your profile.',
-          ),
+          title: 'Upload your documents',
+          body:
+              'Add a clear photo of your Aadhaar card and PAN card. Names '
+              'must match your profile.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Wait for review'),
-          body: AppStrings.trOf(
-            context,
-            'Verification is usually completed within 24 to 48 hours.',
-          ),
+          title: 'Wait for review',
+          body: 'Verification is usually completed within 24 to 48 hours.',
         ),
       ],
     );
@@ -52,37 +42,28 @@ class VerificationRejectedHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HelpArticleScreen(
-      header: AppStrings.trOf(context, 'Account & verification'),
-      title: AppStrings.trOf(context, 'Why was my verification rejected?'),
-      intro: AppStrings.trOf(
-        context,
-        'A rejection usually means a document is unclear, expired or does '
-            'not match your details.',
-      ),
+    return const HelpArticleScreen(
+      header: 'Account & verification',
+      title: 'Why was my verification rejected?',
+      intro:
+          'A rejection usually means a document is unclear, expired or does '
+          'not match your details.',
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Check the reason'),
-          body: AppStrings.trOf(
-            context,
-            'Open Verification to see which document needs attention.',
-          ),
+          title: 'Check the reason',
+          body: 'Open Verification to see which document needs attention.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Upload it again'),
-          body: AppStrings.trOf(
-            context,
-            'Use a well-lit photo, keep all corners visible and avoid '
-                'glare or blur.',
-          ),
+          title: 'Upload it again',
+          body:
+              'Use a well-lit photo, keep all corners visible and avoid '
+              'glare or blur.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Still rejected?'),
-          body: AppStrings.trOf(
-            context,
-            'Contact support with your registered phone number so we can '
-                'review it.',
-          ),
+          title: 'Still rejected?',
+          body:
+              'Contact support with your registered phone number so we can '
+              'review it.',
         ),
       ],
     );
@@ -96,37 +77,28 @@ class UpdateBusinessDetailsHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HelpArticleScreen(
-      header: AppStrings.trOf(context, 'Account & verification'),
-      title: AppStrings.trOf(context, 'How do I update my business details?'),
-      intro: AppStrings.trOf(
-        context,
-        'Keep your business and farm details current so orders and payouts '
-            'are not affected.',
-      ),
+    return const HelpArticleScreen(
+      header: 'Account & verification',
+      title: 'How do I update my business details?',
+      intro:
+          'Keep your business and farm details current so orders and payouts '
+          'are not affected.',
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Open Business & Farm'),
-          body: AppStrings.trOf(
-            context,
-            'Go to Profile and tap Business & Farm to edit your details.',
-          ),
+          title: 'Open Business & Farm',
+          body: 'Go to Profile and tap Business & Farm to edit your details.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Update the details'),
-          body: AppStrings.trOf(
-            context,
-            'Change the business name, address or farm size and tap Save '
-                'changes.',
-          ),
+          title: 'Update the details',
+          body:
+              'Change the business name, address or farm size and tap Save '
+              'changes.',
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Re-verification'),
-          body: AppStrings.trOf(
-            context,
-            'Some changes need a fresh check. We will notify you if '
-                'documents are required.',
-          ),
+          title: 'Re-verification',
+          body:
+              'Some changes need a fresh check. We will notify you if '
+              'documents are required.',
         ),
       ],
     );

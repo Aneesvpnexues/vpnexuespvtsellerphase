@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/data/currency.dart';
-
-import 'fixtures/demo_orders.dart';
-
+import 'package:seller_app/data/demo_orders.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/screens/my_orders_screen.dart';
 import 'package:seller_app/widgets/page_header.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// BUG-015 parity: the item count My Orders prints for an order must be
 /// exactly the number of rows the Order Items card draws when that order is
@@ -18,12 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// ids or counts, so a new order is covered the moment it exists.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    await OrderStore.instance.clear();
-    OrderStore.instance.enterSampleMode(DemoOrders.catalog);
-  });
 
   testWidgets('every order shows the same item count in list and details', (
     WidgetTester tester,
@@ -102,9 +93,7 @@ void main() {
         // bug) or a leftover row from another order would fail here.
         final List<String> rendered = <String>[
           for (final Text text in tester.widgetList<Text>(find.byType(Text)))
-            if (text.data != label &&
-                _quantityPattern.hasMatch(text.data ?? ''))
-              text.data!,
+            if (_quantityPattern.hasMatch(text.data ?? '')) text.data!,
         ]..sort();
         final List<String> expected = <String>[
           for (final OrderItem item in order.items) item.quantityLabel,

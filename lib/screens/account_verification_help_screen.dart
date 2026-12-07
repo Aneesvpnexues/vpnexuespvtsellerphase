@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_strings.dart';
 import 'account_help_article_screen.dart';
 import 'help_topic_screen.dart';
 
@@ -29,22 +28,12 @@ class AccountVerificationHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HelpTopicScreen(
-      header: AppStrings.trOf(context, 'Account & verification'),
-      heroTitle: AppStrings.trOf(context, 'Account help'),
-      heroSubtitle: AppStrings.trOf(
-        context,
-        'KYC, documents and business details.',
-      ),
+    return const HelpTopicScreen(
+      header: 'Account & verification',
+      heroTitle: 'Account help',
+      heroSubtitle: 'KYC, documents and business details.',
       icon: 'assets/help/tile_account.png',
-      articles: <HelpTopicArticle>[
-        for (final HelpTopicArticle article in _articles)
-          HelpTopicArticle(
-            title: AppStrings.trOf(context, article.title),
-            subtitle: AppStrings.trOf(context, article.subtitle),
-            page: article.page,
-          ),
-      ],
+      articles: _articles,
     );
   }
 }

@@ -23,11 +23,52 @@ class ApiConfig {
     'CLOUDINARY_FOLDER',
   );
 
+  // Delivery Partner integration. The base URL is deliberately separate from
+  // the Supabase/Seller backend: this app must never carry a Delivery Partner
+  // service key, so the URL is the only thing configured here. The sync switch
+  // is off by default so the existing order-confirmation flow is unchanged
+  // until the API contract has been agreed and an endpoint exists.
+  static const String _configuredDeliveryPartnerApiBaseUrl =
+      String.fromEnvironment('DELIVERY_PARTNER_API_BASE_URL');
+  static const String _configuredDeliveryPartnerOrdersPath =
+      String.fromEnvironment(
+        'DELIVERY_PARTNER_ORDERS_PATH',
+        defaultValue: '/v1/seller/orders',
+      );
+  static const bool _configuredDeliveryPartnerSyncEnabled =
+      bool.fromEnvironment(
+        'DELIVERY_PARTNER_SYNC_ENABLED',
+        defaultValue: false,
+      );
+  static const String _configuredDeliveryPartnerApiKey =
+      String.fromEnvironment('DELIVERY_PARTNER_API_KEY');
+  static const String _configuredDeliveryPartnerSampleHandoverCode =
+      String.fromEnvironment(
+        'DELIVERY_PARTNER_SAMPLE_HANDOVER_CODE',
+        defaultValue: '1234',
+      );
+
+  // Buyer-created orders reach this shared database with an empty
+  // `seller_id` until the buyer backend has a seller mapping. Showing those
+  // unassigned rows is what makes the two apps usable together in a
+  // single-seller deployment. Set SELLER_INCLUDE_UNASSIGNED_ORDERS=false
+  // once every order is attributed to a seller.
+  static const bool _configuredIncludeUnassignedOrders =
+      bool.fromEnvironment(
+        'SELLER_INCLUDE_UNASSIGNED_ORDERS',
+        defaultValue: true,
+      );
+
   static String _runtimeSupabaseUrl = '';
   static String _runtimeSupabaseAnonKey = '';
   static String _runtimeCloudinaryCloudName = '';
   static String _runtimeCloudinaryUploadPreset = '';
   static String _runtimeCloudinaryFolder = '';
+  static String _runtimeDeliveryPartnerApiBaseUrl = '';
+  static String _runtimeDeliveryPartnerOrdersPath = '';
+  static bool? _runtimeDeliveryPartnerSyncEnabled;
+  static String _runtimeDeliveryPartnerApiKey = '';
+  static String _runtimeDeliveryPartnerSampleHandoverCode = '';
   static bool _loaded = false;
 
   /// Loads the optional local `assets/config/*.json` files so the app works
@@ -64,6 +105,29 @@ class ApiConfig {
       }
     } catch (_) {
       // Cloudinary is optional until the seller adds a product photo.
+    }
+    try {
+      final Object? decoded = jsonDecode(
+        await rootBundle.loadString('assets/config/delivery_partner.json'),
+      );
+      if (decoded is Map) {
+        _runtimeDeliveryPartnerApiBaseUrl =
+            (decoded['DELIVERY_PARTNER_API_BASE_URL'] ?? '').toString().trim();
+        _runtimeDeliveryPartnerOrdersPath =
+            (decoded['DELIVERY_PARTNER_ORDERS_PATH'] ?? '').toString().trim();
+        final Object? syncRaw = decoded['DELIVERY_PARTNER_SYNC_ENABLED'];
+        if (syncRaw is bool) {
+          _runtimeDeliveryPartnerSyncEnabled = syncRaw;
+        }
+        _runtimeDeliveryPartnerApiKey =
+            (decoded['DELIVERY_PARTNER_API_KEY'] ?? '').toString().trim();
+        _runtimeDeliveryPartnerSampleHandoverCode =
+            (decoded['DELIVERY_PARTNER_SAMPLE_HANDOVER_CODE'] ?? '')
+                .toString()
+                .trim();
+      }
+    } catch (_) {
+      // Delivery Partner config is optional until local/dev sync is enabled.
     }
   }
 
@@ -102,6 +166,56 @@ class ApiConfig {
 
   static bool get hasCloudinaryCredentials =>
       cloudinaryCloudName.isNotEmpty && cloudinaryUploadPreset.isNotEmpty;
+
+  /// Base URL of the agreed Delivery Partner endpoint (no trailing slash).
+  /// Empty until the integration is configured at build time.
+  static String get deliveryPartnerApiBaseUrl {
+    final String runtime = _runtimeDeliveryPartnerApiBaseUrl;
+    if (runtime.isNotEmpty) return _trimSlash(runtime);
+    return _trimSlash(_configuredDeliveryPartnerApiBaseUrl.trim());
+  }
+
+  /// Path of the seller-order ingestion endpoint, always starting with `/`.
+  static String get deliveryPartnerOrdersPath {
+    final String raw = _runtimeDeliveryPartnerOrdersPath.isNotEmpty
+        ? _runtimeDeliveryPartnerOrdersPath
+        : _configuredDeliveryPartnerOrdersPath.trim();
+    if (raw.isEmpty) return '/v1/seller/orders';
+    return raw.startsWith('/') ? raw : '/$raw';
+  }
+
+  /// Temporary sample handover OTP. The partner app shows this code and the
+  /// seller enters it to confirm the package handover. Replace with a
+  /// per-order secret before production.
+  static String get deliveryPartnerSampleHandoverCode {
+    final String code = _runtimeDeliveryPartnerSampleHandoverCode.isNotEmpty
+        ? _runtimeDeliveryPartnerSampleHandoverCode
+        : _configuredDeliveryPartnerSampleHandoverCode.trim();
+    return code.isEmpty ? '1234' : code;
+  }
+
+  /// Whether the confirmation flow should require a Delivery Partner
+  /// acknowledgement before marking an order confirmed.
+  ///
+  /// Default false: the existing local confirmation flow keeps working while
+  /// the API contract is being agreed. Turn this on only together with a
+  /// configured [deliveryPartnerApiBaseUrl].
+  static bool get deliveryPartnerSyncEnabled =>
+      _runtimeDeliveryPartnerSyncEnabled ??
+      _configuredDeliveryPartnerSyncEnabled;
+
+  /// Optional shared secret for the Seller → Delivery Partner route. The
+  /// secret belongs in the build/CI configuration, never in source control.
+  static String get deliveryPartnerApiKey =>
+      _runtimeDeliveryPartnerApiKey.isNotEmpty
+      ? _runtimeDeliveryPartnerApiKey
+      : _configuredDeliveryPartnerApiKey.trim();
+
+  static bool get hasDeliveryPartnerApi => deliveryPartnerApiBaseUrl.isNotEmpty;
+
+  /// Whether orders with no `seller_id` are shown to the signed-in seller.
+  static bool get includeUnassignedOrders =>
+      _configuredIncludeUnassignedOrders;
 
   static const String _defaultApiBaseUrl =
       'https://vpnexues-seller-backend.onrender.com';

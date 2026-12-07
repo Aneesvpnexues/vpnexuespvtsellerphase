@@ -34,8 +34,9 @@ import 'seller_home_screen.dart';
 /// button stays available as an explicit alternative, but is no longer
 /// required. Verification only continues after [AuthFlow.verifyOtp] confirms
 /// the code with Firebase (or Android auto-retrieves it and
-/// [_routeAfterVerification] fires from the auto-verify handler). This screen
-/// is used by Login; Sign Up currently starts onboarding without OTP.
+/// [_routeAfterVerification] fires from the auto-verify handler). A verified
+/// login always lands on the home page — the onboarding steps are walked by
+/// the sign-up flow instead.
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key, required this.phone});
 
@@ -557,7 +558,8 @@ class _OtpScreenState extends State<OtpScreen> {
                         onTap: _secondsLeft == 0 ? _resend : null,
                           child: Text(
                             _secondsLeft > 0
-                                ? '${AppStrings.trOf(context, 'Resent OTP in 00:')}${_secondsLeft.toString().padLeft(2, '0')}'
+                                ? AppStrings.trOf(context, 'Resent OTP in 00:') +
+                                    '${_secondsLeft.toString().padLeft(2, '0')}'
                                 : AppStrings.trOf(context, 'Resend OTP'),
                             style: AppTextStyles.resend,
                           ),

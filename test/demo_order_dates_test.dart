@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-
-import 'fixtures/demo_orders.dart';
-
+import 'package:seller_app/data/demo_orders.dart';
 import 'package:seller_app/data/order_store.dart';
 
 void main() {
@@ -22,10 +20,7 @@ void main() {
       expect(order.expectedPickupDate!.year, today.year);
       expect(order.expectedPickupDate!.month, today.month);
       expect(order.expectedPickupDate!.day, today.day);
-      expect(
-        minuteOfDay.add(order.createdAt!.hour * 60 + order.createdAt!.minute),
-        isTrue,
-      );
+      expect(minuteOfDay.add(order.createdAt!.hour * 60 + order.createdAt!.minute), isTrue);
     }
 
     final Order delivered = orders.singleWhere(

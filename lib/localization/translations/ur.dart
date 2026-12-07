@@ -257,9 +257,9 @@ const Map<String, String> urTranslations = <String, String>{
   'Business Location': 'کاروباری مقام',
   'Buyer see a green tick on your profile':
       'خریدار آپ کی پروفائل پر سبز ٹک دیکھے گا',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       'خریدار آرڈر آپ کے\nمقام سے لے جائے گا',
-  'Buyers can now see it and place orders.':
+  'Buyers can noww see it and place orders.':
       'خریدار اب اسے دیکھ کر آرڈر کر سکتے ہیں۔',
   'Buyers collect from your location': 'خریدار آپ کے مقام سے وصول کرتے ہیں',
   'Choose your location': 'اپنا مقام منتخب کریں',

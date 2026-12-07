@@ -13,7 +13,6 @@ import '../data/supabase_product_api.dart';
 import '../services/auth_flow.dart';
 import '../services/backend_service.dart';
 import '../services/osm_geocoder.dart';
-import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/hover_press.dart';
@@ -571,8 +570,8 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
         jsonEncode(<String, Object?>{
           'label': label,
           'address': address,
-          'latitude': ?latitude,
-          'longitude': ?longitude,
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
         }),
       );
     } catch (_) {
@@ -637,44 +636,38 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
           children: [
             const Positioned(left: -94.2, top: -159.5, child: _PaleBlob()),
             const Positioned(right: 29, top: 76, child: _StepLabel()),
-            if (Localizations.localeOf(context).languageCode == 'ta')
-              Positioned.fill(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 114, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(AppStrings.trOf(context, 'Is this your location?'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.15, color: AppColors.textPrimary), softWrap: true),
-                      const SizedBox(height: 10),
-                      Text(AppStrings.trOf(context, "Move the map if the pin isn\u2019t exact, Buyers use this to find you."), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400, height: 22 / 17, color: AppColors.textSecondary), softWrap: true),
-                      const SizedBox(height: 20),
-                      Center(child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
-                      const SizedBox(height: 20),
-                      Center(
-                        child: _LocationCard(
-                          labelController: _labelController, addressController: _addressController, labelFocus: _labelFocus, addressFocus: _addressFocus,
-                          onChange: () { _labelFocus.requestFocus(); _labelController.selection = TextSelection.collapsed(offset: _labelController.text.length); },
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Center(child: _ConfirmButton(onConfirm: _confirm, saving: _saving)),
-                    ],
-                  ),
-                ),
-              )
-            else ...[
-              const Positioned(left: 25, top: 113.5, child: _Title()),
-              const Positioned(left: 25, top: 151, child: _Subtitle()),
-              Positioned(left: 28, top: 247, child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
-              Positioned(
-                left: 24, top: 561,
-                child: _LocationCard(
-                  labelController: _labelController, addressController: _addressController, labelFocus: _labelFocus, addressFocus: _addressFocus,
-                  onChange: () { _labelFocus.requestFocus(); _labelController.selection = TextSelection.collapsed(offset: _labelController.text.length); },
-                ),
+            const Positioned(left: 25, top: 113.5, child: _Title()),
+            const Positioned(left: 25, top: 151, child: _Subtitle()),
+            Positioned(
+              left: 28,
+              top: 247,
+              child: _MapCard(
+                map: _buildMap(),
+                onRecenter: _recenter,
+                locating: _locating,
               ),
-              Positioned(left: 24, top: 731, child: _ConfirmButton(onConfirm: _confirm, saving: _saving)),
-            ],
+            ),
+            Positioned(
+              left: 24,
+              top: 561,
+              child: _LocationCard(
+                labelController: _labelController,
+                addressController: _addressController,
+                labelFocus: _labelFocus,
+                addressFocus: _addressFocus,
+                onChange: () {
+                  _labelFocus.requestFocus();
+                  _labelController.selection = TextSelection.collapsed(
+                    offset: _labelController.text.length,
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              left: 24,
+              top: 731,
+              child: _ConfirmButton(onConfirm: _confirm, saving: _saving),
+            ),
           ],
         ),
       ),
@@ -745,7 +738,7 @@ class _StepLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'STEP 01'), style: AppTextStyles.stepLabel);
+    return const Text('STEP 01', style: AppTextStyles.stepLabel);
   }
 }
 
@@ -754,9 +747,9 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(context, 'Is this your location?'),
-      style: const TextStyle(
+    return const Text(
+      'Is this your location?',
+      style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         height: 1,
@@ -771,12 +764,10 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(
-        context,
-        'Move the map if the pin isn\u2019t exact, Buyers use this to find you.',
-      ),
-      style: const TextStyle(
+    return const Text(
+      'Move the map if the pin isn\u2019t exact, Buyers\n'
+      'use this to find you.',
+      style: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w400,
         height: 22 / 17,
@@ -859,8 +850,9 @@ class _DragPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      width: 156,
+      height: 24,
+      padding: const EdgeInsets.only(left: 10, right: 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
@@ -873,22 +865,20 @@ class _DragPill extends StatelessWidget {
         ],
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
+        children: const [
+          Icon(
             Icons.location_on_outlined,
             size: 11,
             color: Color(0xFF3E9B4E),
           ),
-          const SizedBox(width: 7),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
+          SizedBox(width: 7),
+          Expanded(
             child: Text(
-              AppStrings.trOf(context, 'Drag the map to adjust'),
+              'Drag the map to adjust',
               maxLines: 1,
               softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              overflow: TextOverflow.visible,
+              style: TextStyle(
                 fontSize: 11,
                 height: 1,
                 color: Color(0xFF6B6C6E),
@@ -989,12 +979,12 @@ class _LocationCard extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
+          const Positioned(
             left: 59,
             top: 7,
             child: Text(
-              AppStrings.trOf(context, 'Your location'),
-              style: const TextStyle(
+              'Your location',
+              style: TextStyle(
                 fontSize: 9,
                 height: 1,
                 color: Color(0xFF9A9B9D),
@@ -1059,9 +1049,9 @@ class _LocationCard extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onChange,
-              child: Text(
-                AppStrings.trOf(context, 'Change'),
-                style: const TextStyle(
+              child: const Text(
+                'Change',
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   height: 1,
@@ -1117,9 +1107,9 @@ class _ConfirmButton extends StatelessWidget {
                     color: AppColors.surface,
                   ),
                 )
-              : Text(
-                  AppStrings.trOf(context, 'Confirm location'),
-                  style: const TextStyle(
+              : const Text(
+                  'Confirm location',
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1,

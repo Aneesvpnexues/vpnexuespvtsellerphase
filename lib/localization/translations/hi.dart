@@ -259,9 +259,9 @@ const Map<String, String> hiTranslations = <String, String>{
   'Business Location': 'व्यवसाय का स्थान',
   'Buyer see a green tick on your profile':
       'खरीदार आपकी प्रोफ़ाइल पर हरा टिक देखेगा',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       'खरीदार ऑर्डर आपके\nस्थान से ले जाएगा',
-  'Buyers can now see it and place orders.':
+  'Buyers can noww see it and place orders.':
       'खरीदार अब इसे देख सकते हैं और ऑर्डर कर सकते हैं।',
   'Buyers collect from your location': 'खरीदार आपके स्थान से उठाते हैं',
   'Choose your location': 'अपना स्थान चुनें',

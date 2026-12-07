@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_strings.dart';
-
 import '../theme/app_colors.dart';
 
 /// Shared building blocks for the Help & Support family of screens (the
@@ -108,14 +106,13 @@ class HelpHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     final Widget titleText = titleSingleLine
         ? FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(title, style: titleStyle, maxLines: 1, softWrap: false),
           )
-        : Text(title, style: titleStyle, softWrap: true);
+        : Text(title, style: titleStyle);
 
     return Container(
       width: double.infinity,
@@ -127,11 +124,31 @@ class HelpHero extends StatelessWidget {
           colors: <Color>[Color(0xFF0B341B), Color(0xFF135029)],
         ),
         boxShadow: <BoxShadow>[
-          BoxShadow(color: Color(0x1A000000), offset: Offset(0, 7), blurRadius: 15),
-          BoxShadow(color: Color(0x17000000), offset: Offset(0, 27), blurRadius: 27),
-          BoxShadow(color: Color(0x0D000000), offset: Offset(0, 60), blurRadius: 36),
-          BoxShadow(color: Color(0x03000000), offset: Offset(0, 107), blurRadius: 43),
-          BoxShadow(color: Color(0x00000000), offset: Offset(0, 167), blurRadius: 47),
+          BoxShadow(
+            color: Color(0x1A000000),
+            offset: Offset(0, 7),
+            blurRadius: 15,
+          ),
+          BoxShadow(
+            color: Color(0x17000000),
+            offset: Offset(0, 27),
+            blurRadius: 27,
+          ),
+          BoxShadow(
+            color: Color(0x0D000000),
+            offset: Offset(0, 60),
+            blurRadius: 36,
+          ),
+          BoxShadow(
+            color: Color(0x03000000),
+            offset: Offset(0, 107),
+            blurRadius: 43,
+          ),
+          BoxShadow(
+            color: Color(0x00000000),
+            offset: Offset(0, 167),
+            blurRadius: 47,
+          ),
         ],
       ),
       child: ClipRRect(
@@ -161,44 +178,28 @@ class HelpHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (isTa) ...<Widget>[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(child: Text(kicker, style: _kickerStyle)),
-                        const SizedBox(width: 12),
-                        const _SupportPill(),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    titleText,
-                    if (subtitle != null) ...<Widget>[
-                      const SizedBox(height: 6),
-                      Text(subtitle!, style: _subtitleStyle),
-                    ],
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(kicker, style: _kickerStyle),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(kicker, style: _kickerStyle),
+                            const SizedBox(height: 6),
+                            titleText,
+                            if (subtitle != null) ...<Widget>[
                               const SizedBox(height: 6),
-                              titleText,
-                              if (subtitle != null) ...<Widget>[
-                                const SizedBox(height: 6),
-                                Text(subtitle!, style: _subtitleStyle),
-                              ],
+                              Text(subtitle!, style: _subtitleStyle),
                             ],
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        const _SupportPill(),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      const _SupportPill(),
+                    ],
+                  ),
                   ...children,
                   if (meta != null) ...<Widget>[
                     const SizedBox(height: 16),
@@ -231,10 +232,10 @@ class _SupportPill extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const _LimeDot(),
-            const SizedBox(width: 5),
-            Text(AppStrings.trOf(context, 'Support'), style: HelpHero._supportStyle),
+          children: const <Widget>[
+            _LimeDot(),
+            SizedBox(width: 5),
+            Text('Support', style: HelpHero._supportStyle),
           ],
         ),
       ),
@@ -359,7 +360,7 @@ class HelpListRow extends StatelessWidget {
                 Text(
                   title,
                   style: titleStyle ?? _titleStyle,
-                  maxLines: Localizations.localeOf(context).languageCode == 'ta' ? 2 : 1,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null) ...<Widget>[
@@ -367,7 +368,7 @@ class HelpListRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: _subtitleStyle,
-                    maxLines: Localizations.localeOf(context).languageCode == 'ta' ? 2 : 1,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

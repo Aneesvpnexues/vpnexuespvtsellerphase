@@ -93,16 +93,16 @@ class AuthFlow {
           }
         },
         verificationFailed: (FirebaseAuthException error) {
-          debugPrint("OTP ERROR CODE: ${error.code}");
-          debugPrint("OTP ERROR MESSAGE: ${error.message}");
+          print("OTP ERROR CODE: ${error.code}");
+          print("OTP ERROR MESSAGE: ${error.message}");
           debugPrint(
               '[AuthFlow] verifyPhoneNumber failed: ${error.code} '
               '${error.message ?? ''}');
           onError(messageFor(error));
         },
         codeSent: (String verificationId, int? resendToken) {
-          debugPrint("OTP SENT SUCCESSFULLY");
-          debugPrint("VERIFICATION ID: $verificationId");
+          print("OTP SENT SUCCESSFULLY");
+          print("VERIFICATION ID: $verificationId");
           this.verificationId = verificationId;
           this.resendToken = resendToken;
           // Instant verification can finish before codeSent fires; the
@@ -111,7 +111,7 @@ class AuthFlow {
           onCodeSent();
         },
         codeAutoRetrievalTimeout: (String verificationId) {
-          debugPrint("OTP AUTO RETRIEVAL TIMEOUT");
+          print("OTP AUTO RETRIEVAL TIMEOUT");
           this.verificationId ??= verificationId;
         },
       );

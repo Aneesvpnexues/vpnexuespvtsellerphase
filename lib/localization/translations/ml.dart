@@ -260,9 +260,9 @@ const Map<String, String> mlTranslations = <String, String>{
   'Business Location': 'ബിസിനസ് സ്ഥലം',
   'Buyer see a green tick on your profile':
       'വാങ്ങുന്നയാൾ നിങ്ങളുടെ പ്രൊഫൈലിൽ പച്ച ടിക്ക് കാണും',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       'വാങ്ങുന്നയാൾ ഓർഡർ നിങ്ങളുടെ\nസ്ഥലത്തുനിന്ന് എടുക്കും',
-  'Buyers can now see it and place orders.':
+  'Buyers can noww see it and place orders.':
       'വാങ്ങുന്നവർക്ക് ഇപ്പോൾ ഇത് കാണാനും ഓർഡർ ചെയ്യാനും കഴിയും.',
   'Buyers collect from your location':
       'വാങ്ങുന്നവർ നിങ്ങളുടെ സ്ഥലത്തുനിന്ന് ശേഖരിക്കുന്നു',

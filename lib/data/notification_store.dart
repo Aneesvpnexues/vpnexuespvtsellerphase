@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'kyc_store.dart';
 import 'order_store.dart';
 
 /// Kinds of notification this app can show. The list itself is derived from
@@ -43,8 +42,7 @@ class AppNotification {
 class NotificationStore extends ChangeNotifier {
   NotificationStore._() {
     _ready = _load();
-    OrderStore.instance.addListener(_onSourceChanged);
-    KycStore.instance.addListener(_onSourceChanged);
+    OrderStore.instance.addListener(_onOrdersChanged);
   }
 
   static final NotificationStore instance = NotificationStore._();
@@ -58,7 +56,7 @@ class NotificationStore extends ChangeNotifier {
 
   Future<void> get ready => _ready;
 
-  void _onSourceChanged() => notifyListeners();
+  void _onOrdersChanged() => notifyListeners();
 
   Future<void> _load() async {
     try {
@@ -77,9 +75,7 @@ class NotificationStore extends ChangeNotifier {
   /// Currently visible notifications, newest-relevant first.
   List<AppNotification> get notifications {
     final List<AppNotification> result = <AppNotification>[];
-    final List<String> newIds = OrderStore.instance.sampleMode
-        ? const <String>[]
-        : OrderStore.instance.newOrderIds;
+    final List<String> newIds = OrderStore.instance.newOrderIds;
     if (newIds.isNotEmpty) {
       result.add(
         AppNotification(
@@ -91,15 +87,13 @@ class NotificationStore extends ChangeNotifier {
         ),
       );
     }
-    if (KycStore.instance.isStoreVerified) {
-      result.add(
-        AppNotification(
-          id: storeVerifiedId,
-          kind: NotificationKind.storeVerified,
-          read: _readIds.contains(storeVerifiedId),
-        ),
-      );
-    }
+    result.add(
+      AppNotification(
+        id: storeVerifiedId,
+        kind: NotificationKind.storeVerified,
+        read: _readIds.contains(storeVerifiedId),
+      ),
+    );
     return result;
   }
 

@@ -17,14 +17,12 @@ class DesignCanvas extends StatelessWidget {
     required this.designHeight,
     required this.trimTop,
     required this.child,
-    this.scrollKey,
   });
 
   final double designWidth;
   final double designHeight;
   final double trimTop;
   final Widget child;
-  final Key? scrollKey;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +34,6 @@ class DesignCanvas extends StatelessWidget {
           Artboard.defaultMaxScale,
         );
         return SingleChildScrollView(
-          key: scrollKey,
           child: Center(
             child: SizedBox(
               width: designWidth * scale,

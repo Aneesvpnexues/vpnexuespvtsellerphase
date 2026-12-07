@@ -109,7 +109,7 @@ flutter:
     - assets/order_accepted/
     - assets/order_ready/
     - assets/order_delivery/
-    - assets/order_preview/
+    - assets/order_privew/
     - assets/product_details/
     - assets/step03/
     - assets/verify/

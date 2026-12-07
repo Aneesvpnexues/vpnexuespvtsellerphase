@@ -245,9 +245,9 @@ const Map<String, String> zhTranslations = <String, String>{
   'business': '业务',
   'Business Location': '营业地点',
   'Buyer see a green tick on your profile': '买家会在您的资料上看到绿色对勾',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       '买家将从您的\n地点取货',
-  'Buyers can now see it and place orders.': '买家现在可以看到并下单。',
+  'Buyers can noww see it and place orders.': '买家现在可以看到并下单。',
   'Buyers collect from your location': '买家从您的地点取货',
   'Choose your location': '选择您的位置',
   'Choose your seller type\n': '选择您的卖家类型\n',

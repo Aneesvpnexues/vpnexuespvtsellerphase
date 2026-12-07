@@ -42,7 +42,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
 
   bool _isEditingCrops = false;
   bool _buyerPickup = true;
-  bool _delivery = false;
+  bool _delivery = true;
 
   final List<String> _allCrops = [
     'Tomatoes',
@@ -580,7 +580,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
             ),
           ),
 
-          ?suffix,
+          if (suffix != null) suffix,
         ],
       ),
     );
@@ -627,8 +627,8 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withValues(alpha: 0.08),
-                      Colors.black.withValues(alpha: 0.30),
+                      Colors.white.withOpacity(0.08),
+                      Colors.black.withOpacity(0.30),
                     ],
                   ),
                 ),
@@ -1016,7 +1016,7 @@ if (_locationController.text.trim().isNotEmpty)
 
         Switch(
           value: value,
-          activeThumbColor: Colors.green,
+          activeColor: Colors.green,
           onChanged: onChanged,
         ),
       ],

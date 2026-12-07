@@ -260,9 +260,9 @@ const Map<String, String> siTranslations = <String, String>{
   'Business Location': 'ව්‍යාපාරික ස්ථානය',
   'Buyer see a green tick on your profile':
       'ගැනුම්කරු ඔබේ පැතිකඩෙහි හරිත ටික් එකක් දකිනු ඇත',
-  'Buyer will pick up the order from your\nlocation':
+  'Buyer will pick up the order  from your\nlocation':
       'ගැනුම්කරු ඇණවුම ඔබේ\nස්ථානයෙන් ලබා ගනී',
-  'Buyers can now see it and place orders.':
+  'Buyers can noww see it and place orders.':
       'ගැනුම්කරුවන්ට දැන් එය දැක ඇණවුම් කළ හැක.',
   'Buyers collect from your location': 'ගැනුම්කරුවන් ඔබේ ස්ථානයෙන් එකතු කරයි',
   'Choose your location': 'ඔබේ ස්ථානය තෝරන්න',
