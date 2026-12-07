@@ -23,17 +23,21 @@ Completed work
   product and order request, so a different seller's rows cannot be selected
   by the app. The same scoped data refresh runs after the debug test session
   is restored on an app restart.
-- The debug pickup step uses a test-only guarded status update because the
-  production pickup endpoint requires a real Firebase token. Standard Firebase
+- The debug pickup step uses a test-only database RPC because the production
+  pickup endpoint requires a real Firebase token and the lifecycle trigger
+  correctly blocks a direct status update. The test database migration is
+  `seller-backend/db/032_debug_test_order_pickup.sql`; it must be run in the
+  test Supabase project before testing pickup confirmation. Standard Firebase
   OTP builds keep the server-side pickup-code verification unchanged.
 - Added regression coverage for the order-read opt-in, owner-ID mismatch,
   blocked writes, explicitly enabled order/product writes, and test-session
   persistence.
 - Added lifecycle transition protections and regression coverage for terminal
   order states and invalid status moves.
-- Audited the order pickup-code flow: real orders require Firebase-authorized,
-  backend pickup-code verification; only in-memory sample orders expose a test
-  code. No separate delivery OTP exists in this repository.
+- Audited the order pickup-code flow: real production orders require
+  Firebase-authorized backend verification; the separately opted-in test
+  database flow is limited to the debug launch profile. No separate delivery
+  OTP exists in this repository.
 - Added VS Code launch profiles:
   - `VP Nexues — Debug (No SMS OTP)`
   - `VP Nexues — Debug (Firebase OTP)`

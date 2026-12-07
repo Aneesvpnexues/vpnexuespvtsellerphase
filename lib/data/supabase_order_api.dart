@@ -292,17 +292,11 @@ class SupabaseOrderApi {
     // The production endpoint verifies a Firebase ID token before checking
     // the buyer's order-specific code. A local no-SMS test session has no
     // token by design, so the explicitly enabled test-data workflow uses its
-    // own visible code and the same guarded status write instead. This branch
+    // own test-only RPC. That RPC sets the database trigger's transaction
+    // marker; a direct status PATCH would correctly be rejected. This branch
     // cannot run in a release/Firebase-OTP build.
     if (AppEnvironment.testDataWritesEnabled) {
-      if (code.trim() != SessionStore.testOrderPickupCode) {
-        throw const InvalidCompletionCodeException();
-      }
-      return updateOrderStatus(
-        orderId: orderId,
-        status: OrderStatus.confirmed,
-        expectedStatus: OrderStatus.accepted,
-      );
+      return _confirmDebugTestPickup(orderId: orderId, code: code);
     }
 
     final String? token = await _idTokenProvider();
@@ -344,6 +338,59 @@ class SupabaseOrderApi {
       final Object? order = decoded['order'];
       if (order is Map<String, dynamic>) {
         return _orderFromJson(order);
+      }
+    }
+    throw const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
+  }
+
+  Future<Order> _confirmDebugTestPickup({
+    required Object orderId,
+    required String code,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            Uri.parse(
+              '$_supabaseUrl/rest/v1/rpc/confirm_debug_test_order_pickup',
+            ),
+            headers: _writeHeaders,
+            body: jsonEncode(<String, dynamic>{
+              'p_order_id': orderId.toString(),
+              'p_code': code.trim(),
+              'p_seller_id': _userId,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } on http.ClientException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } catch (error) {
+      if (error is PickupVerificationException) rethrow;
+      throw const PickupVerificationException('No connection. Try again.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw PickupVerificationException(
+        apiErrorMessage(response, 'Could not verify code. Try again.'),
+      );
+    }
+
+    final Object? decoded = _decode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      if (decoded['ok'] == true && decoded['order'] is Map<String, dynamic>) {
+        return _orderFromJson(decoded['order'] as Map<String, dynamic>);
+      }
+      switch (decoded['error']?.toString()) {
+        case 'invalid_completion_code':
+          throw const InvalidCompletionCodeException();
+        case 'order_not_found':
+          throw const PickupVerificationException('Order not found.');
+        case 'order_not_awaiting_pickup':
+          throw const PickupVerificationException('Order already completed.');
       }
     }
     throw const PickupVerificationException(

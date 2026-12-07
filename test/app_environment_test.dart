@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:seller_app/data/api_error.dart';
+import 'package:seller_app/data/order_errors.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/session_store.dart';
 import 'package:seller_app/data/supabase_order_api.dart';
@@ -211,6 +212,84 @@ void main() {
       requests.single.url.queryParameters['seller_id'],
       'eq.stored-firebase-owner-id',
     );
+    api.close();
+  });
+
+  test('test pickup confirmation uses the guarded test-only RPC', () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    AppEnvironment.debugForceTestDataWrites = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    late http.Request request;
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request captured) async {
+        request = captured;
+        return http.Response(
+          '{"ok":true,"order":{"id":1,"order_id":"#TEST1",'
+          '"seller_id":"stored-firebase-owner-id","status":"confirmed"}}',
+          200,
+        );
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('stored-firebase-owner-id');
+
+    final Order updated = await api.confirmOrderPickup(
+      orderId: '#TEST1',
+      code: SessionStore.testOrderPickupCode,
+    );
+
+    expect(request.method, 'POST');
+    expect(
+      request.url.path,
+      '/rest/v1/rpc/confirm_debug_test_order_pickup',
+    );
+    expect(
+      request.body,
+      contains('"p_seller_id":"stored-firebase-owner-id"'),
+    );
+    expect(updated.status, OrderStatus.confirmed);
+    api.close();
+  });
+
+  test('test pickup confirmation maps a wrong code from the test-only RPC',
+      () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+    AppEnvironment.debugForceTestOrderReads = true;
+    AppEnvironment.debugForceTestDataWrites = true;
+    SessionStore.instance.startSession(
+      phone: '+911234567890',
+      userName: 'Test Seller',
+      method: SessionStore.loginMethod,
+      localUserId: 'legacy-profile-id',
+      testOrderSellerId: 'stored-firebase-owner-id',
+    );
+
+    var requests = 0;
+    final SupabaseOrderApi api = SupabaseOrderApi(
+      client: MockClient((http.Request request) async {
+        requests++;
+        return http.Response(
+          '{"ok":false,"error":"invalid_completion_code"}',
+          200,
+        );
+      }),
+      supabaseUrl: 'https://test.supabase.co',
+      anonKey: 'test-anon-key',
+    )..setUserId('stored-firebase-owner-id');
+
+    await expectLater(
+      api.confirmOrderPickup(orderId: '#TEST1', code: '0000'),
+      throwsA(isA<InvalidCompletionCodeException>()),
+    );
+    expect(requests, 1);
     api.close();
   });
 
