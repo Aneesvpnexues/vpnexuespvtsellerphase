@@ -13,10 +13,19 @@ import 'bottom_deco.dart';
 /// The box at the caret position keeps the active 2px green border from the
 /// design, the rest stay 1px grey.
 class OtpFieldRow extends StatefulWidget {
-  const OtpFieldRow({super.key, this.onChanged});
+  const OtpFieldRow({
+    super.key,
+    this.onChanged,
+    this.boxCount = defaultBoxCount,
+  });
 
-  static const int boxCount = 6;
+  /// Boxes rendered by the real Firebase OTP screen.
+  static const int defaultBoxCount = 6;
   static const double boxGap = 9;
+
+  /// Number of boxes to render. Six for the real Firebase OTP; the demo login
+  /// uses [DemoAuth.otpLength].
+  final int boxCount;
 
   /// Fires with the digits currently typed (including `''` after [clear]).
   final ValueChanged<String>? onChanged;
@@ -61,7 +70,7 @@ class OtpFieldRowState extends State<OtpFieldRow> {
         children: [
           Row(
             children: [
-              for (var i = 0; i < OtpFieldRow.boxCount; i++) ...[
+              for (var i = 0; i < widget.boxCount; i++) ...[
                 if (i > 0) const SizedBox(width: OtpFieldRow.boxGap),
                 Expanded(
                   child: _OtpBox(
@@ -77,7 +86,7 @@ class OtpFieldRowState extends State<OtpFieldRow> {
               scrollPadding: const EdgeInsets.only(bottom: 180),
               controller: _controller,
               focusNode: _focusNode,
-              maxLength: OtpFieldRow.boxCount,
+              maxLength: widget.boxCount,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: const TextStyle(color: Colors.transparent, fontSize: 1),

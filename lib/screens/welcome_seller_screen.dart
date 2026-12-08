@@ -8,6 +8,7 @@ import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
 import '../data/user_store.dart';
 import '../services/auth_flow.dart';
+import '../services/demo_auth.dart';
 import '../services/edge_api.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -176,43 +177,58 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     if (_sending) return;
     final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
     if (digits.length != _country.maxDigits) {
-      _showError(AppStrings.trOf(context, 'Enter a valid {digits}-digit mobile number.').replaceAll('{digits}', _country.maxDigits.toString()));
+      _showError(
+        AppStrings.trOf(
+          context,
+          'Enter a valid {digits}-digit mobile number.',
+        ).replaceAll('{digits}', _country.maxDigits.toString()),
+      );
       return;
     }
     final String e164 = '${_country.dial}$digits';
     final String display = '${_country.dial} $digits';
 
     setState(() => _sending = true);
-    try {
-      final bool registered = await EdgeApi.instance.isRegistered(phone: e164);
-      if (!mounted) return;
-      if (!registered) {
-        await EdgeApi.instance.signOutAnonymous();
+    if (!DemoAuth.enabled) {
+      try {
+        final bool registered = await EdgeApi.instance.isRegistered(
+          phone: e164,
+        );
         if (!mounted) return;
-        setState(() {
-          _sending = false;
-          _signUp = true;
-          _signUpPhone.text = digits;
-          _phoneError = '';
-        });
+        if (!registered) {
+          await EdgeApi.instance.signOutAnonymous();
+          if (!mounted) return;
+          setState(() {
+            _sending = false;
+            _signUp = true;
+            _signUpPhone.text = digits;
+            _phoneError = '';
+          });
+          _showError(
+            AppStrings.trOf(
+              context,
+              'Your account doesn\'t exist. Please sign up first.',
+            ),
+          );
+          return;
+        }
+        await EdgeApi.instance.signOutAnonymous();
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        setState(() => _sending = false);
+        _showError(error.message);
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _sending = false);
         _showError(
-          AppStrings.trOf(context, 'Your account doesn\'t exist. Please sign up first.'),
+          AppStrings.trOf(
+            context,
+            'Could not check your phone number. Please check your connection and try again.',
+          ),
         );
         return;
       }
-      await EdgeApi.instance.signOutAnonymous();
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _sending = false);
-      _showError(error.message);
-      return;
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _sending = false);
-      _showError(
-        AppStrings.trOf(context, 'Could not check your phone number. Please check your connection and try again.'),
-      );
-      return;
     }
 
     if (!mounted) return;
@@ -247,9 +263,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     setState(() => _sending = false);
     final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
     final String display = '${_country.dial} $digits';
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OtpScreen(phone: display)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => OtpScreen(phone: display)));
   }
 
   /// Sign Up tab: Name + Phone only.
@@ -299,18 +315,21 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         return;
       }
 
-      final Map<String, dynamic> registration =
-          await SupabaseProductApi().createRegistration(
-        name: name,
-        phoneE164: e164,
-      );
+      final Map<String, dynamic> registration = await SupabaseProductApi()
+          .createRegistration(name: name, phoneE164: e164);
       if (!mounted) return;
 
-      final String registrationId =
-          (registration['id'] ?? '').toString().trim();
+      final String registrationId = (registration['id'] ?? '')
+          .toString()
+          .trim();
       if (registrationId.isEmpty) {
         setState(() => _creating = false);
-        _showError(AppStrings.trOf(context, 'Could not create your account. Please try again.'));
+        _showError(
+          AppStrings.trOf(
+            context,
+            'Could not create your account. Please try again.',
+          ),
+        );
         return;
       }
 
@@ -354,7 +373,10 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       if (!mounted) return;
       setState(() => _creating = false);
       _showError(
-        AppStrings.trOf(context, 'Could not create your account. Please check your connection and try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not create your account. Please check your connection and try again.',
+        ),
       );
     }
   }
@@ -368,186 +390,166 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         designHeight: WelcomeSellerScreen.designHeight,
         trimTop: WelcomeSellerScreen.trimTop,
         child: Stack(
-                children: [
-                  const Positioned(left: 0, top: 64, child: _Leaf()),
-                  const Positioned(left: 0, top: 225, child: _Hero()),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 504,
-                    bottom: 0,
-                    child: _Card(),
-                  ),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 127.4,
-                    child: _Title(),
-                  ),
-                  const Positioned(
-                    left: 0,
-                    right: 6,
-                    top: 168.7,
-                    child: _Subtitle(),
-                  ),
-                  const Positioned(left: 24, top: 506, child: _SegmentTrack()),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    left: _signUp ? 195 : 24,
-                    top: 505,
-                    width: 191,
-                    height: 53,
-                    child: _SegmentPill(),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Login'), active: !_signUp),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Sign Up'), active: _signUp),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabLogin'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? _showLogin : null,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabSignUp'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? null : _showSignUp,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  if (_signUp) ...[
-                    Positioned(
-                      left: 24,
-                      top: 574,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Name'),
-                        controller: _signUpName,
-                        errorText: _nameError,
-                        onInputChanged: _clearNameError,
-                        textInputAction: TextInputAction.next,
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 644,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Phone Number'),
-                        controller: _signUpPhone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        errorText: _phoneError,
-                        onInputChanged: _clearPhoneError,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _createAccount(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 714,
-                      child: _CreateAccountButton(
-                        loading: _creating,
-                        onTap: _createAccount,
-                      ),
-                    ),
-                  ] else ...[
-                    const Positioned(
-                      left: 24,
-                      top: 587.8,
-                      child: _WelcomeBack(),
-                    ),
-                    // const Positioned(left: 166, top: 579, child: _Wave()),
-                    const Positioned(
-                      left: 24,
-                      right: 0,
-                      top: 612.3,
-                      child: _PhoneHint(),
-                    ),
-                    const Positioned(
-                      left: 24,
-                      top: 656.5,
-                      child: _PhoneLabel(),
-                    ),
-                    const Positioned(left: 24, top: 684, child: _FieldBox()),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _country.isIndia
-                                ? const _Flag()
-                                : Text(
-                                    _country.flag,
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                            const SizedBox(width: 5),
-                            _DialCode(_country.dial),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: GestureDetector(
-                        key: const Key('countryPicker'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _showCountryPicker,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 112,
-                      top: 684,
-                      child: _PhoneBox(
-                        key: _phoneBoxKey,
-                        maxLength: _country.maxDigits,
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 749,
-                      child: _SendOtpButton(
-                        loading: _sending,
-                        onTap: _sendOtp,
-                      ),
-                    ),
-                  ],
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 859,
-                    child: _Footer(),
-                  ),
-                ],
+          children: [
+            const Positioned(left: 0, top: 64, child: _Leaf()),
+            const Positioned(left: 0, top: 225, child: _Hero()),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 504,
+              bottom: 0,
+              child: _Card(),
+            ),
+            const Positioned(left: 0, right: 0, top: 127.4, child: _Title()),
+            const Positioned(left: 0, right: 6, top: 168.7, child: _Subtitle()),
+            const Positioned(left: 24, top: 506, child: _SegmentTrack()),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              left: _signUp ? 195 : 24,
+              top: 505,
+              width: 191,
+              height: 53,
+              child: _SegmentPill(),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Login'),
+                active: !_signUp,
               ),
             ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Sign Up'),
+                active: _signUp,
+              ),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabLogin'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? _showLogin : null,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabSignUp'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? null : _showSignUp,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            if (_signUp) ...[
+              Positioned(
+                left: 24,
+                top: 574,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Name'),
+                  controller: _signUpName,
+                  errorText: _nameError,
+                  onInputChanged: _clearNameError,
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 644,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Phone Number'),
+                  controller: _signUpPhone,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  errorText: _phoneError,
+                  onInputChanged: _clearPhoneError,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _createAccount(),
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 714,
+                child: _CreateAccountButton(
+                  loading: _creating,
+                  onTap: _createAccount,
+                ),
+              ),
+            ] else ...[
+              const Positioned(left: 24, top: 587.8, child: _WelcomeBack()),
+              // const Positioned(left: 166, top: 579, child: _Wave()),
+              const Positioned(
+                left: 24,
+                right: 0,
+                top: 612.3,
+                child: _PhoneHint(),
+              ),
+              const Positioned(left: 24, top: 656.5, child: _PhoneLabel()),
+              const Positioned(left: 24, top: 684, child: _FieldBox()),
+              Positioned(
+                left: 24,
+                top: 684,
+                width: 83,
+                height: 54,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _country.isIndia
+                          ? const _Flag()
+                          : Text(
+                              _country.flag,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                      const SizedBox(width: 5),
+                      _DialCode(_country.dial),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 684,
+                width: 83,
+                height: 54,
+                child: GestureDetector(
+                  key: const Key('countryPicker'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _showCountryPicker,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Positioned(
+                left: 112,
+                top: 684,
+                child: _PhoneBox(
+                  key: _phoneBoxKey,
+                  maxLength: _country.maxDigits,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 749,
+                child: _SendOtpButton(loading: _sending, onTap: _sendOtp),
+              ),
+            ],
+            const Positioned(left: 0, right: 0, top: 859, child: _Footer()),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -616,7 +618,10 @@ class _Subtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      AppStrings.trOf(context, 'Let\u2019s grow together.\nSell fresh. Reach further.'),
+      AppStrings.trOf(
+        context,
+        'Let\u2019s grow together.\nSell fresh. Reach further.',
+      ),
       textAlign: TextAlign.center,
       style: AppTextStyles.welcomeSubtitle,
     );
@@ -683,7 +688,10 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Welcome back 👋'), style: AppTextStyles.welcomeBack);
+    return Text(
+      AppStrings.trOf(context, 'Welcome back 👋'),
+      style: AppTextStyles.welcomeBack,
+    );
   }
 }
 
@@ -706,7 +714,10 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Enter your phone number to proceed'), style: AppTextStyles.phoneHint);
+    return Text(
+      AppStrings.trOf(context, 'Enter your phone number to proceed'),
+      style: AppTextStyles.phoneHint,
+    );
   }
 }
 
@@ -715,7 +726,10 @@ class _PhoneLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Phone Number'), style: AppTextStyles.phoneLabel);
+    return Text(
+      AppStrings.trOf(context, 'Phone Number'),
+      style: AppTextStyles.phoneLabel,
+    );
   }
 }
 
@@ -893,7 +907,10 @@ class _SendOtpButton extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(AppStrings.trOf(context, 'Send OTP'), style: AppTextStyles.sendOtp),
+                    Text(
+                      AppStrings.trOf(context, 'Send OTP'),
+                      style: AppTextStyles.sendOtp,
+                    ),
                     SizedBox(width: 12),
                     _SendIcon(),
                   ],
@@ -928,7 +945,9 @@ class _Footer extends StatelessWidget {
       text: TextSpan(
         style: AppTextStyles.footer,
         children: [
-          TextSpan(text: AppStrings.trOf(context, 'By continuing, you agree to ')),
+          TextSpan(
+            text: AppStrings.trOf(context, 'By continuing, you agree to '),
+          ),
           TextSpan(
             text: AppStrings.trOf(context, 'Terms & Privacy Policy.'),
             style: AppTextStyles.footerLink,
@@ -1151,7 +1170,10 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(24, 20, 24, 12),
-            child: Text(AppStrings.trOf(context, 'Select country'), style: AppTextStyles.welcomeBack),
+            child: Text(
+              AppStrings.trOf(context, 'Select country'),
+              style: AppTextStyles.welcomeBack,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),

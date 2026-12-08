@@ -12,6 +12,7 @@ import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
 import '../data/wallet_store.dart';
 import '../services/auth_flow.dart';
+import '../services/demo_auth.dart';
 import '../services/edge_api.dart';
 import '../services/onboarding_flow.dart';
 import '../l10n/app_strings.dart';
@@ -59,6 +60,10 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   final GlobalKey<OtpFieldRowState> _rowKey = GlobalKey<OtpFieldRowState>();
+
+  /// Six in the real Firebase flow; four in the demo login.
+  int get _codeLength =>
+      DemoAuth.enabled ? DemoAuth.otpLength : OtpFieldRow.defaultBoxCount;
 
   String _code = '';
   bool _verifying = false;
@@ -117,12 +122,12 @@ class _OtpScreenState extends State<OtpScreen> {
   /// required second step.
   void _onOtpChanged(String value) {
     setState(() => _code = value);
-    if (value.length == OtpFieldRow.boxCount) _verify(value);
+    if (value.length == _codeLength) _verify(value);
   }
 
   Future<void> _verify([String? code]) async {
     final String enteredCode = code ?? _code;
-    if (_verifying || enteredCode.length != OtpFieldRow.boxCount) return;
+    if (_verifying || enteredCode.length != _codeLength) return;
     FocusScope.of(context).unfocus();
     setState(() => _verifying = true);
     final String? error = await AuthFlow.instance.verifyOtp(enteredCode);
@@ -147,7 +152,9 @@ class _OtpScreenState extends State<OtpScreen> {
         setState(_startResendCountdown);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(AppStrings.trOf(context, 'New code sent.'))));
+          ..showSnackBar(
+            SnackBar(content: Text(AppStrings.trOf(context, 'New code sent.'))),
+          );
       },
       onError: (String message) {
         if (!mounted) return;
@@ -184,6 +191,22 @@ class _OtpScreenState extends State<OtpScreen> {
     // pending registration id this device's onboarding writes are keyed by.
     ProductStore.instance.userId = firebaseUid;
     if (firebaseUid.isNotEmpty) store.userId = firebaseUid;
+
+    // Demo login: skip every network restore (link account, profile, bank,
+    // KYC, products/orders) and open Home immediately. This is what makes the
+    // Chrome demo stable even when the backend is unreachable or the number
+    // is not a real seller.
+    if (DemoAuth.enabled) {
+      store.mobile = firebasePhone ?? widget.phone;
+      SessionStore.instance.startSession(
+        phone: firebasePhone ?? widget.phone,
+        userName: store.name,
+        method: SessionStore.loginMethod,
+        uid: firebaseUid,
+      );
+      _goHome();
+      return;
+    }
 
     // Retry a location write that failed while offline (marker left by
     // LocationConfirmScreen) — Splash does not re-run on this login path.
@@ -269,8 +292,9 @@ class _OtpScreenState extends State<OtpScreen> {
           userId: firebaseUid,
         );
 
-        final String profileUserId =
-            (profile?['user_id'] ?? '').toString().trim();
+        final String profileUserId = (profile?['user_id'] ?? '')
+            .toString()
+            .trim();
 
         // Products are written under the Firebase UID, so keep that as the
         // store's user_id. Profile/bank/KYC rows may live under a legacy
@@ -307,17 +331,12 @@ class _OtpScreenState extends State<OtpScreen> {
           // Publish every row to the store so Profile / Bank screens show
           // the saved account immediately instead of a placeholder.
           store.setBankAccounts(accounts);
-          verificationDetails =
-              await api.getVerificationForUsers(candidateIds);
+          verificationDetails = await api.getVerificationForUsers(candidateIds);
 
           // Load active bank account ID from seller_profiles
           if (firebaseUid.isNotEmpty) {
-            final activeBankId = await api.getActiveBankAccountId(
-              firebaseUid,
-            );
-            store.setActiveBankAccountId(
-              activeBankId,
-            );
+            final activeBankId = await api.getActiveBankAccountId(firebaseUid);
+            store.setActiveBankAccountId(activeBankId);
           }
         }
 
@@ -327,17 +346,19 @@ class _OtpScreenState extends State<OtpScreen> {
             profile != null && _isPersonalComplete(profile);
         final bool bankComplete =
             bankDetails != null && _isBankComplete(bankDetails);
-        final bool verificationComplete = verificationDetails != null &&
+        final bool verificationComplete =
+            verificationDetails != null &&
             _isVerificationComplete(verificationDetails);
 
         // STEP 01/STEP 02 are not part of setCompletion, so merge them here
         // from the profile row: a saved location means STEP 01 is done, and
         // business details could only have been saved after the seller type
         // was chosen (STEP 02 precedes STEP 03).
-        final bool locationComplete = store.locationComplete ||
+        final bool locationComplete =
+            store.locationComplete ||
             (profile != null && _isLocationComplete(profile));
-        final bool sellerTypeComplete = store.sellerTypeComplete ||
-            serverProfileComplete;
+        final bool sellerTypeComplete =
+            store.sellerTypeComplete || serverProfileComplete;
 
         store.setCompletion(
           profileComplete: serverProfileComplete,
@@ -347,7 +368,8 @@ class _OtpScreenState extends State<OtpScreen> {
         );
         store.setLocationComplete(locationComplete);
         store.setSellerTypeComplete(sellerTypeComplete);
-        foundAnyRow = profile != null ||
+        foundAnyRow =
+            profile != null ||
             bankDetails != null ||
             verificationDetails != null;
       } catch (_) {
@@ -366,7 +388,8 @@ class _OtpScreenState extends State<OtpScreen> {
     // could be read (offline, legacy account with no rows) the home page
     // still opens, exactly like an ordinary login.
     final String linkKind = (link?['kind'] ?? '').toString().trim();
-    final bool resumeOnboarding = foundAnyRow ||
+    final bool resumeOnboarding =
+        foundAnyRow ||
         linkKind == 'registration' ||
         store.locationComplete ||
         store.sellerTypeComplete;
@@ -385,9 +408,7 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['location'] ?? '',
       profile['business_address'] ?? '',
     ];
-    return fields.every(
-      (value) => value.toString().trim().isNotEmpty,
-    );
+    return fields.every((value) => value.toString().trim().isNotEmpty);
   }
 
   /// Determines whether STEP 01 (Location) has been answered: the profile row
@@ -397,9 +418,7 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['location'] ?? '',
       profile['business_address'] ?? '',
     ];
-    return fields.every(
-      (value) => value.toString().trim().isNotEmpty,
-    );
+    return fields.every((value) => value.toString().trim().isNotEmpty);
   }
 
   /// Determines whether the Personal Details section is complete based on
@@ -409,9 +428,7 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['display_name'] ?? '',
       profile['phone_number'] ?? '',
     ];
-    return fields.every(
-      (value) => value.toString().trim().isNotEmpty,
-    );
+    return fields.every((value) => value.toString().trim().isNotEmpty);
   }
 
   /// Determines whether bank details are complete based on required fields.
@@ -422,9 +439,7 @@ class _OtpScreenState extends State<OtpScreen> {
       bank['account_number'] ?? '',
       bank['IFSC_code'] ?? '',
     ];
-    return fields.every(
-      (value) => value.toString().trim().isNotEmpty,
-    );
+    return fields.every((value) => value.toString().trim().isNotEmpty);
   }
 
   /// Determines whether verification/KYC is complete based on at least one
@@ -440,9 +455,7 @@ class _OtpScreenState extends State<OtpScreen> {
       verification['pan_file_name'] ?? '',
       verification['business_file_name'] ?? '',
     ];
-    return fields.any(
-      (value) => value.toString().trim().isNotEmpty,
-    );
+    return fields.any((value) => value.toString().trim().isNotEmpty);
   }
 
   /// Continues on the home page after a verified login. The whole stack is
@@ -457,19 +470,29 @@ class _OtpScreenState extends State<OtpScreen> {
 
   /// Populate the in-memory profile store from a Supabase profile record.
   void _populateProfileStore(Map<String, dynamic> profile) {
-    final String name = (profile['display_name'] ?? '').toString().trim();
+    final String rawDisplay = (profile['display_name'] ?? '').toString().trim();
+    final String rawFull = (profile['full_name'] ?? '').toString().trim();
+    final String rawName = (profile['name'] ?? '').toString().trim();
+    final String name = rawDisplay.isNotEmpty
+        ? rawDisplay
+        : (rawFull.isNotEmpty ? rawFull : rawName);
     final String mobile = (profile['phone_number'] ?? '').toString().trim();
+    final String email = (profile['email'] ?? '').toString().trim();
+    final String farmSize = (profile['farm_size'] ?? SellerProfileStore.instance.farmSize)
+        .toString()
+        .trim();
     // The seller's chosen location travels with the profile row: it must be
     // restored, otherwise every screen falls back to a placeholder city and
     // the place picked during login disappears (BUG_SELLER_023).
-    final String location =
-        (profile['location'] ?? '').toString().trim();
-    final String address =
-        (profile['business_address'] ?? '').toString().trim();
-    final String business =
-        (profile['business_name'] ?? '').toString().trim();
-    final String sellerTypeStr =
-        (profile['seller_type'] ?? '').toString().trim().toLowerCase();
+    final String location = (profile['location'] ?? '').toString().trim();
+    final String address = (profile['business_address'] ?? '')
+        .toString()
+        .trim();
+    final String business = (profile['business_name'] ?? '').toString().trim();
+    final String sellerTypeStr = (profile['seller_type'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
     // Set location even when no name exists yet so the address shows up
     // regardless of how far onboarding has progressed.
     SellerProfileStore.instance.setBusinessLocation(
@@ -489,6 +512,14 @@ class _OtpScreenState extends State<OtpScreen> {
           SellerProfileStore.instance.setSellerType(SellerType.farmer);
       }
     }
+    if (email.isNotEmpty) {
+      SellerProfileStore.instance.save(
+        name: name.isNotEmpty ? name : SellerProfileStore.instance.name,
+        mobile: mobile.isNotEmpty ? mobile : SellerProfileStore.instance.mobile,
+        email: email,
+        sellerType: SellerProfileStore.instance.sellerType,
+      );
+    }
     if (name.isNotEmpty) {
       SellerProfileStore.instance.saveBusinessDetails(
         name: name,
@@ -496,7 +527,7 @@ class _OtpScreenState extends State<OtpScreen> {
         phone: mobile,
         location: location,
         address: address,
-        farmSize: '',
+        farmSize: farmSize,
       );
     } else {
       SellerProfileStore.instance.mobile = mobile;
@@ -535,10 +566,18 @@ class _OtpScreenState extends State<OtpScreen> {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    Text(AppStrings.trOf(context, 'Enter OTP'), style: AppTextStyles.title),
+                    Text(
+                      AppStrings.trOf(context, 'Enter OTP'),
+                      style: AppTextStyles.title,
+                    ),
                     const SizedBox(height: 12),
                     Text(
-                      AppStrings.trOf(context, 'We\u2019ve sent a 6-digit code to'),
+                      DemoAuth.enabled
+                          ? 'Demo mode: enter any 4 digits to continue.'
+                          : AppStrings.trOf(
+                              context,
+                              'We\u2019ve sent a 6-digit code to',
+                            ),
                       style: AppTextStyles.subtitle,
                       softWrap: false,
                       maxLines: 1,
@@ -548,6 +587,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     const SizedBox(height: 42),
                     OtpFieldRow(
                       key: _rowKey,
+                      boxCount: _codeLength,
                       onChanged: _onOtpChanged,
                     ),
                     const SizedBox(height: 16),
@@ -556,18 +596,18 @@ class _OtpScreenState extends State<OtpScreen> {
                         key: const Key('otpResendLabel'),
                         behavior: HitTestBehavior.opaque,
                         onTap: _secondsLeft == 0 ? _resend : null,
-                          child: Text(
-                            _secondsLeft > 0
-                                ? AppStrings.trOf(context, 'Resent OTP in 00:') +
+                        child: Text(
+                          _secondsLeft > 0
+                              ? AppStrings.trOf(context, 'Resent OTP in 00:') +
                                     '${_secondsLeft.toString().padLeft(2, '0')}'
-                                : AppStrings.trOf(context, 'Resend OTP'),
-                            style: AppTextStyles.resend,
-                          ),
+                              : AppStrings.trOf(context, 'Resend OTP'),
+                          style: AppTextStyles.resend,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 112),
                     _VerifyButton(
-                      enabled: _code.length == OtpFieldRow.boxCount,
+                      enabled: _code.length == _codeLength,
                       verifying: _verifying,
                       onTap: _verify,
                     ),
@@ -622,7 +662,10 @@ class _VerifyButton extends StatelessWidget {
                         color: AppColors.surface,
                       ),
                     )
-                  : Text(AppStrings.trOf(context, 'Verify'), style: AppTextStyles.button),
+                  : Text(
+                      AppStrings.trOf(context, 'Verify'),
+                      style: AppTextStyles.button,
+                    ),
             ),
           ),
         ),

@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+
+import 'demo_auth.dart';
 
 /// Firebase phone-OTP flow behind the Login tab.
 ///
@@ -34,7 +38,7 @@ class AuthFlow {
   int? resendToken;
   String e164Phone = '';
   String displayPhone = '';
-  String? firebaseUid;   // Firebase Auth UID — used as user_id for product rows
+  String? firebaseUid; // Firebase Auth UID — used as user_id for product rows
   bool verified = false;
 
   /// The verified phone number of the signed-in Firebase user, or null.
@@ -44,6 +48,9 @@ class AuthFlow {
   /// Firebase app initialized) never crash. Returns null when Firebase is not
   /// available, which sends the caller down the "new user" onboarding path.
   String? get currentUserPhone {
+    if (DemoAuth.enabled && verified && e164Phone.isNotEmpty) {
+      return e164Phone;
+    }
     try {
       return FirebaseAuth.instance.currentUser?.phoneNumber;
     } catch (_) {
@@ -70,8 +77,17 @@ class AuthFlow {
     e164Phone = e164;
     displayPhone = display;
     verified = false;
-    debugPrint(
-        '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+    debugPrint('[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+    if (DemoAuth.enabled) {
+      // Demo mode: no SMS, no Firebase. Pretend the code was sent, and let
+      // the OTP screen accept any 4 digits (see [verifyOtp]).
+      verificationId = 'demo-verification-id';
+      resendToken = null;
+      scheduleMicrotask(() {
+        if (!verified) onCodeSent();
+      });
+      return;
+    }
     try {
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: e164,
@@ -79,7 +95,8 @@ class AuthFlow {
         timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
           try {
-            final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(credential);
+            final UserCredential credentialResult = await FirebaseAuth.instance
+                .signInWithCredential(credential);
             final User? user = credentialResult.user;
             verified = true;
             firebaseUid = user?.uid;
@@ -87,8 +104,10 @@ class AuthFlow {
             autoVerified = null;
             handler?.call();
           } on FirebaseAuthException catch (error) {
-            debugPrint('[AuthFlow] signInWithCredential failed: '
-                '${error.code} ${error.message ?? ''}');
+            debugPrint(
+              '[AuthFlow] signInWithCredential failed: '
+              '${error.code} ${error.message ?? ''}',
+            );
             onError(messageFor(error));
           }
         },
@@ -96,8 +115,9 @@ class AuthFlow {
           print("OTP ERROR CODE: ${error.code}");
           print("OTP ERROR MESSAGE: ${error.message}");
           debugPrint(
-              '[AuthFlow] verifyPhoneNumber failed: ${error.code} '
-              '${error.message ?? ''}');
+            '[AuthFlow] verifyPhoneNumber failed: ${error.code} '
+            '${error.message ?? ''}',
+          );
           onError(messageFor(error));
         },
         codeSent: (String verificationId, int? resendToken) {
@@ -116,8 +136,10 @@ class AuthFlow {
         },
       );
     } on FirebaseAuthException catch (error) {
-      debugPrint('[AuthFlow] verifyPhoneNumber threw: ${error.code} '
-          '${error.message ?? ''}');
+      debugPrint(
+        '[AuthFlow] verifyPhoneNumber threw: ${error.code} '
+        '${error.message ?? ''}',
+      );
       onError(messageFor(error));
     } catch (error, stack) {
       debugPrint('[AuthFlow] verifyPhoneNumber unexpected: $error $stack');
@@ -146,22 +168,35 @@ class AuthFlow {
   /// Verifies the typed code. Returns `null` on success or a user-facing
   /// message on failure (the caller stays on the OTP screen).
   Future<String?> verifyOtp(String smsCode) async {
-    final String? id = verificationId;
     final String code = smsCode.trim();
+    if (DemoAuth.enabled) {
+      if (code.length != DemoAuth.otpLength) {
+        return 'Enter the ${DemoAuth.otpLength}-digit demo code.';
+      }
+      verified = true;
+      firebaseUid = DemoAuth.uidFor(e164Phone);
+      autoVerified = null;
+      debugPrint('[AuthFlow] demo OTP accepted, uid=$firebaseUid');
+      return null;
+    }
+    final String? id = verificationId;
     if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
     try {
-      final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(
-        PhoneAuthProvider.credential(verificationId: id, smsCode: code),
-      );
+      final UserCredential credentialResult = await FirebaseAuth.instance
+          .signInWithCredential(
+            PhoneAuthProvider.credential(verificationId: id, smsCode: code),
+          );
       final User? user = credentialResult.user;
       verified = true;
       firebaseUid = user?.uid;
       autoVerified = null;
       return null;
     } on FirebaseAuthException catch (error) {
-      debugPrint('[AuthFlow] verifyOtp failed: ${error.code} '
-          '${error.message ?? ''}');
+      debugPrint(
+        '[AuthFlow] verifyOtp failed: ${error.code} '
+        '${error.message ?? ''}',
+      );
       return messageFor(error);
     } catch (error, stack) {
       debugPrint('[AuthFlow] verifyOtp unexpected: $error $stack');
@@ -226,12 +261,27 @@ class AuthFlow {
       case 'app-not-authorized':
       case 'invalid-app-credential':
       case 'missing-client-identifier':
+        if (kIsWeb) {
+          return 'This site is not authorized for phone sign-in. Use '
+              'localhost or add this domain in Firebase Console > '
+              'Authentication > Settings > Authorized domains.';
+        }
         return 'App not authorized. Add your debug keystore SHA-1 and '
             'SHA-256 to Firebase Console > Authentication > Sign-in method > '
             'Phone > SHA fingerprint.';
       case 'app-verification-failed':
+      case 'captcha-check-failed':
+      case 'missing-app-credential':
+        if (kIsWeb) {
+          return 'reCAPTCHA verification failed. Reload the page and try '
+              'again.';
+        }
         return 'App verification failed. Make sure Google Play Services is '
             'installed and up to date, then retry.';
+      case 'unauthorized-domain':
+        return 'This site is not authorized for phone sign-in. Add it in '
+            'Firebase Console > Authentication > Settings > Authorized '
+            'domains.';
       case 'network-request-failed':
         return 'Network error. Check your internet connection and retry.';
       case 'operation-not-allowed':
@@ -242,10 +292,16 @@ class AuthFlow {
       case 'internal-error':
       case '17020':
       case '39':
+        if (kIsWeb) {
+          return 'Sign-in failed on this browser. Reload the page and try '
+              'again.';
+        }
         return 'App verification failed (Error code: 39). Check SHA-1/SHA-256 fingerprints in Firebase Console and enable Play Integrity API.';
       default:
         final msg = error.message ?? '';
-        if (msg.contains('39') || msg.toLowerCase().contains('internal error')) {
+        if (!kIsWeb &&
+            (msg.contains('39') ||
+                msg.toLowerCase().contains('internal error'))) {
           return 'App verification failed (Error code: 39). Check SHA-1/SHA-256 fingerprints in Firebase Console and enable Play Integrity API.';
         }
         return error.message ?? 'Verification failed. Try again.';

@@ -691,9 +691,6 @@ class _DocSheetState extends State<_DocSheet> {
   bool get _isEmpty =>
       _document == null || _document!.state == KycDocumentState.notSubmitted;
   bool get _isRejected => _document?.state == KycDocumentState.rejected;
-  bool get _canReplace =>
-      _document?.state == KycDocumentState.rejected ||
-      _document?.state == KycDocumentState.notSubmitted;
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;

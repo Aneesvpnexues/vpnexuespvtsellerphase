@@ -158,16 +158,6 @@ class OrderDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The order this page renders: the demo row with this id, or a neutral
-    // placeholder when the id is not one of the seeded orders. The items
-    // card grows with the line count (see [_ItemsCard.heightFor]); every
-    // card below it shifts by the same delta and the artboard grows with
-    // it, so the design spacing — and therefore scrolling — stays intact
-    // for 2-, 4- or 5-line orders.
-    final OrderDetail detail =
-        OrderDetail.byOrderId(orderId) ?? OrderDetail.fallback(orderId);
-    final double delta =
-        _ItemsCard.heightFor(detail.items.length) - _ItemsCard.designHeight;
     // TEMPORARY: rebuild straight from the local status store so the page
     // (hero, progress strip, actions) reflects the move immediately.
     return AnimatedBuilder(

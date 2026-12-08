@@ -153,4 +153,38 @@ void main() {
     expect(WalletStore.instance.period, WalletPeriod.year);
     expect(find.text('Total sales this year'), findsOneWidget);
   });
+
+  testWidgets('recording a sale updates WalletStore and Sales Overview without double counting', (
+    WidgetTester tester,
+  ) async {
+    WalletStore.instance.reset();
+    OrderStore.instance.setOrders(const <Order>[]);
+    await pumpHome(tester);
+
+    WalletStore.instance.recordOrderSale(
+      orderId: '#QA1001',
+      amount: 1250,
+      dateTime: DateTime.now(),
+    );
+    // Duplicate call for the same orderId must not double count.
+    WalletStore.instance.recordOrderSale(
+      orderId: '#QA1001',
+      amount: 1250,
+      dateTime: DateTime.now(),
+    );
+    await tester.pump();
+
+    expect(WalletStore.instance.withdrawalBalance, 1250);
+    expect(WalletStore.instance.periodEarned, 1250);
+    expect(WalletStore.instance.periodOrders, 1);
+
+    final String countryCode = GeoService.instance.countryCode ?? 'IN';
+    expect(
+      find.text(formatCurrency(1250, countryCode: countryCode)),
+      findsOneWidget,
+    );
+    expect(find.text('100% completed'), findsOneWidget);
+
+    WalletStore.instance.reset();
+  });
 }

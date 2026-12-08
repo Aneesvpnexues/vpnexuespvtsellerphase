@@ -156,34 +156,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return true;
   }
 
-  void _seedDemoOrdersIfNeeded() {
-    if (OrderStore.instance.orders.isNotEmpty) return;
-    final DateTime now = DateTime.now();
-    final List<Order> demoOrders = <Order>[
-      for (int i = 0; i < _orders.length; i++)
-        _demoToStoreOrder(_orders[i], i, now),
-    ];
-    OrderStore.instance.setOrders(demoOrders);
-  }
-
-  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
-    final OrderStatus status = OrderStatus.parseLabel(order.status);
-    final DateTime createdAt = now.subtract(Duration(days: index));
-    return Order(
-      id: index + 1,
-      orderId: order.orderId,
-      buyerId: 'demo-buyer-$index',
-      sellerId: 'demo-seller',
-      totalAmount: order.amount.toDouble(),
-      deliveryCharges: 0,
-      status: status,
-      pickupType: PickupType.buyerPickup,
-      createdAt: createdAt,
-      updatedAt: createdAt,
-      buyerName: order.store,
-    );
-  }
-
   /// Checks whether an order matches the search query.
   ///
   /// Searches across:

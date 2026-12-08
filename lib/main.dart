@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'data/api_config.dart';
 import 'data/app_storage.dart';
 import 'data/notification_preferences_store.dart';
@@ -13,6 +14,7 @@ import 'data/secure_session_store.dart';
 import 'data/seller_profile_store.dart';
 import 'data/session_store.dart';
 import 'data/user_store.dart';
+import 'firebase_options.dart';
 import 'l10n/app_languages.dart';
 import 'l10n/app_strings.dart';
 import 'l10n/locale_service.dart';
@@ -55,12 +57,17 @@ Future<void> main() async {
   });
 }
 
-/// Firebase reads its options from `android/app/google-services.json`, so
-/// no generated `firebase_options.dart` is needed on Android. Desktop/web
-/// runs have no such config and simply skip Firebase instead of crashing.
+/// Firebase reads its options from `android/app/google-services.json` and
+/// `GoogleService-Info.plist` on the native platforms. The web build has no
+/// bundled config file, so it must be given the project's public web options
+/// explicitly — otherwise Firebase Auth is never initialized and every phone
+/// check fails with a misleading "Check your connection" message. Platforms
+/// without any config (desktop) still skip Firebase instead of crashing.
 Future<void> _initFirebase() async {
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error) {
     debugPrint('Firebase unavailable, skipping init: $error');
@@ -93,7 +100,9 @@ Future<void> _hydrateStorage() async {
     try {
       sessionStorage = await openSessionStorage(storage);
     } catch (error) {
-      debugPrint('Secure session storage unavailable, using preferences: $error');
+      debugPrint(
+        'Secure session storage unavailable, using preferences: $error',
+      );
     }
 
     await SessionStore.instance.attachStorage(sessionStorage);
@@ -104,7 +113,9 @@ Future<void> _hydrateStorage() async {
     try {
       NotificationPreferencesStore.instance.attachStorage(storage);
     } catch (error) {
-      debugPrint('Notification preferences unavailable, using defaults: $error');
+      debugPrint(
+        'Notification preferences unavailable, using defaults: $error',
+      );
     }
     // Last, so a failure here never skips the stores above; product
     // hydration also guards its own decode.
