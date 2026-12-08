@@ -7,6 +7,7 @@
 -- 030 deliberately blocks direct Accepted -> Confirmed PATCH requests. This
 -- narrow RPC makes that one lifecycle step testable for the seller supplied
 -- by the app, without weakening the production confirm_order_pickup function.
+-- The test-only pickup code is 1234.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.confirm_debug_test_order_pickup(
@@ -25,7 +26,7 @@ DECLARE
   v_code TEXT := BTRIM(COALESCE(p_code, ''));
   v_seller_id TEXT := BTRIM(COALESCE(p_seller_id, ''));
 BEGIN
-  IF v_code <> '4582' THEN
+  IF v_code <> '1234' THEN
     RETURN jsonb_build_object('ok', false, 'error', 'invalid_completion_code');
   END IF;
 

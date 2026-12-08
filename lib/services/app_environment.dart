@@ -1,33 +1,38 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/api_config.dart';
+
 /// Compile-time switches that change how the app authenticates.
 ///
-/// The test-authentication bypass exists only so a demo build can exercise
-/// registration, login and the seller screens without sending real SMS. It is
-/// deliberately gated twice:
-///
-///   * [kDebugMode] must be true — a release build can never enter it, even
-///     if somebody adds the define below by mistake;
-///   * `APP_TEST_AUTH_BYPASS=true` must be passed at build time, e.g.
-///     `flutter run --dart-define=APP_TEST_AUTH_BYPASS=true`.
-///
-/// Without both, every auth path keeps using Firebase exactly as before.
+/// The test-authentication bypass lets a build exercise registration, login
+/// and seller screens without sending real SMS. Debug builds default to this
+/// local test environment; a release APK can opt in with
+/// `APP_DEMO_BUILD=true` but only while connected to the known test database.
+/// `APP_USE_FIREBASE_OTP=true` opts a debug build back into the real Firebase
+/// flow. Production release builds without the demo define never enter it.
 class AppEnvironment {
   const AppEnvironment._();
 
   /// The dart-define that opts a debug build into the local OTP bypass.
   static const String testAuthBypassDefine = 'APP_TEST_AUTH_BYPASS';
 
-  /// A second, explicit opt-in for loading the matched seller's test data
-  /// with a local test session. Keeping this separate from the login bypass
-  /// means a developer cannot accidentally expose an existing seller's
-  /// records merely by skipping SMS verification.
+  /// Explicitly records that a build may load the matched seller's test data.
+  /// Ordinary debug builds enable it by default; the define remains available
+  /// for repeatable launch and CI configuration.
   static const String testOrderReadsDefine = 'APP_TEST_ORDER_READS';
 
-  /// Explicitly permits mutations of the designated test seller's data. This
-  /// flag has no effect unless the debug auth and test-order read flags are
-  /// both enabled too.
+  /// Explicitly permits mutations of the matched seller's data in a test
+  /// session. This flag has no effect outside a debug build or an explicit,
+  /// test-database demo build.
   static const String testDataWritesDefine = 'APP_TEST_DATA_WRITES';
+
+  /// Opts a build (including release APKs) into the demo test environment
+  /// when set to true and connected to the test database.
+  static const String demoBuildDefine = 'APP_DEMO_BUILD';
+
+  /// Opts a debug build into the real Firebase phone-OTP flow instead of the
+  /// default local test environment. Release builds already use Firebase.
+  static const String useFirebaseOtpDefine = 'APP_USE_FIREBASE_OTP';
 
   static const bool _testAuthBypassFlag = bool.fromEnvironment(
     testAuthBypassDefine,
@@ -41,6 +46,16 @@ class AppEnvironment {
 
   static const bool _testDataWritesFlag = bool.fromEnvironment(
     testDataWritesDefine,
+    defaultValue: false,
+  );
+
+  static const bool _useFirebaseOtpFlag = bool.fromEnvironment(
+    useFirebaseOtpDefine,
+    defaultValue: false,
+  );
+
+  static const bool _demoBuildFlag = bool.fromEnvironment(
+    demoBuildDefine,
     defaultValue: false,
   );
 
@@ -59,20 +74,48 @@ class AppEnvironment {
   @visibleForTesting
   static bool? debugForceTestDataWrites;
 
+  /// Whether the connected Supabase instance is the test database.
+  static bool get isTestDatabase => isTestDatabaseUrl(ApiConfig.supabaseUrl);
+
+  /// True when [url] points at one of the known test Supabase projects.
+  /// Accepts the API instance's own URL so services can guard a request even
+  /// when the app-level config has not been loaded yet (for example in tests).
+  static bool isTestDatabaseUrl(String url) =>
+      url.contains('josthmsndbjviwnszgml') ||
+      url.contains('rqvxjqpjhvmnpzhuuhro') ||
+      url.contains('localhost') ||
+      url.contains('127.0.0.1');
+
+  /// Normal debug APKs are test builds. A debug Firebase run must explicitly
+  /// pass `APP_USE_FIREBASE_OTP=true`; release builds can use test data only
+  /// when `APP_DEMO_BUILD=true` and connected to the test database.
+  static bool get _debugDefaultsToTestData =>
+      kDebugMode && !_useFirebaseOtpFlag;
+
+  static bool get _explicitDemoActive =>
+      _demoBuildFlag && !_useFirebaseOtpFlag && isTestDatabase;
+
   /// Whether the app should accept the fixed demo OTP instead of Firebase.
   static bool get testAuthBypassEnabled =>
-      kDebugMode && (debugForceTestAuthBypass ?? _testAuthBypassFlag);
+      (kDebugMode || _explicitDemoActive) &&
+      (debugForceTestAuthBypass ??
+          (_testAuthBypassFlag ||
+              _debugDefaultsToTestData ||
+              _explicitDemoActive));
 
-  /// Whether this debug build may load the matched test seller's existing
-  /// orders and products. It does not permit a write, a Firebase token, or an
-  /// arbitrary seller id supplied by the UI.
+  /// Whether this build may try existing test orders and products.
   static bool get testOrderReadsEnabled =>
       testAuthBypassEnabled &&
-      (debugForceTestOrderReads ?? _testOrderReadsFlag);
+      (debugForceTestOrderReads ??
+          (_testOrderReadsFlag ||
+              _debugDefaultsToTestData ||
+              _explicitDemoActive));
 
-  /// Whether this debug build may modify the explicitly designated seller's
-  /// test records. Release builds and Firebase-OTP builds always return false.
+  /// Whether this build may modify test records.
   static bool get testDataWritesEnabled =>
       testOrderReadsEnabled &&
-      (debugForceTestDataWrites ?? _testDataWritesFlag);
+      (debugForceTestDataWrites ??
+          (_testDataWritesFlag ||
+              _debugDefaultsToTestData ||
+              _explicitDemoActive));
 }

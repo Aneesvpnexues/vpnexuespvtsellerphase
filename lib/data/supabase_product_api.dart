@@ -118,6 +118,15 @@ class SupabaseProductApi {
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
+    if (_demoDirectBankAccess) {
+      return _saveDemoBankRow(
+        holderName: holderName,
+        bankName: bankName,
+        accountNumber: accountNumber,
+        ifsc: ifsc,
+        updateId: updateId,
+      );
+    }
     try {
       return await EdgeApi.instance.bankUpsert(
         userId: _identityId,
@@ -155,7 +164,101 @@ class SupabaseProductApi {
     for (final Map<String, dynamic> row in rows) {
       final String id = (row['id'] ?? '').toString().trim();
       if (id.isEmpty) continue;
-      await EdgeApi.instance.bankDelete(id);
+      if (_demoDirectBankAccess) {
+        await _deleteDemoBankRow(id);
+      } else {
+        await EdgeApi.instance.bankDelete(id);
+      }
+    }
+  }
+
+  /// A demo/test session has no Firebase ID token, so the `seller-bank` Edge
+  /// Function cannot authenticate it. The test project allows the anon key to
+  /// use `seller_bank_details` directly, so an explicitly enabled test session
+  /// stays on PostgREST. Production sessions never take this path.
+  bool get _demoDirectBankAccess =>
+      AppEnvironment.testAuthBypassEnabled &&
+      SessionStore.instance.isTestSession &&
+      AppEnvironment.isTestDatabaseUrl(_supabaseUrl) &&
+      SessionStore.instance.serverDataOwnerId.trim().isNotEmpty;
+
+  Future<Map<String, dynamic>?> _saveDemoBankRow({
+    required String holderName,
+    required String bankName,
+    required String accountNumber,
+    required String ifsc,
+    String? updateId,
+  }) async {
+    if (!AppEnvironment.testDataWritesEnabled) {
+      throw const ApiException(
+        'Development test sessions are read-only. Enable test data writes to modify bank details.',
+      );
+    }
+    final String owner = SessionStore.instance.serverDataOwnerId.trim();
+    final Map<String, dynamic> row = <String, dynamic>{
+      'user_id': owner,
+      'account_houlder_name': holderName.trim(),
+      'bank_name': bankName.trim(),
+      'account_number': accountNumber.trim(),
+      'IFSC_code': ifsc.trim().toUpperCase(),
+    };
+
+    if (updateId != null && updateId.trim().isNotEmpty) {
+      final Uri updateUri =
+          Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details').replace(
+            queryParameters: <String, String>{
+              'id': 'eq.${updateId.trim()}',
+              'user_id': 'eq.$owner',
+              'select': '*',
+            },
+          );
+      final http.Response update = await _client.patch(
+        updateUri,
+        headers: _writeHeaders,
+        body: jsonEncode(row),
+      );
+      if (update.statusCode >= 200 && update.statusCode < 300) {
+        final Object? decoded = _decode(update.body);
+        if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+          return Map<String, dynamic>.from(decoded.first as Map);
+        }
+      } else {
+        throw _serverError(update, 'Could not save bank details.');
+      }
+    }
+
+    final http.Response insert = await _client.post(
+      Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details'),
+      headers: _writeHeaders,
+      body: jsonEncode(row),
+    );
+    if (insert.statusCode < 200 || insert.statusCode >= 300) {
+      throw _serverError(insert, 'Could not save bank details.');
+    }
+    final Object? decoded = _decode(insert.body);
+    if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+      return Map<String, dynamic>.from(decoded.first as Map);
+    }
+    return null;
+  }
+
+  Future<void> _deleteDemoBankRow(String id) async {
+    if (!AppEnvironment.testDataWritesEnabled) {
+      throw const ApiException(
+        'Development test sessions are read-only. Enable test data writes to modify bank details.',
+      );
+    }
+    final String owner = SessionStore.instance.serverDataOwnerId.trim();
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details')
+        .replace(
+          queryParameters: <String, String>{
+            'id': 'eq.${id.trim()}',
+            'user_id': 'eq.$owner',
+          },
+        );
+    final http.Response response = await _client.delete(uri, headers: _headers);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _serverError(response, 'Could not delete the bank account.');
     }
   }
 
@@ -174,6 +277,13 @@ class SupabaseProductApi {
     _ensureConfigured();
     _ensureSignedIn();
     const String migration = '012_seller_verify_your_details.sql';
+    // A debug login has no Firebase UID, but its KYC row is keyed by the
+    // matched profile's server owner. Write the same id the KYC viewer reads.
+    final String verifyOwnerId =
+        AppEnvironment.testAuthBypassEnabled &&
+            SessionStore.instance.isTestSession
+        ? SessionStore.instance.serverDataOwnerId
+        : _identityId;
     final Uri uri = Uri.parse(
       '$_supabaseUrl/rest/v1/seller_verify_your_details',
     ).replace(queryParameters: <String, String>{'on_conflict': 'user_id'});
@@ -184,7 +294,7 @@ class SupabaseProductApi {
         'Prefer': 'return=representation,resolution=merge-duplicates',
       },
       body: jsonEncode(<String, dynamic>{
-        'user_id': _identityId,
+        'user_id': verifyOwnerId,
         if (aadhaarUrl != null && aadhaarUrl.trim().isNotEmpty)
           'aadhaar_card': aadhaarUrl.trim(),
         if (panUrl != null && panUrl.trim().isNotEmpty)
@@ -638,35 +748,30 @@ class SupabaseProductApi {
     );
   }
 
-  /// Uses the owner id resolved from the exact test seller profile for product
-  /// reads. A newly registered test seller has no matched profile owner yet,
-  /// so it is limited to the local registration id instead.
+  /// Uses the owner resolved from the phone-matched seller profile for
+  /// product reads. Every registered seller may read only the rows that belong
+  /// to the profile they logged in with.
   void _ensureProductReadAccess() {
     if (!AppEnvironment.testAuthBypassEnabled) {
       _ensureSignedIn();
       return;
     }
 
-    final String testSellerId = SessionStore.instance.testOrderSellerId.trim();
-    final String localTestId = SessionStore.instance.localUserId.trim();
+    final String ownerId = SessionStore.instance.serverDataOwnerId;
     if (!AppEnvironment.testOrderReadsEnabled ||
         !SessionStore.instance.isTestSession ||
-        localTestId.isEmpty) {
+        ownerId.isEmpty) {
       throw const ApiException(
         'Development test sessions cannot access this seller\'s products.',
       );
     }
 
-    final String allowedOwner = testSellerId.isNotEmpty
-        ? testSellerId
-        : localTestId;
-    if (userId?.trim().isNotEmpty == true &&
-        userId!.trim() != allowedOwner) {
+    if (userId?.trim().isNotEmpty == true && userId!.trim() != ownerId) {
       throw const ApiException(
         'Development test sessions cannot access this seller\'s products.',
       );
     }
-    userId = allowedOwner;
+    userId = ownerId;
   }
 
   /// Product mutation requires the extra test-data-write opt-in. It remains

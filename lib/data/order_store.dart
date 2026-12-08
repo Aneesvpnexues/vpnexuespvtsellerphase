@@ -249,17 +249,30 @@ class OrderItem {
   /// `"20 kg"` style quantity label used by the Order Items card.
   String get quantityLabel => unit.isEmpty ? '$quantity' : '$quantity $unit';
 
-  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
-    id: _parseNumericId(json['id']),
-    orderId: _parseNumericId(json['order_id']),
-    productId: _parseNumericId(json['product_id']),
-    quantity: json['quantity'] as int? ?? 0,
-    unit: json['unit'] as String? ?? 'kg',
-    rate: (json['rate'] as num?)?.toDouble() ?? 0.0,
-    totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
-    productName: json['product_name'] as String? ?? '',
-    imageUrl: _firstImageUrl(json),
-  );
+  factory OrderItem.fromJson(Map<String, dynamic> json) {
+    // The test/customer app writes the product name and unit price into
+    // `name`/`current_price`; earlier seller rows wrote `product_name`/`rate`.
+    // Read whichever pair is populated so Order Details always matches the
+    // database row instead of rendering "Item" at ₹0.
+    final String legacyName = (json['product_name'] as String? ?? '').trim();
+    final String name = legacyName.isNotEmpty
+        ? legacyName
+        : (json['name'] as String? ?? '').trim();
+    final double rate = (json['rate'] as num?)?.toDouble() ?? 0.0;
+    final double currentPrice =
+        (json['current_price'] as num?)?.toDouble() ?? 0.0;
+    return OrderItem(
+      id: _parseNumericId(json['id']),
+      orderId: _parseNumericId(json['order_id']),
+      productId: _parseNumericId(json['product_id']),
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      unit: json['unit'] as String? ?? 'kg',
+      rate: rate > 0 ? rate : currentPrice,
+      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
+      productName: name,
+      imageUrl: _firstImageUrl(json),
+    );
+  }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -280,6 +293,15 @@ String? _firstImageUrl(Map<String, dynamic> json) {
     if (value is String && value.trim().isNotEmpty) return value.trim();
   }
   return null;
+}
+
+/// Whether [orderId] belongs to the demo/test catalog that the debug pickup
+/// RPC understands. Real buyer orders (`#ON…`) never match.
+bool isTestOrderId(String orderId) {
+  final String id = orderId.trim().toUpperCase();
+  return id.startsWith('#AN-TEST-') ||
+      id.startsWith('#DEMO-') ||
+      id.startsWith('#NX');
 }
 
 class Order {

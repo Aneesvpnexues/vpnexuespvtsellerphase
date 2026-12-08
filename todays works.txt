@@ -1,52 +1,66 @@
-VP Nexues Seller App — 2026-12-07
+VP Nexues Seller App — 2026-12-08
 
 Completed work
-- Added a debug-only development authentication bypass guarded by both
-  `kDebugMode` and `APP_TEST_AUTH_BYPASS=true`.
-- Registration in the bypass path keeps name/phone validation and duplicate
-  protection, creates the existing pending registration record, leaves
-  `phone_verified` false, and opens onboarding without requesting Firebase SMS.
-- Login in the bypass path displays and validates the single configured demo
-  OTP: `123123`. It creates an isolated local test session without inventing a
-  Firebase UID or token.
-- Kept Firebase phone authentication unchanged for standard debug and release
-  builds.
-- Added a separately gated (`APP_TEST_ORDER_READS=true`) debug-only test-data
-  path for existing sellers. After the demo OTP, the app resolves the exact
-  matched seller profile and queries only that profile's stored Firebase owner
-  ID (or its legacy profile ID when no Firebase owner is stored). It does not
-  create a Firebase token or hardcode a particular user.
-- Added `APP_TEST_DATA_WRITES=true` to the no-SMS debug launch profile. With
-  all three debug flags enabled, the matched test seller can fetch, add, edit
-  and delete their products; read their wallet data; and progress only their
-  own orders through the normal lifecycle. The owner ID remains part of every
-  product and order request, so a different seller's rows cannot be selected
-  by the app. The same scoped data refresh runs after the debug test session
-  is restored on an app restart.
-- The debug pickup step uses a test-only database RPC because the production
-  pickup endpoint requires a real Firebase token and the lifecycle trigger
-  correctly blocks a direct status update. The test database migration is
-  `seller-backend/db/032_debug_test_order_pickup.sql`; it must be run in the
-  test Supabase project before testing pickup confirmation. Standard Firebase
-  OTP builds keep the server-side pickup-code verification unchanged.
-- Added regression coverage for the order-read opt-in, owner-ID mismatch,
-  blocked writes, explicitly enabled order/product writes, and test-session
-  persistence.
-- Added lifecycle transition protections and regression coverage for terminal
-  order states and invalid status moves.
-- Audited the order pickup-code flow: real production orders require
-  Firebase-authorized backend verification; the separately opted-in test
-  database flow is limited to the debug launch profile. No separate delivery
-  OTP exists in this repository.
-- Added VS Code launch profiles:
-  - `VP Nexues — Debug (No SMS OTP)`
-  - `VP Nexues — Debug (Firebase OTP)`
-- Added the implementation/audit plan in
-  `docs/superpowers/plans/2026-12-07-seller-development-auth-order-lifecycle.md`.
+- Added an explicit demo-build mode for tester APKs:
+  `flutter build apk --release --dart-define=APP_DEMO_BUILD=true`.
+  The demo OTP (`123123`), test-data reads and test-data writes are enabled
+  only when that define is set, the build is connected to the recognised test
+  Supabase project, and `APP_USE_FIREBASE_OTP` is not set. Production release
+  builds keep Firebase OTP and never gain test-data access.
+- Debug APKs still default to the local test environment; the VS Code
+  "Debug (Firebase OTP)" launch profile selects the real Firebase flow.
+- Per-seller owner resolution: after demo OTP login the app reads the seller
+  profile matched by the entered phone and uses that profile's Firebase UID
+  (or legacy profile id) as the server-data owner. Any registered seller can
+  load and modify only their own products, orders, wallet, bank and KYC rows.
+  There is no hardcoded test phone or owner anymore.
+- Home now refreshes products, orders and the wallet ledger for the logged-in
+  owner every time it opens; the OTP login path also refreshes after the
+  phone-matched owner is known. Cold start uses the same persisted owner.
+- Fixed order-item parsing so details show the database name, price and
+  quantity even when only the live `name`/`current_price` columns are filled
+  (`product_name`/`rate` fallbacks preserved). Order creation writes both
+  column pairs.
+- Pickup confirmation shows `TEST CODE: 1234` only for demo/test order ids in
+  a writable test session. It calls the test-only RPC when present and, when
+  the test database has not installed 032 yet, falls back to a guarded direct
+  accepted -> confirmed update on the test database only. Direct fallback is
+  refused off the test host, for any other code, or outside a test session.
+- Sales Overview and Profile now share one ledger rule: only credit rows in
+  `seller_transactions` count (delivered-order credits). Pending/accepted
+  orders do not add sales.
+- KYC: identity lookup accepts the resolved server owner, so a demo seller
+  sees documents stored under their Firebase UID. Rows that predate the
+  `*_storage_path` columns recover their object by listing the owner folder in
+  the private `kyc-documents` bucket; unrecoverable local-only files show as
+  unavailable instead of an empty/failed preview.
+- Registration-status checks fall back to the seller profile table in a demo
+  build when the Edge Function is unavailable, so a tester is not blocked.
+- Added `seller-backend/db/033_demo_test_data.sql`: normalises order-item
+  name/price columns and seeds three demo orders (pending, accepted,
+  delivered) plus the delivered ledger credit for sellers who have products
+  but no orders. Idempotent and keyed off `sellers_products.user_id`.
+- Demo data for Anees (`+919092300365`, owner `3MXIYPrEmTdg2zxg3R4YIAH87NV2`)
+  was inserted directly through the test project's REST API:
+  `#DEMO-2E29C192C6` pending (2 x Apple, 480),
+  `#DEMO-ACCC3D3434` accepted (5 x Apple, 1200),
+  `#DEMO-38BF133600` delivered (3 x Apple, 720) with a matching 720 credit.
+  The item rows carry both name/rate pairs so order details render correctly.
+- Added regression tests for demo-build gating, per-owner access, order-item
+  fallbacks, KYC bucket recovery, the pickup RPC and its guarded fallback, and
+  the visible demo-OTP notice.
 
-Verification note
-- Source whitespace validation (`git diff --check`) passed.
-- Flutter formatting, tests, and analysis could not run because the C: drive
-  has 0 GB free. A targeted `dart format` check was started but did not
-  complete and was stopped; run formatting, tests and analysis after freeing
-  disk space before making a release.
+Verification
+- `dart format` clean on all touched files.
+- `flutter analyze`: no issues.
+- `flutter test`: 272 tests passed.
+- Test project check: migration 030's guard trigger and migration 032's RPC are
+  not installed in `josthmsndbjviwnszgml`; a direct `confirmed` PATCH on a demo
+  order succeeded, which is why the guarded fallback was added. Install 030,
+  032 and 033 from the Supabase SQL Editor when the migration set is applied.
+
+Tester APK
+- Build: `flutter build apk --release --dart-define=APP_DEMO_BUILD=true`
+- Output: `build/app/outputs/flutter-apk/app-release.apk`
+- Login with the tester's registered phone and OTP `123123`; pickup test code
+  is `1234`.

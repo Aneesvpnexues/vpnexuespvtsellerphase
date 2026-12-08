@@ -177,7 +177,8 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
     final String? testCode =
         OrderStore.instance.samplePickupCodeFor(widget.orderId) ??
         (AppEnvironment.testDataWritesEnabled &&
-                SessionStore.instance.isTestSession
+                SessionStore.instance.isTestSession &&
+                isTestOrderId(widget.orderId)
             ? SessionStore.testOrderPickupCode
             : null);
     final double codeCardHeight = testCode == null ? 218 : 242;
@@ -220,7 +221,11 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
                 top: heroTop,
                 child: _HeroCard(orderId: widget.orderId),
               ),
-              Positioned(left: 22, top: buyerTop, child: _BuyerCard(order: order)),
+              Positioned(
+                left: 22,
+                top: buyerTop,
+                child: _BuyerCard(order: order),
+              ),
               Positioned(
                 left: 22,
                 top: deliveryTop,
@@ -1363,7 +1368,7 @@ class _CodeCard extends StatelessWidget {
                   context,
                   testCode == null
                       ? 'Ask the buyer for the 4-digit code shown in their app only when they arrive.'
-                      : 'For this local sample order only.',
+                      : 'For this test order only.',
                 ),
                 style: AppTextStyles.orderCodeNote.copyWith(height: 1.45),
               ),

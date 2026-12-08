@@ -198,4 +198,62 @@ void main() {
       expect(await s.signedUrl('uid/x.jpg'), isNull);
     });
   });
+
+  group('SupabaseKycStorage.findObject', () {
+    test('returns the newest matching object in the owner folder', () async {
+      http.Request? seen;
+      final MockClient client = MockClient((http.Request req) async {
+        seen = req;
+        return http.Response(
+          jsonEncode(<Object?>[
+            <String, dynamic>{'name': 'pan_1700000000000_abc.jpg'},
+            <String, dynamic>{'name': 'aadhaar_1700000000000_zzz.jpg'},
+          ]),
+          200,
+        );
+      });
+
+      final String? path = await storage(client).findObject(
+        ownerId: 'tnUqH',
+        prefix: 'aadhaar_',
+      );
+
+      expect(path, 'tnUqH/aadhaar_1700000000000_zzz.jpg');
+      expect(seen!.url.path, '/storage/v1/object/list/kyc-documents');
+      final Map<String, dynamic> body =
+          jsonDecode(seen!.body) as Map<String, dynamic>;
+      expect(body['prefix'], 'tnUqH');
+    });
+
+    test('returns null when no object matches the slot prefix', () async {
+      final MockClient client = MockClient(
+        (http.Request req) async => http.Response(
+          jsonEncode(<Object?>[
+            <String, dynamic>{'name': 'pan_1.jpg'},
+          ]),
+          200,
+        ),
+      );
+      expect(
+        await storage(client).findObject(
+          ownerId: 'tnUqH',
+          prefix: 'aadhaar_',
+        ),
+        isNull,
+      );
+    });
+
+    test('returns null when the list request fails', () async {
+      final MockClient client = MockClient(
+        (http.Request req) async => http.Response('nope', 500),
+      );
+      expect(
+        await storage(client).findObject(
+          ownerId: 'tnUqH',
+          prefix: 'aadhaar_',
+        ),
+        isNull,
+      );
+    });
+  });
 }

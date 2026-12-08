@@ -323,13 +323,14 @@ class SellerOrderRepository {
 
   /// Firebase UID when the OTP flow created one, otherwise the locally
   /// persisted session UID. A debug test-auth session has neither, so it uses
-  /// the separately resolved test-data owner id. That id is allowed only when
+  /// the separately resolved server owner id. That id is allowed only when
   /// all three debug flags are active and is never a Firebase identity.
   static String _currentSellerId() {
     if (AppEnvironment.testAuthBypassEnabled) {
-      final String testOrderSellerId = SessionStore.instance.testOrderSellerId
-          .trim();
-      if (testOrderSellerId.isNotEmpty) return testOrderSellerId;
+      final String ownerId = SessionStore.instance.serverDataOwnerId;
+      if (SessionStore.instance.isTestSession && ownerId.isNotEmpty) {
+        return ownerId;
+      }
     }
     final String? firebaseUid = AuthFlow.instance.firebaseUid;
     if (firebaseUid != null && firebaseUid.trim().isNotEmpty) {
@@ -347,5 +348,5 @@ class SellerOrderRepository {
       AppEnvironment.testOrderReadsEnabled &&
       !AppEnvironment.testDataWritesEnabled &&
       SessionStore.instance.isTestSession &&
-      SessionStore.instance.testOrderSellerId.trim().isNotEmpty;
+      SessionStore.instance.serverDataOwnerId.isNotEmpty;
 }

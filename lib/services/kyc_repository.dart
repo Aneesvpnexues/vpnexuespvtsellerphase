@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/api_error.dart' as api_error;
 import '../data/kyc_document.dart';
 import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../data/supabase_kyc_storage.dart';
 import '../data/supabase_product_api.dart';
 import 'auth_flow.dart';
@@ -81,10 +82,13 @@ class SupabaseKycRepository implements KycRepository {
 
   /// The Firebase UID after OTP login. Before that, Step 04 may have written
   /// the row under the pre-OTP registration id — accept both so a seller
-  /// restored from local storage still sees their documents.
+  /// restored from local storage still sees their documents. A debug test
+  /// session also accepts the owner resolved from the matched seller profile,
+  /// which is where an earlier genuine login stored the row.
   List<String> get _identityCandidates {
     final Set<String> ids = <String>{
       AuthFlow.instance.firebaseUid ?? '',
+      SessionStore.instance.serverDataOwnerId,
       _profile.userId,
       _profile.registrationId,
     };
@@ -95,6 +99,8 @@ class SupabaseKycRepository implements KycRepository {
   }
 
   String get _ownerId {
+    final String resolved = SessionStore.instance.serverDataOwnerId;
+    if (resolved.isNotEmpty) return resolved;
     for (final String id in _identityCandidates) {
       // Prefer the stable Firebase UID when both identities are available.
       if (id.length == 28) return id;
@@ -110,13 +116,46 @@ class SupabaseKycRepository implements KycRepository {
     final Map<String, dynamic>? row = await _api.getVerificationForUsers(ids);
     if (row == null) return const <KycDocumentInfo>[];
 
-    return KycDocumentSlot.values
+    final List<KycDocumentInfo> documents = KycDocumentSlot.values
         .map(
           (KycDocumentSlot slot) =>
               KycDocumentInfo.fromVerificationRow(row, slot),
         )
         .where((KycDocumentInfo document) => document.isSubmitted)
         .toList(growable: false);
+
+    // Legacy rows can carry a filename without a `*_storage_path`. Recover the
+    // object from this owner's bucket folder so View still opens the file.
+    final List<KycDocumentInfo> resolved = <KycDocumentInfo>[];
+    for (final KycDocumentInfo document in documents) {
+      if ((document.id ?? '').trim().isNotEmpty) {
+        resolved.add(document);
+        continue;
+      }
+      String? recovered;
+      for (final String owner in ids) {
+        recovered = await _storage.findObject(
+          ownerId: owner,
+          prefix: '${document.slot.name}_',
+        );
+        if (recovered != null && recovered.isNotEmpty) break;
+      }
+      resolved.add(
+        recovered == null || recovered.isEmpty
+            ? document
+            : KycDocumentInfo(
+                slot: document.slot,
+                state: document.state,
+                id: recovered,
+                filename: document.filename,
+                sizeBytes: document.sizeBytes,
+                createdAt: document.createdAt,
+                last4: document.last4,
+                rejectionReason: document.rejectionReason,
+              ),
+      );
+    }
+    return resolved;
   }
 
   @override

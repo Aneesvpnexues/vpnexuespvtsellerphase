@@ -13,7 +13,7 @@ import 'app_storage.dart';
 /// [validOtp] is the fixed demo code used only when the app is built with the
 /// debug test-auth bypass (see `AppEnvironment`). Production login is the
 /// Firebase phone-OTP flow in `AuthFlow`; the demo code is never accepted by
-/// that flow unless both debug mode and the explicit bypass define are on.
+/// that flow outside the debug test environment.
 class SessionStore extends ChangeNotifier {
   SessionStore({this._storage});
 
@@ -25,10 +25,15 @@ class SessionStore extends ChangeNotifier {
   /// The only OTP the Login flow accepts.
   static const String validOtp = '123123';
 
-  /// Four-digit code used only by the separately opted-in debug test-data
+  /// Legacy test-seller phone retained for older saved sessions and tests.
+  /// Test-data access no longer depends on this single number: the owner is
+  /// resolved from whichever seller profile matches the login phone.
+  static const String testDataSellerPhoneE164 = '+913005557887';
+
+  /// Four-digit code used only by the debug test-data
   /// workflow to advance a designated test order from Accepted to Confirmed.
   /// This is not a login OTP and is never accepted in a Firebase session.
-  static const String testOrderPickupCode = '4582';
+  static const String testOrderPickupCode = '1234';
 
   /// [method] of a session opened by the Login (OTP) flow: the seller
   /// continues straight on the home page, on this launch and on relaunch.
@@ -80,16 +85,39 @@ class SessionStore extends ChangeNotifier {
   /// reads and writes.
   String get testOrderSellerId => _testOrderSellerId;
 
+  /// The person id that owns this session's server rows (products, orders,
+  /// wallet ledger and KYC). In a normal session this is the Firebase UID (or
+  /// the local registration scope before OTP). In a debug test session it is
+  /// the owner resolved from the phone-matched seller profile, falling back to
+  /// the local scope when that profile has no server data yet.
+  String get serverDataOwnerId {
+    final String testOwner = _testOrderSellerId.trim();
+    if (testOwner.isNotEmpty) return testOwner;
+    final String firebase = _uid.trim();
+    if (firebase.isNotEmpty) return firebase;
+    return _localUserId.trim();
+  }
+
   /// Whether this is a debug test session with no Firebase identity.
   bool get isTestSession => _localUserId.trim().isNotEmpty && _uid.isEmpty;
+
+  /// Whether [phone] identifies the legacy designated test seller. Kept for
+  /// saved sessions created before per-profile owner resolution; test-data
+  /// access itself now uses [serverDataOwnerId].
+  static bool isDesignatedTestSellerPhone(String phone) =>
+      _digits(phone) == _digits(testDataSellerPhoneE164);
+
+  /// Whether the active local session belongs to the legacy test seller.
+  bool get isDesignatedTestSeller => isDesignatedTestSellerPhone(_phone);
 
   /// Whether [phone] + [otp] is the fixed credential pair this build accepts.
   static bool credentialsValid({required String phone, required String otp}) =>
       phone.trim() == validPhone && otp.trim() == validOtp;
 
   /// Whether [phone] alone is the fixed login phone number.
-  static bool loginPhoneValid(String phone) =>
-      phone.trim() == validPhone;
+  static bool loginPhoneValid(String phone) => phone.trim() == validPhone;
+
+  static String _digits(String value) => value.replaceAll(RegExp(r'\D'), '');
 
   /// Attaches persistent [storage] and restores a saved session, if any
   /// (app relaunch). Called once at boot from `main()`.
@@ -98,8 +126,7 @@ class SessionStore extends ChangeNotifier {
     final String? raw = storage.readString(StorageKeys.sessionKey);
     if (raw == null || raw.isEmpty) return;
     try {
-      final Map<String, dynamic> map =
-          jsonDecode(raw) as Map<String, dynamic>;
+      final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
       _authenticated = map['authenticated'] == true;
       _phone = map['phone'] as String? ?? '';
       _userName = map['userName'] as String? ?? '';

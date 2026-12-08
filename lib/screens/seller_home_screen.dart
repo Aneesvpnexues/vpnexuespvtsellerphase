@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:seller_app/screens/notifications_screen.dart';
 
+import '../data/api_config.dart';
 import '../data/product_store.dart';
 import '../data/currency.dart';
 import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/notification_store.dart';
+import '../data/seller_order_repository.dart';
+import '../data/seller_product_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/wallet_store.dart';
 import '../theme/app_colors.dart';
@@ -28,12 +32,51 @@ import 'my_products_screen.dart';
 /// from the Zeplin latest-version layers, so on a matching viewport the
 /// layout renders 1:1; on other sizes it scales down uniformly instead of
 /// overflowing. The product strip reads the shared in-memory [ProductStore].
-class SellerHomeScreen extends StatelessWidget {
+class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
 
   static const double designWidth = 412;
   static const double designHeight = 885;
   static const double trimTop = 44;
+
+  @override
+  State<SellerHomeScreen> createState() => _SellerHomeScreenState();
+}
+
+class _SellerHomeScreenState extends State<SellerHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshMyData());
+  }
+
+  /// Home must reflect the signed-in seller's rows even when the screen is
+  /// reopened from a warm session (Where several screens never re-fetch).
+  Future<void> _refreshMyData() async {
+    if (!ApiConfig.hasSupabaseCredentials) return;
+    try {
+      await SellerProductRepository().refresh(ProductStore.instance);
+    } catch (_) {
+      // Keep the cached products.
+    }
+    try {
+      await SellerOrderRepository().refresh(OrderStore.instance);
+    } catch (_) {
+      // Keep the cached orders.
+    }
+    try {
+      await WalletStore.instance.refresh();
+    } catch (_) {
+      // Keep the cached ledger.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const _SellerHomeView();
+}
+
+class _SellerHomeView extends StatelessWidget {
+  const _SellerHomeView();
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +95,11 @@ class SellerHomeScreen extends StatelessWidget {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     child: SizedBox(
-                      height: designHeight + -10,
+                      height: SellerHomeScreen.designHeight + -10,
                       child: DesignCanvas(
-                        designWidth: designWidth,
-                        designHeight: designHeight + -10,
-                        trimTop: trimTop,
+                        designWidth: SellerHomeScreen.designWidth,
+                        designHeight: SellerHomeScreen.designHeight + -10,
+                        trimTop: SellerHomeScreen.trimTop,
                         child: Stack(
                           children: [
                             // Header greeting

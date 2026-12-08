@@ -166,9 +166,29 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     }
   }
 
-  Future<bool> _isRegistered(String phoneE164) =>
-      widget.registrationChecker?.call(phoneE164) ??
-      EdgeApi.instance.isRegistered(phone: phoneE164);
+  Future<bool> _isRegistered(String phoneE164) async {
+    final Future<bool> Function(String)? checker = widget.registrationChecker;
+    if (checker != null) return checker(phoneE164);
+    try {
+      return await EdgeApi.instance.isRegistered(phone: phoneE164);
+    } on ApiException {
+      // A demo/tester build must not be blocked by a missing or unreachable
+      // registration-status function; fall back to the seller profile table.
+      if (!AppEnvironment.testAuthBypassEnabled) rethrow;
+    } catch (_) {
+      if (!AppEnvironment.testAuthBypassEnabled) rethrow;
+    }
+    if (!AppEnvironment.testAuthBypassEnabled) return false;
+    try {
+      final Map<String, dynamic>? profile = await SupabaseProductApi()
+          .getProfileByPhone(phoneE164);
+      if (profile != null) return true;
+    } catch (_) {
+      // The caller shows the connection message below.
+      rethrow;
+    }
+    return false;
+  }
 
   @override
   void dispose() {
@@ -358,8 +378,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       }
       if (!mounted) return;
 
-      void openOtp() =>
-          _openRegistrationOtp(name: name, display: display);
+      void openOtp() => _openRegistrationOtp(name: name, display: display);
 
       AuthFlow.instance.autoVerified = openOtp;
       await AuthFlow.instance.sendOtp(
@@ -481,10 +500,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
 
   /// Opens the OTP screen for a new registration. The pending registration
   /// row is written only after the code is verified (see `OtpScreen`).
-  void _openRegistrationOtp({
-    required String name,
-    required String display,
-  }) {
+  void _openRegistrationOtp({required String name, required String display}) {
     AuthFlow.instance.autoVerified = null;
     if (!mounted) return;
     setState(() => _creating = false);

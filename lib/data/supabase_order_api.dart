@@ -177,8 +177,10 @@ class SupabaseOrderApi {
         'quantity': item.quantity,
         'unit': item.unit,
         'rate': item.rate,
+        'current_price': item.rate,
         'total_price': item.totalPrice,
         'product_name': item.productName,
+        'name': item.productName,
         if (item.imageUrl?.trim().isNotEmpty ?? false)
           'product_image': item.imageUrl,
         if (item.imageUrl?.trim().isNotEmpty ?? false)
@@ -295,7 +297,9 @@ class SupabaseOrderApi {
     // own test-only RPC. That RPC sets the database trigger's transaction
     // marker; a direct status PATCH would correctly be rejected. This branch
     // cannot run in a release/Firebase-OTP build.
-    if (AppEnvironment.testDataWritesEnabled) {
+    if (AppEnvironment.testDataWritesEnabled &&
+        SessionStore.instance.isTestSession &&
+        isTestOrderId(orderId.toString())) {
       return _confirmDebugTestPickup(orderId: orderId, code: code);
     }
 
@@ -374,6 +378,14 @@ class SupabaseOrderApi {
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 404) {
+        // Some test projects still lack 032. A tester APK must still be able
+        // to try its demo code, so fall back to the same accepted -> confirmed
+        // change the RPC performs. This stays inside the test database and
+        // the demo code check; with 030's guard trigger installed the PATCH
+        // is rejected and the setup message is shown instead.
+        return _confirmDemoPickupDirect(orderId: orderId, code: code);
+      }
       throw PickupVerificationException(
         apiErrorMessage(response, 'Could not verify code. Try again.'),
       );
@@ -396,6 +408,75 @@ class SupabaseOrderApi {
     throw const PickupVerificationException(
       'Could not verify code. Try again.',
     );
+  }
+
+  /// Test-only direct PATCH used when migration 032 is missing.
+  ///
+  /// Only the demo code can move a demo order, only a test session may call
+  /// it, and only against the recognised test database. Any other build keeps
+  /// the setup-requirement message instead of guessing.
+  Future<Order> _confirmDemoPickupDirect({
+    required Object orderId,
+    required String code,
+  }) async {
+    const PickupVerificationException notConfigured =
+        PickupVerificationException(
+          'Test pickup service is not configured. Run '
+          '032_debug_test_order_pickup.sql in the test database.',
+        );
+    if (!AppEnvironment.isTestDatabaseUrl(_supabaseUrl) ||
+        !AppEnvironment.testDataWritesEnabled ||
+        !SessionStore.instance.isTestSession) {
+      throw notConfigured;
+    }
+    if (code.trim() != SessionStore.testOrderPickupCode) {
+      throw const InvalidCompletionCodeException();
+    }
+
+    final String ownerId = _userId?.trim() ?? '';
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+      queryParameters: <String, String>{
+        'order_id': 'eq.${orderId.toString().trim()}',
+        'seller_id': 'eq.$ownerId',
+        'status': 'eq.${OrderStatus.accepted.value}',
+        'select': '*',
+      },
+    );
+
+    final http.Response response;
+    try {
+      response = await _client
+          .patch(
+            uri,
+            headers: <String, String>{
+              ..._writeHeaders,
+              'Prefer': 'return=representation',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'status': OrderStatus.confirmed.value,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } on http.ClientException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } catch (error) {
+      if (error is PickupVerificationException) rethrow;
+      throw const PickupVerificationException('No connection. Try again.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw notConfigured;
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is List &&
+        decoded.isNotEmpty &&
+        decoded.first is Map<String, dynamic>) {
+      return _orderFromJson(decoded.first as Map<String, dynamic>);
+    }
+    throw const PickupVerificationException('Order already completed.');
   }
 
   /// Maps the Edge Function's structured error onto the pickup screen's
@@ -509,11 +590,11 @@ class SupabaseOrderApi {
     );
   }
 
-  /// Read access for a designated debug test session.
+  /// Read access for a debug test session.
   ///
   /// The local OTP bypass never creates a Firebase user or token. It may read
-  /// only the owner id resolved from the exact matching seller profile, and
-  /// only when the developer has separately enabled test order reads.
+  /// only the owner resolved from the phone-matched seller profile, and only
+  /// when the developer has separately enabled test order reads.
   void _ensureOrderReadAccess() {
     if (AppEnvironment.testAuthBypassEnabled) {
       _ensureTestOrderAccess(writes: false);
@@ -523,11 +604,11 @@ class SupabaseOrderApi {
   }
 
   void _ensureTestOrderAccess({required bool writes}) {
-    final String testSellerId = SessionStore.instance.testOrderSellerId.trim();
+    final String ownerId = SessionStore.instance.serverDataOwnerId;
     if (!AppEnvironment.testOrderReadsEnabled ||
         !SessionStore.instance.isTestSession ||
-        testSellerId.isEmpty ||
-        _userId?.trim() != testSellerId) {
+        ownerId.isEmpty ||
+        _userId?.trim() != ownerId) {
       throw const ApiException(
         'Development test sessions cannot access real orders.',
       );

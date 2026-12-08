@@ -48,4 +48,41 @@ void main() {
 
     expect(item.displayImageUrl, isNull);
   });
+
+  test('reads the live name/current_price columns for order details', () {
+    final OrderItem item = OrderItem.fromJson(<String, dynamic>{
+      'order_id': 'a8a7c439-51a8-4613-80f4-6f67a0c2e7ce',
+      'product_id': null,
+      'quantity': 2,
+      'unit': 'kg',
+      'rate': 0,
+      'current_price': 30,
+      'total_price': 0,
+      'product_name': '',
+      'name': 'Onion',
+      'image_url': 'https://images.example.test/onion.jpg',
+    });
+
+    expect(item.productName, 'Onion');
+    expect(item.rate, 30);
+    expect(item.quantity, 2);
+    expect(item.lineTotal, 60);
+    expect(item.imageUrl, 'https://images.example.test/onion.jpg');
+  });
+
+  test('keeps the newer product_name/rate columns when both exist', () {
+    final OrderItem item = OrderItem.fromJson(<String, dynamic>{
+      'quantity': 1,
+      'unit': 'bundle',
+      'rate': 45,
+      'current_price': 30,
+      'total_price': 45,
+      'product_name': 'Carrot',
+      'name': 'Stale name',
+    });
+
+    expect(item.productName, 'Carrot');
+    expect(item.rate, 45);
+    expect(item.lineTotal, 45);
+  });
 }

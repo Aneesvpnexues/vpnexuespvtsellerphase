@@ -30,7 +30,7 @@ class _FakeAuthFlow extends AuthFlow {
 void main() {
   setUp(() async {
     AuthFlow.debugOverride = null;
-    AppEnvironment.debugForceTestAuthBypass = null;
+    AppEnvironment.debugForceTestAuthBypass = false;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final AppStorage storage = await AppStorage.create();
     await SessionStore.instance.attachStorage(storage);
@@ -41,7 +41,7 @@ void main() {
 
   tearDown(() {
     AuthFlow.debugOverride = null;
-    AppEnvironment.debugForceTestAuthBypass = null;
+    AppEnvironment.debugForceTestAuthBypass = false;
     SessionStore.instance.endSession();
     SellerProfileStore.instance.reset();
   });
@@ -122,6 +122,23 @@ void main() {
       expect(SessionStore.instance.isTestSession, isTrue);
     },
   );
+
+  testWidgets('debug login shows the configured local OTP indication', (
+    WidgetTester tester,
+  ) async {
+    AppEnvironment.debugForceTestAuthBypass = true;
+
+    await tester.pumpWidget(
+      const MaterialApp(home: OtpScreen(phone: '+91 3005557887')),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('demoOtpBanner')), findsOneWidget);
+    expect(
+      find.textContaining(SessionStore.validOtp),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Step 3 prefills name and phone from signup session', (
     WidgetTester tester,

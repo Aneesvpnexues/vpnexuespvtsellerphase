@@ -120,6 +120,63 @@ class SupabaseKycStorage {
     return objectPath;
   }
 
+  /// Finds the newest object in [ownerId]'s folder whose filename starts with
+  /// [prefix] (for example `aadhaar_`). Used to recover legacy rows that saved
+  /// a filename but never stored the object path. Returns null when the bucket
+  /// has no matching object.
+  Future<String?> findObject({
+    required String ownerId,
+    required String prefix,
+  }) async {
+    final String owner = _pathSegment(ownerId.trim());
+    if (!isConfigured || owner.isEmpty) return null;
+
+    final Uri uri = Uri.parse(
+      '$_supabaseUrl$_storagePrefix/object/list/$_bucket',
+    );
+    http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: <String, String>{
+              'apikey': _anonKey,
+              'Authorization': 'Bearer $_anonKey',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'prefix': owner,
+              'limit': 100,
+              'offset': 0,
+              'sortBy': <String, String>{
+                'column': 'created_at',
+                'order': 'desc',
+              },
+            }),
+          )
+          .timeout(_timeout);
+    } catch (_) {
+      return null;
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) return null;
+
+    Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      return null;
+    }
+    if (decoded is! List) return null;
+    for (final Object? raw in decoded) {
+      if (raw is! Map) continue;
+      final String name = (raw['name'] ?? '').toString().trim();
+      if (name.toLowerCase().startsWith(prefix.toLowerCase())) {
+        return '$owner/$name';
+      }
+    }
+    return null;
+  }
+
   /// Storage API mount point. Supabase returns `signedURL` as `/object/sign/…`
   /// (relative to `<supabaseUrl>/storage/v1`); the full download URL is
   /// `<supabaseUrl>/storage/v1/object/sign/…`. Omitting `/storage/v1` produced
