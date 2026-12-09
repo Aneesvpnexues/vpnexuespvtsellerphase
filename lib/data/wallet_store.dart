@@ -80,6 +80,16 @@ class WalletStore extends ChangeNotifier {
   // All-time (never period-scoped)
   // ---------------------------------------------------------------------------
 
+  /// If we have data for the current period, show it. Otherwise,
+  /// automatically fall back to the first period that has data.
+  WalletPeriod get bestPeriod {
+    if (earnedIn(_period) > 0) return _period;
+    for (final period in WalletPeriod.values) {
+      if (earnedIn(period) > 0) return period;
+    }
+    return _period;
+  }
+
   /// Money currently withdrawable: lifetime credits − lifetime withdrawals.
   double get withdrawalBalance {
     double balance = 0;

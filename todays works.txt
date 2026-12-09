@@ -4,16 +4,9 @@ VP Nexues Seller App — 2026-12-08
 VP Nexues Seller App — 2026-12-09
 
 Completed work
-- Fixed the Product Details Performance empty-state overflow...
-...
-- Added regression tests for demo-build gating, per-owner access, order-item fallbacks...
-
-VP Nexues Seller App — 2026-12-09 (Updates)
-
-Completed work
 - Fixed alignment issue in My Orders screen by respecting system bottom insets in `SafeArea`.
 - Added "Completed Orders" row in Profile page that indicates the count of completed orders and redirects to the "Completed" orders tab in My Orders.
 
-In Progress
+Deferred
 - Investigating the mismatch between active order count on the Home page vs My Orders.
 - Implementing revenue indication logic (Today -> Week -> Month -> Year hierarchy).
