@@ -55,7 +55,14 @@ class OrderItemImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      filterQuality: FilterQuality.low,
+      gaplessPlayback: true,
+      cacheWidth: thumbWidth,
       errorBuilder: (context, error, stackTrace) => fallback,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
+        return fallback;
+      },
       loadingBuilder: (context, child, progress) =>
           progress == null ? child : fallback,
     );

@@ -11,6 +11,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
 import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
+import '../widgets/page_header.dart';
 import 'seller_home_screen.dart';
 
 /// "Add your bank details" — editable replica of Zeplin "Android Compact - 106"
@@ -626,16 +627,7 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).maybePop(),
-      child: HoverPress.icon(
-        child: const Icon(
-          Icons.arrow_back,
-          size: 22,
-          color: AppColors.textPrimary,
-        ),
-      ),
-    );
+    return const BackCircleButton();
   }
 }
 

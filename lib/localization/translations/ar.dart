@@ -10,6 +10,7 @@ const Map<String, String> arTranslations = <String, String>{
   'Log out': 'تسجيل الخروج',
   'Profile': 'الملف الشخصي',
   'My Orders': 'طلباتي',
+  'Track and manage your orders': '???? ?????? ??????',
   'My Products': 'منتجاتي',
   'Wallet': 'المحفظة',
   'Help & Support': 'المساعدة والدعم',
@@ -21,8 +22,7 @@ const Map<String, String> arTranslations = <String, String>{
   'version 1.0': 'الإصدار 1.0',
   'Language, notifications': 'اللغة والإشعارات',
   'Account & verification': 'الحساب والتحقق',
-  'KYC, documents and business details.':
-      'KYC والمستندات وتفاصيل العمل.',
+  'KYC, documents and business details.': 'KYC والمستندات وتفاصيل العمل.',
   'Address & Location': 'العنوان والموقع',
   'Personal Details': 'التفاصيل الشخصية',
   'Business & Farm': 'العمل والمزرعة',
@@ -35,8 +35,7 @@ const Map<String, String> arTranslations = <String, String>{
   'Payments & wallet': 'المدفوعات والمحفظة',
   'Help center': 'مركز المساعدة',
   'Search for help': 'ابحث عن مساعدة',
-  'Search answers or talk to our team.':
-      'ابحث عن إجابات أو تحدث إلى فريقنا.',
+  'Search answers or talk to our team.': 'ابحث عن إجابات أو تحدث إلى فريقنا.',
   'How can we help?': 'كيف يمكننا مساعدتك؟',
   'Articles': 'المقالات',
   'Topics': 'المواضيع',
@@ -52,6 +51,7 @@ const Map<String, String> arTranslations = <String, String>{
   'Total Amount': 'المبلغ الإجمالي',
   'Total Order': 'إجمالي الطلب',
   'Items': 'العناصر',
+  'items': '?????',
   'Pickup location': 'موقع الاستلام',
   'Delivery': 'التوصيل',
   'Expected Pickup Date': 'تاريخ الاستلام المتوقع',
@@ -108,6 +108,8 @@ const Map<String, String> arTranslations = <String, String>{
   'Transactions': 'المعاملات',
   'Withdraw': 'سحب',
   'Add another bank account': 'إضافة حساب بنكي آخر',
+  'Enter the account details below to receive payouts.':
+      '???? ?????? ?????? ?????? ????? ????? ?????????.',
   'Primary': 'أساسي',
   'Start a withdrawal': 'بدء السحب',
   'Move earnings to your bank': 'انقل الأرباح إلى بنكك',
@@ -212,6 +214,7 @@ const Map<String, String> arTranslations = <String, String>{
   'Cancelled': 'ملغى',
   'Pending': 'معلّق',
   'Completed': 'مكتمل',
+  'Closed': '????',
   'New request': 'طلب جديد',
   'Request submitted': 'تم إرسال الطلب',
   'Welcome': 'مرحبًا',
@@ -229,8 +232,7 @@ const Map<String, String> arTranslations = <String, String>{
   'e.g. 50': 'مثال 50',
   'e.g. #NX4582': 'مثال #NX4582',
   'Describe the problem in a few words': 'صف المشكلة بكلمات قليلة',
-  'Name should match your bank account':
-      'يجب أن يطابق الاسم حسابك البنكي',
+  'Name should match your bank account': 'يجب أن يطابق الاسم حسابك البنكي',
   'Enter your bank name': 'أدخل اسم بنكك',
   'Add details about freshness and origin...':
       'أضف تفاصيل عن الطزاجة والأصل...',
@@ -272,8 +274,7 @@ const Map<String, String> arTranslations = <String, String>{
   'details': 'التفاصيل',
   'Documents': 'المستندات',
   'Enter Available Quantity': 'أدخل الكمية المتاحة',
-  'Failed to save product. Please try again.':
-      'فشل حفظ المنتج. حاول مرة أخرى.',
+  'Failed to save product. Please try again.': 'فشل حفظ المنتج. حاول مرة أخرى.',
   'Farm Ownership\nCertificate': 'شهادة ملكية\nالمزرعة',
   'FARM TO TABLE': 'من المزرعة إلى المائدة',
   'Fill Your Bank Details': 'املأ تفاصيل بنكك',
@@ -293,8 +294,7 @@ const Map<String, String> arTranslations = <String, String>{
   'Packing checklist': 'قائمة التغليف',
   'Pan Card': 'بطاقة بان',
   'Phone number': 'رقم الهاتف',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'يرجى ضمان الجودة الطازجة والتغليف\nالمناسب. اتصل بي قبل أن يصبح جاهزًا للاستلام.',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'يرجى ضمان الجودة الطازجة والتغليف\nالمناسب. اتصل بي قبل أن يصبح جاهزًا للاستلام.',
   'Please enter a product name.': 'يرجى إدخال اسم المنتج.',
   'Please enter a valid price greater than 0.':
       'يرجى إدخال سعر صالح أكبر من 0.',
@@ -318,7 +318,8 @@ const Map<String, String> arTranslations = <String, String>{
   'Tell us what happened': 'أخبرنا بما حدث',
   'This Month': 'هذا الشهر',
   'This sample product cannot be deleted.': 'لا يمكن حذف هذا المنتج النموذجي.',
-  'This sample product cannot be shared.': 'لا يمكن مشاركة هذا المنتج النموذجي.',
+  'This sample product cannot be shared.':
+      'لا يمكن مشاركة هذا المنتج النموذجي.',
   'To receive your earnings': 'لاستلام أرباحك',
   'to your Table.': 'إلى مائدتك.',
   'UPI': 'يو بي آي',

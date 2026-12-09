@@ -423,7 +423,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                   activeCount > 0
                       ? AppStrings.trOf(
                           context,
-                          'Review and accept to keep your business \n growing',
+                          'Review and accept to keep \nyour business growing',
                         )
                       : AppStrings.trOf(context, 'No active orders right now'),
                   style: AppTextStyles.homeHeroDesc.copyWith(height: 1.45),

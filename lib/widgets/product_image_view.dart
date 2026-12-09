@@ -28,8 +28,15 @@ class ProductImageView extends StatelessWidget {
       return Image.network(
         optimizeProductImageUrl(url, width: 600),
         fit: fit,
+        filterQuality: FilterQuality.low,
+        gaplessPlayback: true,
+        cacheWidth: 600,
         errorBuilder: (context, error, stackTrace) =>
             placeholder ?? const _ImageFallback(),
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) return child;
+          return placeholder ?? const _ImageFallback();
+        },
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return placeholder ?? const _ImageFallback();
@@ -48,7 +55,25 @@ class _ImageFallback extends StatelessWidget {
     return const ColoredBox(
       color: Color(0xFFE6EFE1),
       child: Center(
-        child: Icon(Icons.eco_outlined, size: 28, color: Color(0xFF6E8C5D)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.image_not_supported_outlined,
+              size: 24,
+              color: Color(0xFF6E8C5D),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'No image',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF6E8C5D),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

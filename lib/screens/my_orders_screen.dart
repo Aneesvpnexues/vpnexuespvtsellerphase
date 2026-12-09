@@ -294,9 +294,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   Widget build(BuildContext context) {
     final orders = _visibleOrders;
     final String? loadError = OrderStore.instance.loadError;
-    final bool showStaleBanner =
-        loadError != null &&
-        orders.isNotEmpty;
+    final bool showStaleBanner = loadError != null && orders.isNotEmpty;
     final double cardsTop = showStaleBanner ? 278 : 252;
     final List<Widget> orderCards = <Widget>[];
     double nextCardTop = cardsTop;
@@ -323,7 +321,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       );
       nextCardTop += order.cardHeight + 12;
     }
-        // Extra bottom room so the last card clears the fixed bottom nav.
+    // Extra bottom room so the last card clears the fixed bottom nav.
     final double contentHeight = math.max(930, nextCardTop + 140);
 
     return Scaffold(
@@ -595,9 +593,14 @@ class _Order {
       ? ''
       : OrderDateFormat.formatDateTime(order.createdAt!);
 
-  /// Newest/oldest sorting uses the real order creation time.
+  /// Newest/oldest sorting uses the same timestamp shown on the card
+  /// (created time, or completion time for delivered orders), so sort order
+  /// matches the displayed date/time.
   int get recency {
-    final DateTime? t = order.createdAt;
+    final OrderStore store = OrderStore.instance;
+    final OrderStatus status = store.statusFor(order.orderId) ?? order.status;
+    final DateTime? t =
+        store.displayTimestampFor(order, status: status) ?? order.createdAt;
     if (t != null) return t.millisecondsSinceEpoch;
     return int.tryParse(orderId.replaceAll(RegExp(r'\D'), '')) ?? 0;
   }
@@ -789,53 +792,135 @@ class _OrderTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    TextStyle styleFor(OrderFilter filter) => TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: selected == filter ? Colors.white : AppColors.textPrimary,
+    final int selectedIndex = OrderFilter.values.indexOf(selected);
+    final List<String> labels = [
+      for (final OrderFilter filter in OrderFilter.values)
+        AppStrings.trOf(context, filter.label),
+    ];
+
+    const double baseFont = 12;
+    final TextStyle measureStyle = DefaultTextStyle.of(context).style
+        .copyWith(fontSize: baseFont, fontWeight: FontWeight.w600);
+    final TextDirection direction = Directionality.of(context);
+    final List<double> textWidths = <double>[];
+    for (final String label in labels) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: label, style: measureStyle),
+        maxLines: 1,
+        textDirection: direction,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      // Buffer prevents sub-pixel/layout rounding overflow on some devices.
+      textWidths.add(painter.width.ceilToDouble() + 3);
+    }
+
+    const double visibleWidth = 368;
+    const double innerPad = 4; // 2px left + 2px right inside track
+    const double borderWidth = 2; // 1px border on each side
+    const double safety = 6;
+    const double available = visibleWidth - innerPad - borderWidth - safety;
+    const double minSidePad = 6;
+    const double maxSidePad = 22;
+    final int count = labels.length;
+    final double textTotal = textWidths.fold<double>(0, (sum, w) => sum + w);
+    final double sidePad = count == 0
+        ? maxSidePad
+        : ((available - textTotal) / (2 * count)).clamp(minSidePad, maxSidePad);
+    final List<double> tabWidths = <double>[
+      for (final double w in textWidths) w + (sidePad * 2),
+    ];
+
+    final double trackWidth = math.max(
+      visibleWidth,
+      tabWidths.fold<double>(innerPad, (sum, w) => sum + w) +
+          borderWidth +
+          safety,
     );
+    double selectedLeft = 2;
+    for (int i = 0; i < selectedIndex; i++) {
+      selectedLeft += tabWidths[i];
+    }
+    final double selectedWidth = tabWidths[selectedIndex];
 
     return SizedBox(
       width: 368,
-      height: 45,
+      height: 44,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        child: Row(
-          children: [
-            for (int i = 0; i < OrderFilter.values.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              GestureDetector(
-                key: ValueKey('order-filter-${OrderFilter.values[i].name}'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(OrderFilter.values[i]),
-                child: HoverPress.chip(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 39,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: selected == OrderFilter.values[i]
-                          ? AppColors.darkCard
-                          : AppColors.filterBg,
-                      borderRadius:
-                          const BorderRadius.all(Radius.circular(24)),
-                    ),
-                    child: Text(
-                      AppStrings.trOf(
-                        context,
-                        OrderFilter.values[i].label,
+        child: Container(
+          width: trackWidth,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.filterBg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.tabTrackBorder),
+          ),
+          child: Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                left: selectedLeft,
+                top: 2,
+                bottom: 2,
+                width: selectedWidth,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.darkCard,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
                       ),
-                      style: styleFor(OrderFilter.values[i]),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
+                    ],
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Row(
+                  children: [
+                    for (int i = 0; i < OrderFilter.values.length; i++)
+                      SizedBox(
+                        width: tabWidths[i],
+                        child: GestureDetector(
+                          key: ValueKey(
+                            'order-filter-${OrderFilter.values[i].name}',
+                          ),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSelected(OrderFilter.values[i]),
+                          child: HoverPress.chip(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: sidePad,
+                                ),
+                                child: Text(
+                                  labels[i],
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.visible,
+                                  style: TextStyle(
+                                    fontSize: baseFont,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected == OrderFilter.values[i]
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1067,41 +1152,17 @@ class _OrderBlock extends StatelessWidget {
             Positioned(
               left: 70,
               top: 37,
-              right: 108,
+              right: 100,
               child: Row(
                 children: [
-                  Flexible(
-                    flex: 0,
-                    child: Text(
-                      orderId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        height: 1.15,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.tabGray,
-                      ),
-                    ),
-                  ),
-                  if (date.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    const Text(
-                      '\u2022',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.15,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.tabGray,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
                       child: Text(
-                        date,
+                        date.isNotEmpty ? '$orderId . $date' : orderId,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: const TextStyle(
                           fontSize: 11,
                           height: 1.15,
@@ -1110,7 +1171,7 @@ class _OrderBlock extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -1119,7 +1180,7 @@ class _OrderBlock extends StatelessWidget {
               top: 57,
               width: 184,
               child: Text(
-                '$itemCount items',
+                '$itemCount ${AppStrings.trOf(context, 'items')}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

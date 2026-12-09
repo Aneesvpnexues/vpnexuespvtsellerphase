@@ -9,6 +9,7 @@ import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
+import '../widgets/page_header.dart';
 
 /// Signature for the report photo picker so tests can inject a fake.
 typedef ReportPhotoPicker = Future<Uint8List?> Function();
@@ -590,44 +591,8 @@ class _BackCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      key: const Key('report-back'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).maybePop(),
-      child: Container(
-        width: 25,
-        height: 25,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: Color(0x1A000000), blurRadius: 1),
-            BoxShadow(
-              color: Color(0x17000000),
-              offset: Offset(0, 1),
-              blurRadius: 1,
-            ),
-            BoxShadow(
-              color: Color(0x0D000000),
-              offset: Offset(1, 2),
-              blurRadius: 1,
-            ),
-            BoxShadow(
-              color: Color(0x03000000),
-              offset: Offset(1, 3),
-              blurRadius: 1,
-            ),
-            BoxShadow(
-              color: Color(0x00000000),
-              offset: Offset(2, 5),
-              blurRadius: 2,
-            ),
-          ],
-        ),
-        child: Center(
-          child: Image.asset('assets/order/ic_back.png', width: 15, height: 15),
-        ),
-      ),
+    return const BackCircleButton(
+      key: Key('report-back'),
     );
   }
 }

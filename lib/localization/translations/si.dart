@@ -10,6 +10,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Log out': 'ඉවත් වන්න',
   'Profile': 'පැතිකඩ',
   'My Orders': 'මගේ ඇණවුම්',
+  'Track and manage your orders': '??? ?????? ????????? ?? ????????? ?????',
   'My Products': 'මගේ නිෂ්පාදන',
   'Wallet': 'පසුම්බිය',
   'Help & Support': 'උදව් සහ සහාය',
@@ -21,8 +22,7 @@ const Map<String, String> siTranslations = <String, String>{
   'version 1.0': 'අනුවාදය 1.0',
   'Language, notifications': 'භාෂාව, දැනුම්දීම්',
   'Account & verification': 'ගිණුම සහ සත්‍යාපනය',
-  'KYC, documents and business details.':
-      'KYC, ලේඛන සහ ව්‍යාපාරික විස්තර.',
+  'KYC, documents and business details.': 'KYC, ලේඛන සහ ව්‍යාපාරික විස්තර.',
   'Address & Location': 'ලිපිනය සහ ස්ථානය',
   'Personal Details': 'පුද්ගලික විස්තර',
   'Business & Farm': 'ව්‍යාපාරය සහ ගොවිපල',
@@ -52,6 +52,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Total Amount': 'මුළු මුදල',
   'Total Order': 'මුළු ඇණවුම',
   'Items': 'අයිතම',
+  'items': '?????',
   'Pickup location': 'එකතු කිරීමේ ස්ථානය',
   'Delivery': 'බෙදාහැරීම',
   'Expected Pickup Date': 'අපේක්ෂිත එකතු කිරීමේ දිනය',
@@ -111,6 +112,8 @@ const Map<String, String> siTranslations = <String, String>{
   'Transactions': 'ගනුදෙනු',
   'Withdraw': 'ආපසු ගන්න',
   'Add another bank account': 'තවත් බැංකු ගිණුමක් එකතු කරන්න',
+  'Enter the account details below to receive payouts.':
+      '?????? ??? ?????? ??? ????? ?????? ?????? ?????? ?????.',
   'Primary': 'ප්‍රාථමික',
   'Start a withdrawal': 'ආපසු ගැනීමක් අරඹන්න',
   'Move earnings to your bank': 'ආදායම ඔබේ බැංකුවට යවන්න',
@@ -122,8 +125,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Check the balance': 'ශේෂය පරීක්ෂා කරන්න',
   'When will I get paid?': 'මට ගෙවීම් ලැබෙන්නේ කවදාද?',
   'When will i get my money?': 'මට මගේ මුදල් ලැබෙන්නේ කවදාද?',
-  'Why is my withdrawal pending?':
-      'මගේ ආපසු ගැනීම පොරොත්තුවෙන් ඇත්තේ ඇයි?',
+  'Why is my withdrawal pending?': 'මගේ ආපසු ගැනීම පොරොත්තුවෙන් ඇත්තේ ඇයි?',
   'Refund timeline': 'මුදල් ආපසු ගෙවීමේ කාලරාමුව',
   'Full Name': 'සම්පූර්ණ නම',
   'Phone Number': 'දුරකථන අංකය',
@@ -200,8 +202,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Can I cancel an order?': 'මට ඇණවුමක් අවලංගු කළ හැකිද?',
   'What if my order is delayed?': 'මගේ ඇණවුම ප්‍රමාද වුවහොත්?',
   'Why is my product not visible?': 'මගේ නිෂ්පාදනය පෙනෙන්නේ නැත්තේ ඇයි?',
-  'Why was my verification rejected?':
-      'මගේ සත්‍යාපනය ප්‍රතික්ෂේප වූයේ ඇයි?',
+  'Why was my verification rejected?': 'මගේ සත්‍යාපනය ප්‍රතික්ෂේප වූයේ ඇයි?',
   'What happens next': 'ඊළඟට සිදුවන්නේ කුමක්ද',
   'What to do': 'කුමක් කළ යුතුද',
   'Still hidden?': 'තවමත් සැඟවී ඇත්ද?',
@@ -219,6 +220,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Cancelled': 'අවලංගු කර ඇත',
   'Pending': 'පොරොත්තුවෙන්',
   'Completed': 'සම්පූර්ණයි',
+  'Closed': '??? ??',
   'New request': 'නව ඉල්ලීම',
   'Request submitted': 'ඉල්ලීම යොමු කර ඇත',
   'Welcome': 'සාදරයෙන් පිළිගනිමු',
@@ -235,10 +237,8 @@ const Map<String, String> siTranslations = <String, String>{
   'Your full name': 'ඔබේ සම්පූර්ණ නම',
   'e.g. 50': 'උදා. 50',
   'e.g. #NX4582': 'උදා. #NX4582',
-  'Describe the problem in a few words':
-      'ගැටලුව වචන කිහිපයකින් විස්තර කරන්න',
-  'Name should match your bank account':
-      'නම ඔබේ බැංකු ගිණුමට ගැළපිය යුතුය',
+  'Describe the problem in a few words': 'ගැටලුව වචන කිහිපයකින් විස්තර කරන්න',
+  'Name should match your bank account': 'නම ඔබේ බැංකු ගිණුමට ගැළපිය යුතුය',
   'Enter your bank name': 'ඔබේ බැංකුවේ නම ඇතුළත් කරන්න',
   'Add details about freshness and origin...':
       'නැවුම් බව සහ මූලාරම්භය ගැන විස්තර එකතු කරන්න...',
@@ -301,8 +301,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Packing checklist': 'ඇසුරුම් පරීක්ෂණ ලැයිස්තුව',
   'Pan Card': 'පැන් කාඩ්පත',
   'Phone number': 'දුරකථන අංකය',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'නැවුම් ගුණාත්මකභාවය සහ නිසි\nඇසුරුම් සහතික කරන්න. පිකප් සඳහා සූදානම් වීමට පෙර මට කතා කරන්න.',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'නැවුම් ගුණාත්මකභාවය සහ නිසි\nඇසුරුම් සහතික කරන්න. පිකප් සඳහා සූදානම් වීමට පෙර මට කතා කරන්න.',
   'Please enter a product name.': 'නිෂ්පාදන නාමය ඇතුළත් කරන්න.',
   'Please enter a valid price greater than 0.':
       '0 ට වඩා වැඩි වලංගු මිලක් ඇතුළත් කරන්න.',
@@ -314,8 +313,7 @@ const Map<String, String> siTranslations = <String, String>{
   'Review and accept to keep\nyour business growing':
       'ඔබේ ව්‍යාපාරය වර්ධනය කර ගැනීමට\nසමාලෝචනය කර පිළිගන්න',
   'Rooted in Tamil Nadu.': 'තමිල්නාඩුවේ මුල් බැසගත්.',
-  'Set your location to help us\n':
-      'අපට උදව් කිරීමට ඔබේ ස්ථානය සකසන්න\n',
+  'Set your location to help us\n': 'අපට උදව් කිරීමට ඔබේ ස්ථානය සකසන්න\n',
   'Set your price and available quantity':
       'ඔබේ මිල සහ ලබා ගත හැකි ප්‍රමාණය සකසන්න',
   'Since 2022, Premium Organic': '2022 සිට, ප්‍රීමියම් ඕර්ගැනික්',
