@@ -915,6 +915,8 @@ class _SalesCard extends StatelessWidget {
 
   static String _totalSalesLabel(WalletPeriod period) {
     switch (period) {
+      case WalletPeriod.today:
+        return 'Total sales today';
       case WalletPeriod.week:
         return 'Total sales this week';
       case WalletPeriod.month:
@@ -1078,6 +1080,11 @@ class _SalesSegmentTrack extends StatelessWidget {
       ),
       child: Row(
         children: [
+          _SalesSegment(
+            label: 'Today',
+            selected: period == WalletPeriod.today,
+            onTap: () => onChanged(WalletPeriod.today),
+          ),
           _SalesSegment(
             label: 'Weekly',
             selected: period == WalletPeriod.week,

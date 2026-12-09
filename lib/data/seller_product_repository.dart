@@ -99,7 +99,28 @@ class SellerProductRepository {
       ProductStore.instance.updateProduct(product);
       return product;
     }
-    final Product updated = await _api.updateProduct(product);
+
+    // Photos picked while editing are still in memory: upload each one first
+    // so the row receives its permanent Cloudinary URL. Existing remote photos
+    // the seller kept stay in front of the newly added ones, preserving the
+    // order shown in the edit carousel (first photo = cover).
+    List<String> imageUrls = product.imageUrls;
+    List<ProductPhoto> photos = product.photos;
+    if (photos.isNotEmpty) {
+      final String ownerId = product.userId.trim().isNotEmpty
+          ? product.userId.trim()
+          : ProductStore.instance.userId.trim();
+      final List<String> uploaded = <String>[];
+      for (final ProductPhoto photo in photos.take(5)) {
+        uploaded.add(await _uploader.upload(photo, userId: ownerId));
+      }
+      imageUrls = <String>[...imageUrls, ...uploaded].take(5).toList();
+      photos = const <ProductPhoto>[];
+    }
+
+    final Product updated = await _api.updateProduct(
+      product.copyWith(photos: photos, imageUrls: imageUrls),
+    );
     ProductStore.instance.updateProduct(updated);
     return updated;
   }

@@ -141,8 +141,12 @@ class _OtpScreenState extends State<OtpScreen> {
   /// sixth digit arrives, so the button becomes a convenience rather than a
   /// required second step.
   void _onOtpChanged(String value) {
-    setState(() => _code = value);
-    if (value.length == OtpFieldRow.boxCount) _verify(value);
+    debugPrint('[OTP] Changed: $value');
+    if (value.length == OtpFieldRow.boxCount && !_verifying) {
+      _verify(value);
+    } else {
+      setState(() => _code = value);
+    }
   }
 
   Future<void> _verify([String? code]) async {

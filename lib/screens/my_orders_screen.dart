@@ -331,6 +331,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         child: Stack(
           children: [
             Positioned.fill(
+              bottom: MediaQuery.of(context).viewPadding.bottom,
               child: DesignCanvas(
                 designWidth: MyOrdersScreen.designWidth,
                 designHeight: contentHeight,

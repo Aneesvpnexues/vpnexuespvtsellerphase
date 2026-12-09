@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'supabase_product_api.dart';
 
 /// Time period the Profile balance card / stats show data for.
-enum WalletPeriod { week, month, year }
+enum WalletPeriod { today, week, month, year }
 
 extension WalletPeriodLabel on WalletPeriod {
   /// Pill / stat-card label.
   String get chipLabel {
     switch (this) {
+      case WalletPeriod.today:
+        return 'Today';
       case WalletPeriod.week:
         return 'This week';
       case WalletPeriod.month:
@@ -137,6 +139,27 @@ class WalletStore extends ChangeNotifier {
     }
   }
 
+  /// Period-scoped transaction list for the Wallet page's time filter.
+  ///
+  /// [filter]: 0 = all, 1 = credits, 2 = withdrawals. Newest first, matching
+  /// the ledger's server ordering.
+  List<Map<String, dynamic>> transactionsIn(
+    WalletPeriod period, {
+    int filter = 0,
+  }) {
+    final Iterable<Map<String, dynamic>> rows = _txnsIn(period);
+    switch (filter) {
+      case 1:
+        return rows.where(_isCredit).toList(growable: false);
+      case 2:
+        return rows
+            .where((Map<String, dynamic> t) => !_isCredit(t))
+            .toList(growable: false);
+      default:
+        return rows.toList(growable: false);
+    }
+  }
+
   /// Amount still expected from orders not yet credited to the ledger.
   /// The ledger only receives settled credits, so nothing is pending until
   /// an in-progress-order source exists. Callers hide the line at 0.
@@ -145,6 +168,11 @@ class WalletStore extends ChangeNotifier {
   List<Map<String, dynamic>> _txnsIn(WalletPeriod period) {
     final DateTime now = DateTime.now();
     switch (period) {
+      case WalletPeriod.today:
+        final DateTime dayStart = DateTime(now.year, now.month, now.day);
+        return _txns
+            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(dayStart))
+            .toList(growable: false);
       case WalletPeriod.week:
         final DateTime weekStart = DateTime(
           now.year,

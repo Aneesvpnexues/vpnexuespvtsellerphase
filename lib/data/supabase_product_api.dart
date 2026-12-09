@@ -583,6 +583,41 @@ class SupabaseProductApi {
         .toList(growable: false);
   }
 
+  /// Reads the reviews buyers left for [sellerId], newest first.
+  ///
+  /// Requires `018_seller_reviews.sql`. A missing table (404) yields an empty
+  /// list instead of an error so the Review & Ratings page keeps rendering
+  /// while the migration is being rolled out.
+  Future<List<Map<String, dynamic>>> fetchReviews(String sellerId) async {
+    _ensureConfigured();
+    final String id = sellerId.trim();
+    if (id.isEmpty) return const <Map<String, dynamic>>[];
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_reviews').replace(
+      queryParameters: <String, String>{
+        'select': '*',
+        'seller_user_id': 'eq.$id',
+        'order': 'created_at.desc',
+      },
+    );
+    final http.Response response = await _client.get(uri, headers: _readHeaders);
+    if (response.statusCode == 404) return const <Map<String, dynamic>>[];
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _serverError(
+        response,
+        'Could not load reviews.',
+        migration: '018_seller_reviews.sql',
+      );
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is! List) {
+      throw const ApiException('The reviews response was invalid.');
+    }
+    return decoded
+        .whereType<Map>()
+        .map((Map row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
   /// Inserts one ledger row. Order credits are deduplicated by seller and
   /// order so retrying a completion cannot credit it twice.
   Future<void> insertTransaction({
@@ -1656,6 +1691,14 @@ class SupabaseProductApi {
     Product product, {
     String? userId,
   }) {
+    // Image columns are part of the update payload too. Without them a photo
+    // added or removed in the edit form never reached the database, which made
+    // the listing fall back to its old picture after saving.
+    final List<String> images = product.imageUrls
+        .map((String value) => value.trim())
+        .where((String value) => value.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
     return <String, dynamic>{
       'product_name': product.name,
       'category': _categoryValue(product.category),
@@ -1665,6 +1708,11 @@ class SupabaseProductApi {
       'product_descrption': product.description,
       'product_avaliblit': product.status.apiValue,
       'user_id': (userId ?? product.userId).trim(),
+      'product_img_1': images.isNotEmpty ? images[0] : null,
+      'product_img_2': images.length > 1 ? images[1] : null,
+      'product_img_3': images.length > 2 ? images[2] : null,
+      'product_img_4': images.length > 3 ? images[3] : null,
+      'product_img_5': images.length > 4 ? images[4] : null,
       'buyer_pickup_enabled': product.buyerPickupEnabled,
       'delivery_enabled': product.deliveryEnabled,
     };

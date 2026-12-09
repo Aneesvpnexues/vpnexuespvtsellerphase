@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'order_date_format.dart';
 import 'session_store.dart';
 import 'seller_profile_store.dart';
+import 'supabase_product_api.dart';
 
 /// One review submitted from the Write a Review screen, or one placeholder
 /// review supplied for a seller account.
@@ -327,6 +329,85 @@ class ReviewStore extends ChangeNotifier {
       <String, List<ReviewEntry>>{};
   final Map<String, int> _dummyIndexes = <String, int>{};
 
+  /// Reviews fetched from Supabase `seller_reviews`, keyed by the same
+  /// normalized seller id the rest of this store uses.
+  final Map<String, List<ReviewEntry>> _remote =
+      <String, List<ReviewEntry>>{};
+
+  bool _loading = false;
+
+  /// Whether a live fetch is in flight (the rating surfaces keep showing the
+  /// last known numbers until it completes).
+  bool get loading => _loading;
+
+  /// Pulls the active seller's buyer reviews from Supabase once per session.
+  ///
+  /// Never throws: a missing migration, offline device or empty table keeps
+  /// the in-memory/placeholder behaviour instead of breaking Profile.
+  Future<void> refresh() async {
+    if (_loading) return;
+    final String activeKey = sellerId;
+    _loading = true;
+    notifyListeners();
+    try {
+      for (final String candidate in _serverIds) {
+        final List<Map<String, dynamic>> rows =
+            await SupabaseProductApi().fetchReviews(candidate);
+        if (rows.isEmpty) continue;
+        _remote[activeKey] = <ReviewEntry>[
+          for (final Map<String, dynamic> row in rows)
+            if (_fromRow(row) case final ReviewEntry entry) entry,
+        ];
+        break;
+      }
+    } catch (_) {
+      // Keep whatever is already on screen; placeholders fill the gap.
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Candidate ids a buyer flow could have written into
+  /// `seller_reviews.seller_user_id`, most specific first.
+  List<String> get _serverIds {
+    final SessionStore session = SessionStore.instance;
+    final SellerProfileStore profile = SellerProfileStore.instance;
+    return <String>{
+      session.uid.trim(),
+      session.testOrderSellerId.trim(),
+      profile.userId.trim(),
+      session.phone.trim(),
+      profile.mobile.trim(),
+    }.where((String id) => id.isNotEmpty).toList(growable: false);
+  }
+
+  static ReviewEntry? _fromRow(Map<String, dynamic> row) {
+    final int rating = (row['rating'] as num?)?.toInt() ?? 0;
+    if (rating < 1 || rating > 5) return null;
+    final String name = (row['reviewer_name'] ?? '').toString().trim();
+    final String displayName = name.isEmpty ? 'Buyer' : name;
+    final String comment = (row['comment'] ?? '').toString().trim();
+    if (comment.isEmpty) return null;
+    final DateTime? createdAt = DateTime.tryParse(
+      (row['created_at'] ?? '').toString(),
+    );
+    final List<String> words = displayName
+        .split(RegExp(r'\s+'))
+        .where((String word) => word.isNotEmpty)
+        .toList(growable: false);
+    final String initials = words.isEmpty
+        ? 'B'
+        : words.take(2).map((String word) => word[0].toUpperCase()).join();
+    return ReviewEntry(
+      initials: initials,
+      name: displayName,
+      rating: rating,
+      date: createdAt == null ? '' : OrderDateFormat.formatDate(createdAt),
+      comment: comment,
+    );
+  }
+
   /// Test hook: pin the seller id instead of reading the active session.
   /// Set to null to go back to resolving the signed-in seller.
   @visibleForTesting
@@ -374,14 +455,31 @@ class ReviewStore extends ChangeNotifier {
     return DummyReviewCatalog.sets[index];
   }
 
-  /// Submitted reviews for the active seller, newest first.
-  List<ReviewEntry> get reviews => submittedFor(sellerId);
+  /// Reviews fetched from Supabase for [sellerId], newest first.
+  List<ReviewEntry> remoteFor(String sellerId) =>
+      List<ReviewEntry>.unmodifiable(
+        _remote[_normalize(sellerId)] ?? const <ReviewEntry>[],
+      );
+
+  /// Real reviews for the active seller: server rows first, then anything
+  /// written on this device.
+  List<ReviewEntry> get reviews =>
+      <ReviewEntry>[...remoteFor(sellerId), ...submittedFor(sellerId)];
 
   /// Placeholder reviews for the active seller.
   List<ReviewEntry> get dummyReviews => dummyFor(sellerId);
 
   /// Everything the active seller's Review & Ratings page shows.
-  List<ReviewEntry> get allReviews => <ReviewEntry>[...reviews, ...dummyReviews];
+  ///
+  /// Real buyer reviews from Supabase win outright; the in-memory submissions
+  /// are appended. Until the backend has any row for this seller, the
+  /// placeholder set keeps the screen populated (original behaviour).
+  List<ReviewEntry> get allReviews {
+    final List<ReviewEntry> remote = remoteFor(sellerId);
+    final List<ReviewEntry> submitted = submittedFor(sellerId);
+    if (remote.isNotEmpty) return <ReviewEntry>[...remote, ...submitted];
+    return <ReviewEntry>[...submitted, ...dummyReviews];
+  }
 
   int get reviewCount => allReviews.length;
 
@@ -427,6 +525,7 @@ class ReviewStore extends ChangeNotifier {
   @visibleForTesting
   void clearAll() {
     _submitted.clear();
+    _remote.clear();
     _dummyIndexes.clear();
     notifyListeners();
   }

@@ -152,6 +152,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () => goToWallet(context),
             ),
             ProfileListRow(
+              icon: Icons.check_circle_outline,
+              title: AppStrings.trOf(context, 'Completed Orders'),
+              subtitle: AppStrings.trOf(
+                context,
+                '${OrderStore.instance.dashboardCounts.complete} orders completed',
+              ),
+              onTap: () => goToOrders(context, initialFilter: OrderFilter.completed),
+            ),
+            ProfileListRow(
               icon: Icons.star_outline,
               title: AppStrings.trOf(context, 'Review & Ratings'),
               subtitle: AppStrings.trOf(

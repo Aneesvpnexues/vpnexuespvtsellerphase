@@ -80,6 +80,11 @@ class _ProfileShellState extends State<ProfileShell> {
     if (!WalletStore.instance.loaded && !WalletStore.instance.loading) {
       WalletStore.instance.refresh();
     }
+    // Buyer rating shown on the Rating tile comes from Supabase
+    // `seller_reviews`; fetch it once per visit so it is never stale.
+    if (!ReviewStore.instance.loading) {
+      ReviewStore.instance.refresh();
+    }
   }
 
   @override
@@ -635,18 +640,21 @@ class _StatsRow extends StatelessWidget {
               width: 104,
               value: '${store.periodOrders}',
               label: AppStrings.trOf(context, 'Orders'),
+              onTap: () => goToOrders(context),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 127,
               value: formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode),
               label: store.period.chipLabel,
+              onTap: () => goToWallet(context),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 104,
               value: '${ReviewStore.instance.averageRating.toStringAsFixed(1)} ★',
               label: AppStrings.trOf(context, 'Rating'),
+              onTap: () => goToReviewRatings(context),
             ),
           ],
         );
@@ -660,29 +668,37 @@ class _StatCard extends StatelessWidget {
     required this.width,
     required this.value,
     required this.label,
+    this.onTap,
   });
 
   final double width;
   final String value;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: 56,
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.statBorder),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(value, style: AppTextStyles.statValue),
-          const SizedBox(height: 3),
-          Text(label, style: AppTextStyles.statLabel),
-        ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: HoverPress.control(
+        child: Container(
+          width: width,
+          height: 56,
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.statBorder),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(value, style: AppTextStyles.statValue),
+              const SizedBox(height: 3),
+              Text(label, style: AppTextStyles.statLabel),
+            ],
+          ),
+        ),
       ),
     );
   }
