@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/api_config.dart';
 import '../data/order_errors.dart';
 import '../data/order_filter.dart';
 import '../data/order_date_format.dart';
@@ -95,6 +96,66 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
       _submitting = true;
       _errorMessage = null;
     });
+
+    // With the Delivery Partner integration on, a delivery order first tells
+    // the partner the package changed hands (using the code from the partner
+    // app), then re-sends the idempotent payload and confirms locally only
+    // after a 2xx response.
+    final bool usePartnerHandover =
+        order.pickupType == PickupType.delivery &&
+        ApiConfig.deliveryPartnerSyncEnabled;
+    if (usePartnerHandover) {
+      final String code = _code.text.trim();
+      if (code != ApiConfig.deliveryPartnerSampleHandoverCode) {
+        if (!mounted) return false;
+        setState(() {
+          _submitting = false;
+          _errorMessage =
+              'Incorrect handover code. Ask the delivery partner for the '
+              '4-digit code shown in their app.';
+        });
+        _codeFocus.requestFocus();
+        return false;
+      }
+
+      final DeliveryDispatchResult handover = await SellerOrderRepository
+          .instance
+          .handoverDeliveryOrder(order, code);
+      if (!mounted) return false;
+      if (!handover.ok) {
+        setState(() {
+          _submitting = false;
+          _errorMessage =
+              handover.message ?? 'Could not confirm the handover. Try again.';
+        });
+        return false;
+      }
+
+      final DeliveryDispatchResult confirmed = await SellerOrderRepository
+          .instance
+          .confirmDeliveryOrder(order);
+      if (!mounted) return false;
+      if (!confirmed.ok) {
+        setState(() {
+          _submitting = false;
+          _errorMessage =
+              confirmed.message ?? 'Could not confirm this order. Try again.';
+        });
+        return false;
+      }
+
+      setState(() => _submitting = false);
+      final Order completed =
+          OrderStore.instance.orderById(widget.orderId) ??
+          order.copyWith(status: OrderStatus.confirmed);
+      goToOrderConfirmation(
+        context,
+        orderId: widget.orderId,
+        order: completed,
+        dateTime: DateTime.now(),
+      );
+      return true;
+    }
 
     try {
       await (widget.repository ?? SellerOrderRepository.instance).confirmPickup(

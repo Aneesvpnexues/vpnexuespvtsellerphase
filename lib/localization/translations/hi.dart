@@ -10,6 +10,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Log out': 'लॉग आउट',
   'Profile': 'प्रोफ़ाइल',
   'My Orders': 'मेरे ऑर्डर',
+  'Track and manage your orders': '???? ????? ????? ?? ???????? ????',
   'My Products': 'मेरे उत्पाद',
   'Wallet': 'वॉलेट',
   'Help & Support': 'सहायता और समर्थन',
@@ -21,8 +22,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'version 1.0': 'संस्करण 1.0',
   'Language, notifications': 'भाषा, सूचनाएँ',
   'Account & verification': 'खाता और सत्यापन',
-  'KYC, documents and business details.':
-      'KYC, दस्तावेज़ और व्यवसाय का विवरण।',
+  'KYC, documents and business details.': 'KYC, दस्तावेज़ और व्यवसाय का विवरण।',
   'Address & Location': 'पता और स्थान',
   'Personal Details': 'व्यक्तिगत विवरण',
   'Business & Farm': 'व्यवसाय और फार्म',
@@ -52,6 +52,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Total Amount': 'कुल राशि',
   'Total Order': 'कुल ऑर्डर',
   'Items': 'आइटम',
+  'items': '????',
   'Pickup location': 'पिकअप स्थान',
   'Delivery': 'डिलीवरी',
   'Expected Pickup Date': 'अपेक्षित पिकअप तिथि',
@@ -68,8 +69,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Back to orders': 'ऑर्डर पर वापस जाएँ',
   'Go back to order': 'ऑर्डर पर वापस जाएँ',
   'Tap Track order': '"ऑर्डर ट्रैक करें" पर टैप करें',
-  'Track, change or fix an order.':
-      'ऑर्डर ट्रैक करें, बदलें या ठीक करें।',
+  'Track, change or fix an order.': 'ऑर्डर ट्रैक करें, बदलें या ठीक करें।',
   'Report a delay and get help': 'देरी की रिपोर्ट करें और मदद पाएँ',
   'Report the delay': 'देरी की रिपोर्ट करें',
   'Enter OTP': 'OTP दर्ज करें',
@@ -96,8 +96,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Edit the stock': 'स्टॉक संपादित करें',
   'Update the details': 'विवरण अपडेट करें',
   'Tell us about your product': 'अपने उत्पाद के बारे में बताएँ',
-  'Add clear photos of your product':
-      'अपने उत्पाद की स्पष्ट फ़ोटो जोड़ें',
+  'Add clear photos of your product': 'अपने उत्पाद की स्पष्ट फ़ोटो जोड़ें',
   'Product added successfully!': 'उत्पाद सफलतापूर्वक जोड़ा गया!',
   'Product deleted': 'उत्पाद हटाया गया',
   'No products yet': 'अभी कोई उत्पाद नहीं',
@@ -111,6 +110,8 @@ const Map<String, String> hiTranslations = <String, String>{
   'Transactions': 'लेन-देन',
   'Withdraw': 'निकालें',
   'Add another bank account': 'अन्य बैंक खाता जोड़ें',
+  'Enter the account details below to receive payouts.':
+      '?????? ??????? ???? ?? ??? ???? ???? ???? ?? ????? ???? ?????',
   'Primary': 'प्राथमिक',
   'Start a withdrawal': 'निकासी शुरू करें',
   'Move earnings to your bank': 'कमाई अपने बैंक में भेजें',
@@ -146,8 +147,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Wait for review': 'समीक्षा की प्रतीक्षा करें',
   'Verification is usually completed within 24 to 48 hours.':
       'सत्यापन आमतौर पर 24 से 48 घंटों में पूरा हो जाता है।',
-  'Your information is safe with us.':
-      'आपकी जानकारी हमारे पास सुरक्षित है।',
+  'Your information is safe with us.': 'आपकी जानकारी हमारे पास सुरक्षित है।',
   'Change': 'बदलें',
   'Done': 'हो गया',
   'Welcome back': 'फिर से स्वागत है',
@@ -200,8 +200,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Can I cancel an order?': 'क्या मैं ऑर्डर रद्द कर सकता/सकती हूँ?',
   'What if my order is delayed?': 'अगर मेरा ऑर्डर देर से हो तो क्या?',
   'Why is my product not visible?': 'मेरा उत्पाद क्यों नहीं दिख रहा?',
-  'Why was my verification rejected?':
-      'मेरा सत्यापन क्यों अस्वीकार हुआ?',
+  'Why was my verification rejected?': 'मेरा सत्यापन क्यों अस्वीकार हुआ?',
   'What happens next': 'आगे क्या होगा',
   'What to do': 'क्या करें',
   'Still hidden?': 'अभी भी छिपा है?',
@@ -219,6 +218,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Cancelled': 'रद्द किया गया',
   'Pending': 'लंबित',
   'Completed': 'पूर्ण',
+  'Closed': '???',
   'New request': 'नया अनुरोध',
   'Request submitted': 'अनुरोध सबमिट किया गया',
   'Welcome': 'स्वागत है',
@@ -236,8 +236,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'e.g. 50': 'उदा. 50',
   'e.g. #NX4582': 'उदा. #NX4582',
   'Describe the problem in a few words': 'समस्या को कुछ शब्दों में बताएँ',
-  'Name should match your bank account':
-      'नाम आपके बैंक खाते से मेल खाना चाहिए',
+  'Name should match your bank account': 'नाम आपके बैंक खाते से मेल खाना चाहिए',
   'Enter your bank name': 'अपने बैंक का नाम दर्ज करें',
   'Add details about freshness and origin...':
       'ताज़गी और उत्पत्ति के बारे में विवरण जोड़ें...',
@@ -300,8 +299,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Packing checklist': 'पैकिंग चेकलिस्ट',
   'Pan Card': 'पैन कार्ड',
   'Phone number': 'फ़ोन नंबर',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'कृपया ताज़ी गुणवत्ता और उचित\nपैकिंग सुनिश्चित करें। पिकअप के लिए तैयार होने से पहले मुझे कॉल करें।',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'कृपया ताज़ी गुणवत्ता और उचित\nपैकिंग सुनिश्चित करें। पिकअप के लिए तैयार होने से पहले मुझे कॉल करें।',
   'Please enter a product name.': 'कृपया उत्पाद का नाम दर्ज करें।',
   'Please enter a valid price greater than 0.':
       'कृपया 0 से अधिक मान्य मूल्य दर्ज करें।',
@@ -313,8 +311,7 @@ const Map<String, String> hiTranslations = <String, String>{
   'Review and accept to keep\nyour business growing':
       'अपना व्यवसाय बढ़ता रखने के लिए\nसमीक्षा करें और स्वीकारें',
   'Rooted in Tamil Nadu.': 'तमिलनाडु में जड़ें।',
-  'Set your location to help us\n':
-      'हमारी मदद के लिए अपना स्थान सेट करें\n',
+  'Set your location to help us\n': 'हमारी मदद के लिए अपना स्थान सेट करें\n',
   'Set your price and available quantity':
       'अपना मूल्य और उपलब्ध मात्रा सेट करें',
   'Since 2022, Premium Organic': '2022 से, प्रीमियम ऑर्गेनिक',
@@ -326,8 +323,10 @@ const Map<String, String> hiTranslations = <String, String>{
   'Tell us the issue': 'हमें समस्या बताएं',
   'Tell us what happened': 'हमें बताएं कि क्या हुआ',
   'This Month': 'इस महीने',
-  'This sample product cannot be deleted.': 'यह नमूना उत्पाद हटाया नहीं जा सकता।',
-  'This sample product cannot be shared.': 'यह नमूना उत्पाद साझा नहीं किया जा सकता।',
+  'This sample product cannot be deleted.':
+      'यह नमूना उत्पाद हटाया नहीं जा सकता।',
+  'This sample product cannot be shared.':
+      'यह नमूना उत्पाद साझा नहीं किया जा सकता।',
   'To receive your earnings': 'अपनी कमाई प्राप्त करने के लिए',
   'to your Table.': 'आपकी मेज़ तक।',
   'UPI': 'यूपीआई',

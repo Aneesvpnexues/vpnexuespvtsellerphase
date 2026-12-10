@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
+import '../data/sales_store.dart';
 import '../screens/add_products_screen.dart';
 import '../screens/bank_detaile.dart';
 import '../screens/business_details_screen.dart';
@@ -10,7 +14,7 @@ import '../screens/my_orders_screen.dart';
 import '../screens/my_products_screen.dart';
 import '../screens/order_confirmation_screen.dart';
 import '../screens/order_pickup_code_screen.dart';
-import '../screens/order_preview.dart';
+import '../screens/order_privew.dart';
 import '../screens/product_details_screen.dart';
 import '../screens/review_ratings_page.dart';
 import '../screens/verify_detaile.dart';
@@ -35,7 +39,7 @@ abstract final class AppRoutes {
   static const String bankDetails = '/bank-details';
   static const String settings = '/settings';
   static const String addProduct = '/add-product';
-  static const String orderPreview = '/order-preview';
+  static const String orderPrivew = '/order-privew';
   static const String productDetails = '/product-details';
   static const String orderPickupCode = '/order-pickup-code';
   static const String orderConfirmation = '/order-confirmation';
@@ -112,11 +116,23 @@ void goToOrders(
 }
 
 /// Returns to the My Orders tab after the order flow finishes, dropping the
-/// detail and pickup states from the stack.
+/// completed detail/pickup/confirmation states from the stack.
+///
+/// Pass [completedOrderId] to move that order to delivered — the
+/// confirmation screen is the "order completed / collected" state.
 void goToOrdersRoot(
   BuildContext context, {
   OrderFilter initialFilter = OrderFilter.all,
+  String? completedOrderId,
 }) {
+  if (completedOrderId != null) {
+    // The confirmation screen may be the first place the seller actually
+    // completes the order; stamp it before dropping back to the list.
+    // markDelivered is a no-op when the details slide already did so.
+    unawaited(
+      SellerOrderRepository.instance.markDelivered(completedOrderId),
+    );
+  }
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orders),
@@ -166,11 +182,11 @@ Future<void> goToEditProduct(BuildContext context, Product product) async {
 }
 
 /// Opens the product-live preview (Zeplin 172).
-void goToOrderPreview(BuildContext context) {
+void goToOrderPrivew(BuildContext context) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      settings: const RouteSettings(name: AppRoutes.orderPreview),
-      builder: (_) => const OrderPreviewScreen(),
+      settings: const RouteSettings(name: AppRoutes.orderPrivew),
+      builder: (_) => const OrderPrivewScreen(),
     ),
   );
 }
@@ -199,13 +215,27 @@ void goToOrderPickupCode(
   );
 }
 
-/// Opens the completed confirmation state (Zeplin 259) after the order has
-/// been marked Delivered and its wallet credit has been saved.
+/// Opens the completed confirmation state (Zeplin 259) after the correct
+/// pickup code has been entered, recording the sale into [SalesStore] so
+/// the home Sales Overview reflects the purchase.
+///
+/// [order] carries the real total and line count when the caller has it;
+/// without it the sale falls back to [amount]/[itemsCount] and the screen
+/// keeps its design-copy defaults.
 void goToOrderConfirmation(
   BuildContext context, {
+  double amount = 2840,
+  int itemsCount = 3,
   String orderId = '#NX4582',
+  DateTime? dateTime,
   Order? order,
 }) {
+  SalesStore.instance.recordSale(
+    amount: order?.finalTotal ?? amount,
+    itemsCount: order?.itemCount ?? itemsCount,
+    orderId: orderId,
+    dateTime: dateTime ?? DateTime.now(),
+  );
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),

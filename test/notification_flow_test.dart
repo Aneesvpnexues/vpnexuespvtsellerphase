@@ -18,13 +18,6 @@ void main() {
 
     // Two pending orders (one originally accepted, moved by the seller),
     // plus orders that must never be presented as new.
-    await OrderStore.instance.setOrders(<Order>[
-      _notificationOrder('#NX4582', OrderStatus.accepted),
-      _notificationOrder('#NX4580', OrderStatus.pending),
-      _notificationOrder('#NX4581', OrderStatus.accepted),
-      _notificationOrder('#NX4579', OrderStatus.confirmed),
-      _notificationOrder('#NX4578', OrderStatus.delivered),
-    ]);
     await OrderStore.instance.markOrder('#NX4582', OrderStatus.pending);
     OrderStore.instance.setFeed(<OrderSummary>[
       const OrderSummary(orderId: '#NX4582', status: OrderStatus.pending),
@@ -54,7 +47,7 @@ void main() {
       '#NX4580',
       '#NX4582',
     });
-    expect(OrderStore.instance.acceptedOrdersCount, 1);
+    expect(OrderStore.instance.activeOrdersCount, 1);
 
     final AppNotification newOrders = NotificationStore.instance.notifications
         .firstWhere(
@@ -95,7 +88,7 @@ void main() {
 
       // Viewing the list marked everything read; Home rebuild shows a clear
       // badge, and the read flags were written to the local store.
-      await tester.tap(find.text('Home'));
+      await tester.tap(find.byKey(const Key('my-orders-back')));
       await tester.pumpAndSettle();
       expect(
         find.descendant(
@@ -150,15 +143,3 @@ void main() {
     },
   );
 }
-
-Order _notificationOrder(String orderId, OrderStatus status) => Order(
-  id: orderId.hashCode,
-  orderId: orderId,
-  buyerId: 'buyer-$orderId',
-  sellerId: 'seller-1',
-  totalAmount: 100,
-  deliveryCharges: 0,
-  status: status,
-  pickupType: PickupType.buyerPickup,
-  buyerName: 'Buyer $orderId',
-);

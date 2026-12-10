@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
@@ -24,6 +25,7 @@ class SellerAvatar extends StatelessWidget {
   final String initials;
   final String? avatarUrl;
   final double size;
+
   /// Background of the circle. Null keeps the default seller gradient used by
   /// the Personal Details camera avatar; pass a flat colour (e.g. the Profile
   /// card green) to render a solid circle instead.
@@ -53,12 +55,12 @@ class SellerAvatar extends StatelessWidget {
                 )
               : null,
         ),
-        child: _avatar,
+        child: _buildAvatar(context),
       ),
     );
   }
 
-  Widget get _avatar {
+  Widget _buildAvatar(BuildContext context) {
     final String? url = avatarUrl?.trim();
     final Widget fallback = Text(initials, style: initialsStyle);
     if (url == null || url.isEmpty) return fallback;
@@ -74,6 +76,8 @@ class SellerAvatar extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.low,
           ),
         );
       } catch (_) {
@@ -81,17 +85,38 @@ class SellerAvatar extends StatelessWidget {
       }
     }
 
+    final int cacheSize = (size * MediaQuery.devicePixelRatioOf(context))
+        .round();
+
     return ClipOval(
       child: Image.network(
         url,
         width: size,
         height: size,
         fit: BoxFit.cover,
+        filterQuality: FilterQuality.low,
+        gaplessPlayback: true,
+        cacheWidth: cacheSize,
+        cacheHeight: cacheSize,
         errorBuilder: (context, error, stackTrace) => fallback,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) return child;
+          return const Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return const Center(
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
           );
         },
       ),

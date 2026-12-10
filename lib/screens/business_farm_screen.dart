@@ -42,7 +42,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
 
   bool _isEditingCrops = false;
   bool _buyerPickup = true;
-  bool _delivery = true;
+  bool _delivery = false;
 
   final List<String> _allCrops = [
     'Tomatoes',

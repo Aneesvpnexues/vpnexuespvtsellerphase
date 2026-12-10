@@ -7,7 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/page_header.dart';
-import 'bank_detaile.dart';
+import 'add_bank_account_screen.dart';
 
 class BankDetailsViewScreen extends StatefulWidget {
   const BankDetailsViewScreen({super.key});
@@ -39,9 +39,9 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
 
       final accounts = <Map<String, dynamic>>[];
       if (SellerProfileStore.instance.userId.isNotEmpty) {
-        final fetched = await api.getBankDetailsForUsers(
-          [SellerProfileStore.instance.userId],
-        );
+        final fetched = await api.getBankDetailsForUsers([
+          SellerProfileStore.instance.userId,
+        ]);
         accounts.addAll(fetched);
       }
 
@@ -93,7 +93,11 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
       if (!mounted) return;
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.trOf(context, 'Bank account removed successfully'))),
+          SnackBar(
+            content: Text(
+              AppStrings.trOf(context, 'Bank account removed successfully'),
+            ),
+          ),
         );
       }
     });
@@ -124,15 +128,13 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
               Positioned(
                 left: 0,
                 top: 73,
-                child: PageHeader(title: AppStrings.trOf(context, 'Bank Details')),
+                child: PageHeader(
+                  title: AppStrings.trOf(context, 'Bank Details'),
+                ),
               ),
 
               if (_isLoading || accounts.isEmpty)
-                Positioned(
-                  left: 24,
-                  top: 200,
-                  child: _EmptyState(),
-                ),
+                Positioned(left: 24, top: 200, child: _EmptyState()),
 
               if (!_isLoading && accounts.isNotEmpty)
                 Positioned(
@@ -142,25 +144,23 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
                     width: 364,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: List.generate(
-                        accounts.length,
-                        (index) {
-                          final acc = accounts[index];
-                          final isActive = index == activeIndex;
-return _BankAccountRow(
-                              account: acc,
-                              isActive: isActive,
-                              onTap: () {
-                                SellerProfileStore.instance
-                                    .setActiveBankIndex(index);
-                                setState(() {});
-                              },
-                              onDelete: () {
-                                _deleteBankAccount(index);
-                              },
+                      children: List.generate(accounts.length, (index) {
+                        final acc = accounts[index];
+                        final isActive = index == activeIndex;
+                        return _BankAccountRow(
+                          account: acc,
+                          isActive: isActive,
+                          onTap: () {
+                            SellerProfileStore.instance.setActiveBankIndex(
+                              index,
                             );
-                        },
-                      ),
+                            setState(() {});
+                          },
+                          onDelete: () {
+                            _deleteBankAccount(index);
+                          },
+                        );
+                      }),
                     ),
                   ),
                 ),
@@ -197,7 +197,7 @@ class _EmptyState extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => const BankDetaileScreen(),
+                builder: (_) => const AddBankAccountScreen(),
               ),
             ),
             child: Container(
@@ -267,11 +267,7 @@ class _BankAccountRow extends StatelessWidget {
         child: Stack(
           children: [
             if (isActive)
-              const Positioned(
-                left: 16,
-                top: 12,
-                child: _ActiveBadge(),
-              ),
+              const Positioned(left: 16, top: 12, child: _ActiveBadge()),
             Positioned(
               left: isActive ? 48 : 16,
               top: 20,
@@ -285,7 +281,9 @@ class _BankAccountRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bankName.isNotEmpty ? bankName : AppStrings.trOf(context, 'Bank Account'),
+                    bankName.isNotEmpty
+                        ? bankName
+                        : AppStrings.trOf(context, 'Bank Account'),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -295,10 +293,7 @@ class _BankAccountRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     holderName,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.white70,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                   const SizedBox(height: 6),
                   Row(

@@ -90,7 +90,6 @@ class DemoOrders {
           'packing. Call me before ready for pickup.',
       createdAt: _akashDate,
       updatedAt: _akashDate,
-      statusChangedAt: _akashDate,
       buyerName: 'Akash Stores',
       buyerLocation: 'Salem, Tamil Nadu',
       buyerPhone: '+91 98765 43210',
@@ -155,7 +154,6 @@ class DemoOrders {
       buyerNote: 'Please pack the leaves separately.\nReach before 11 AM.',
       createdAt: _hotelDate,
       updatedAt: _hotelDate,
-      statusChangedAt: _hotelDate,
       buyerName: 'Hotel Green Leaf',
       buyerLocation: 'Erode, Tamil Nadu',
       buyerPhone: '+91 98450 12345',
@@ -273,7 +271,6 @@ class DemoOrders {
       buyerNote: 'Need clean retail packaging.\nNo plastic covers please.',
       createdAt: _dailyPollachiDate,
       updatedAt: _dailyPollachiDate,
-      statusChangedAt: _dailyPollachiDate,
       buyerName: 'Daily Needs',
       buyerLocation: 'Pollachi, Tamil Nadu',
       buyerPhone: '+91 90255 66778',
@@ -340,7 +337,6 @@ class DemoOrders {
       updatedAt: _dailyKarurDate,
       // The delivered sample also needs a completion time, otherwise Order
       // Details would fall back to the old 2024 update time (BUG-002).
-      statusChangedAt: _dailyKarurDate,
       deliveredAt: _dailyKarurDate,
       buyerName: 'Daily Needs',
       buyerLocation: 'Karur, Tamil Nadu',

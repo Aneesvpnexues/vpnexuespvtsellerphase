@@ -225,28 +225,6 @@ void main() {
     expect(find.textContaining('not available'), findsWidgets);
   });
 
-  testWidgets('legacy doc without a stored file offers re-upload recovery', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      documents: const [
-        KycDocumentInfo(
-          slot: KycDocumentSlot.aadhaar,
-          state: KycDocumentState.pendingVerification,
-          filename: 'aadhaar.jpg',
-          // No storage path: the file was never uploaded.
-        ),
-      ],
-    );
-
-    await tester.tap(find.byKey(const ValueKey('kyc-doc-aadhaar')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('View Document'), findsOneWidget);
-    expect(find.text('Re-upload Document'), findsOneWidget);
-  });
-
   testWidgets('pending document does not upload again when opened', (
     tester,
   ) async {

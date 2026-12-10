@@ -24,22 +24,58 @@ class Step01LocationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: KeyboardAwareCanvas(
         designWidth: designWidth,
         designHeight: designHeight,
-        child: Stack(
-          children: const [
-            Positioned(left: -94.2, top: -159.5, child: _PaleCircle()),
-            Positioned(left: 0, top: 151, child: _Illustration()),
-            Positioned(right: 28, top: 76.4, child: _StepLabel()),
-            Positioned(left: 0, right: 8, top: 488.4, child: _Title()),
-            Positioned(left: 0, right: 8, top: 541.5, child: _Description()),
-            Positioned(left: 22, top: 731, child: _LocationButton()),
-            Positioned(left: 0, right: 10, top: 818.5, child: _ManualLink()),
-          ],
-        ),
+        child: isTa
+            ? Stack(
+                children: [
+                  const Positioned(left: -94.2, top: -159.5, child: _PaleCircle()),
+                  const Positioned(left: 0, top: 151, child: _Illustration()),
+                  const Positioned(right: 28, top: 76.4, child: _StepLabel()),
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 488, 24, 24),
+                      child: Column(
+                        children: [
+                          Text(
+                            AppStrings.trOf(context, 'Choose your location'),
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.heading,
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            AppStrings.trOf(
+                              context,
+                              'Set your location to help us\nconnect you with the right buyers\nand delivery options,',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.bodyCentered,
+                          ),
+                          const SizedBox(height: 28),
+                          const _LocationButton(),
+                          const SizedBox(height: 18),
+                          const _ManualLink(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Stack(
+                children: const [
+                  Positioned(left: -94.2, top: -159.5, child: _PaleCircle()),
+                  Positioned(left: 0, top: 151, child: _Illustration()),
+                  Positioned(right: 28, top: 76.4, child: _StepLabel()),
+                  Positioned(left: 0, right: 8, top: 488.4, child: _Title()),
+                  Positioned(left: 0, right: 8, top: 541.5, child: _Description()),
+                  Positioned(left: 22, top: 731, child: _LocationButton()),
+                  Positioned(left: 0, right: 10, top: 818.5, child: _ManualLink()),
+                ],
+              ),
       ),
     );
   }
@@ -134,13 +170,15 @@ class _LocationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       onTap: () => _openConfirmPage(context),
       behavior: HitTestBehavior.opaque,
       child: HoverPress.button(
         child: Container(
           width: 368,
-          height: 54,
+          constraints: BoxConstraints(minHeight: 54),
+          padding: isTa ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12) : EdgeInsets.zero,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
             color: AppColors.primary,
@@ -148,6 +186,9 @@ class _LocationButton extends StatelessWidget {
           ),
           child: Text(
             AppStrings.trOf(context, 'Use my current Location'),
+            textAlign: TextAlign.center,
+            maxLines: isTa ? 2 : 1,
+            softWrap: isTa,
             style: AppTextStyles.locationButton,
           ),
         ),

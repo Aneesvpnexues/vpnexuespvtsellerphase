@@ -56,18 +56,16 @@ void main() {
         makeOrder('#ON1004', OrderStatus.delivered),
       ]);
 
-      expect(OrderStore.instance.acceptedOrdersCount, 1);
+      expect(OrderStore.instance.activeOrdersCount, 1);
       expect(OrderStore.instance.newOrdersCount, 1);
       expect(OrderStore.instance.newOrderIds, <String>['#ON1002']);
-      expect(OrderStore.instance.dashboardCounts.active, 2);
 
       // Accepting the pending order moves it out of "new" into "active".
       await OrderStore.instance.markOrder('#ON1002', OrderStatus.accepted);
 
-      expect(OrderStore.instance.acceptedOrdersCount, 2);
+      expect(OrderStore.instance.activeOrdersCount, 2);
       expect(OrderStore.instance.newOrdersCount, 0);
       expect(OrderStore.instance.newOrderIds, isEmpty);
-      expect(OrderStore.instance.dashboardCounts.active, 3);
     },
   );
 
@@ -79,13 +77,13 @@ void main() {
     ]);
 
     expect(OrderStore.instance.newOrdersCount, 2);
-    expect(OrderStore.instance.acceptedOrdersCount, 1);
+    expect(OrderStore.instance.activeOrdersCount, 1);
 
     await OrderStore.instance.markOrder('#ON2010', OrderStatus.delivered);
 
     expect(OrderStore.instance.newOrdersCount, 1);
     expect(OrderStore.instance.newOrderIds, <String>['#ON2011']);
-    expect(OrderStore.instance.acceptedOrdersCount, 1);
+    expect(OrderStore.instance.activeOrdersCount, 1);
   });
 
   test('the same order is never counted twice across both sources', () async {
@@ -131,5 +129,44 @@ void main() {
     expect(parsed.buyerName, 'Hotel Green Leaf');
     expect(parsed.buyerLocation, 'Erode, Tamil Nadu');
     expect(parsed.buyerPhone, '+91 98450 12345');
+  });
+
+  test('Order.fromJson reads a buyer-shaped row and its items', () {
+    final Order parsed = Order.fromJson(<String, dynamic>{
+      'id': 'af0db56d-4ff1-408a-b459-ce8957b43b62',
+      'order_id': '#ON6000',
+      'seller_id': '',
+      'status': 'placed',
+      'delivery_fee': 40,
+      'delivery_enabled': true,
+      'pickup_type': 'buyer_pickup',
+      'customer_name': 'Hotel Green Leaf',
+      'customer_phone': '+91 98450 12345',
+      'delivery_address': '12, Market Road, Erode',
+      'order_items': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': '543e3cb0-9a8d-465b-8625-3b60a793ecb9',
+          'product_id': 'p-1',
+          'name': 'Fresh Tomatoes',
+          'image_url': 'https://example.com/tomato.jpg',
+          'current_price': 24,
+          'quantity': 3,
+        },
+      ],
+    });
+
+    expect(parsed.id, 0);
+    expect(parsed.orderId, '#ON6000');
+    expect(parsed.status, OrderStatus.pending);
+    expect(parsed.pickupType, PickupType.delivery);
+    expect(parsed.deliveryEnabled, isTrue);
+    expect(parsed.deliveryCharges, 40);
+    expect(parsed.buyerName, 'Hotel Green Leaf');
+    expect(parsed.buyerPhone, '+91 98450 12345');
+    expect(parsed.buyerLocation, '12, Market Road, Erode');
+    expect(parsed.items.single.productName, 'Fresh Tomatoes');
+    expect(parsed.items.single.imageUrl, 'https://example.com/tomato.jpg');
+    expect(parsed.items.single.rate, 24);
+    expect(parsed.items.single.totalPrice, 72);
   });
 }

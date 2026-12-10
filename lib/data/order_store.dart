@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'wallet_store.dart';
+
 /// Backend rows may carry either a legacy integer id or a UUID string. The
 /// app only uses [Order.id] for display/keys; `order_id` is the stable identity
 /// everywhere else, so an unconvertible id simply becomes 0 instead of
@@ -12,6 +14,69 @@ int _parseNumericId(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+/// Backend rows may send coordinates as a number or a numeric string. Missing
+/// values stay null so the Delivery Partner sync can report an explicit gap
+/// instead of inventing a location.
+double? _parseOptionalDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  if (value == null) return null;
+  return double.tryParse(value.toString().trim());
+}
+
+
+/// First non-empty text value from [keys]. Buyer orders and Seller orders use
+/// different column names for the same concept (`name` vs `product_name`,
+/// `customer_name` vs `buyer_name`), so every shared field is read through a
+/// small fallback list instead of assuming one producer's schema.
+String _firstText(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value == null) continue;
+    final String text = value.toString().trim();
+    if (text.isNotEmpty) return text;
+  }
+  return '';
+}
+
+String? _optionalText(Map<String, dynamic> json, List<String> keys) {
+  final String text = _firstText(json, keys);
+  return text.isEmpty ? null : text;
+}
+
+double? _firstDouble(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      final double? parsed = double.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+int? _firstInt(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      final int? parsed = int.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+/// Buyer rows carry `pickup_type = buyer_pickup` from the shared schema's
+/// default even when `delivery_enabled` is true. The explicit delivery flag
+/// wins so those orders reach the delivery dispatch path.
+PickupType _pickupTypeFromJson(Map<String, dynamic> json) {
+  if (json['delivery_enabled'] == true) return PickupType.delivery;
+  final String raw = (json['pickup_type'] as String? ?? '').trim();
+  return raw == 'delivery' ? PickupType.delivery : PickupType.buyerPickup;
 }
 
 enum OrderStatus {
@@ -250,27 +315,49 @@ class OrderItem {
   String get quantityLabel => unit.isEmpty ? '$quantity' : '$quantity $unit';
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
-    // The test/customer app writes the product name and unit price into
-    // `name`/`current_price`; earlier seller rows wrote `product_name`/`rate`.
-    // Read whichever pair is populated so Order Details always matches the
-    // database row instead of rendering "Item" at ₹0.
-    final String legacyName = (json['product_name'] as String? ?? '').trim();
-    final String name = legacyName.isNotEmpty
-        ? legacyName
-        : (json['name'] as String? ?? '').trim();
-    final double rate = (json['rate'] as num?)?.toDouble() ?? 0.0;
-    final double currentPrice =
-        (json['current_price'] as num?)?.toDouble() ?? 0.0;
+    // The customer app writes `name`/`current_price`; earlier seller rows
+    // wrote `product_name`/`rate`. Read whichever pair is populated so Order
+    // Details always matches the database row instead of rendering "Item"
+    // at ₹0.
+    final int quantity = _firstInt(json, const <String>['quantity', 'qty']) ?? 0;
+    final double storedRate =
+        _firstDouble(json, const <String>['rate']) ?? 0.0;
+    // The live customer columns leave `rate` at 0 and carry the price in
+    // `current_price`, so a zero stored rate must fall through.
+    final double rate = storedRate > 0
+        ? storedRate
+        : _firstDouble(json, const <String>[
+                'current_price',
+                'price',
+              ]) ??
+              0.0;
+    double totalPrice =
+        _firstDouble(json, const <String>['total_price', 'line_total']) ?? 0.0;
+    // Buyer rows store only `current_price`; the seller UI (and the dispatch
+    // payload) needs a line total, so derive it when the producer left the
+    // seller-side column at its default 0.
+    if (totalPrice == 0 && rate != 0 && quantity != 0) {
+      totalPrice = rate * quantity;
+    }
+    final String unit = _firstText(json, const <String>['unit']);
     return OrderItem(
       id: _parseNumericId(json['id']),
       orderId: _parseNumericId(json['order_id']),
       productId: _parseNumericId(json['product_id']),
-      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
-      unit: json['unit'] as String? ?? 'kg',
-      rate: rate > 0 ? rate : currentPrice,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
-      productName: name,
-      imageUrl: _firstImageUrl(json),
+      quantity: quantity,
+      unit: unit.isEmpty ? 'kg' : unit,
+      rate: rate,
+      totalPrice: totalPrice,
+      productName: _firstText(json, const <String>[
+        'product_name',
+        'name',
+        'title',
+      ]),
+      imageUrl: _optionalText(json, const <String>[
+        'product_image',
+        'image_url',
+        'imageUrl',
+      ]),
     );
   }
 
@@ -285,14 +372,6 @@ class OrderItem {
     'product_name': productName,
     if (imageUrl != null) 'product_image': imageUrl,
   };
-}
-
-String? _firstImageUrl(Map<String, dynamic> json) {
-  for (final String key in const <String>['product_image', 'image_url']) {
-    final Object? value = json[key];
-    if (value is String && value.trim().isNotEmpty) return value.trim();
-  }
-  return null;
 }
 
 /// Whether [orderId] belongs to the demo/test catalog that the debug pickup
@@ -328,6 +407,8 @@ class Order {
     this.buyerLocation,
     this.buyerPhone,
     this.buyerType,
+    this.buyerLatitude,
+    this.buyerLongitude,
   });
 
   final int id;
@@ -364,6 +445,18 @@ class Order {
   /// table does not carry it, so screens fall back to a neutral default.
   final String? buyerType;
 
+  /// Delivery coordinates for the buyer, when the order row carries them.
+  ///
+  /// The current Seller `orders` schema does not store these columns, so they
+  /// stay null for every live row until the agreed backend exposes them. They
+  /// are parsed here so the dispatch payload can send real coordinates the
+  /// moment they become available, without another model change.
+  final double? buyerLatitude;
+  final double? buyerLongitude;
+
+  bool get hasDeliveryCoordinates =>
+      buyerLatitude != null && buyerLongitude != null;
+
   double get subtotal => items.fold(0.0, (sum, item) => sum + item.lineTotal);
   double get finalTotal => subtotal + deliveryCharges;
 
@@ -381,16 +474,26 @@ class Order {
     buyerId: json['buyer_id'] as String? ?? '',
     sellerId: json['seller_id'] as String? ?? '',
     totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
-    deliveryCharges: (json['delivery_charges'] as num?)?.toDouble() ?? 0.0,
+    // Buyer rows keep the customer app's `delivery_fee`; Seller rows use
+    // `delivery_charges`. Read both so the same order totals render the same
+    // in either app.
+    deliveryCharges:
+        _firstDouble(json, const <String>[
+          'delivery_charges',
+          'delivery_fee',
+        ]) ??
+        0.0,
     status: OrderStatus.parseStatus(json['status'] as String?),
-    pickupType: PickupType.parsePickupType(json['pickup_type'] as String?),
+    pickupType: _pickupTypeFromJson(json),
     expectedPickupDate: json['expected_pickup_date'] != null
         ? DateTime.parse(json['expected_pickup_date'])
         : null,
     buyerNote: json['buyer_note'] as String?,
     sellerNote: json['seller_note'] as String?,
     buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? true,
-    deliveryEnabled: json['delivery_enabled'] as bool? ?? false,
+    deliveryEnabled:
+        json['delivery_enabled'] as bool? ??
+        (_pickupTypeFromJson(json) == PickupType.delivery),
     // Embedded `order_items(*)` rows — dropping these (as this parser used
     // to) is what made Order Details fall back to a fixed item list.
     items: <OrderItem>[
@@ -410,10 +513,30 @@ class Order {
     deliveredAt: json['delivered_at'] != null
         ? DateTime.parse(json['delivered_at'] as String)
         : null,
-    buyerName: json['buyer_name'] as String?,
-    buyerLocation: json['buyer_location'] as String?,
-    buyerPhone: json['buyer_phone'] as String?,
-    buyerType: json['buyer_type'] as String?,
+    // The buyer app writes `customer_name` / `customer_phone` /
+    // `delivery_address`; the Seller app reads the denormalised `buyer_*`
+    // copies. Fall back so a buyer-created order is never blank in the
+    // Seller UI.
+    buyerName: _optionalText(json, const <String>[
+      'buyer_name',
+      'customer_name',
+    ]),
+    buyerLocation: _optionalText(json, const <String>[
+      'buyer_location',
+      'delivery_address',
+      'city',
+    ]),
+    buyerPhone: _optionalText(json, const <String>[
+      'buyer_phone',
+      'customer_phone',
+    ]),
+    buyerType: _optionalText(json, const <String>['buyer_type']),
+    buyerLatitude: _parseOptionalDouble(
+      json['buyer_latitude'] ?? json['delivery_latitude'],
+    ),
+    buyerLongitude: _parseOptionalDouble(
+      json['buyer_longitude'] ?? json['delivery_longitude'],
+    ),
   );
 
   Order copyWith({
@@ -439,6 +562,8 @@ class Order {
     String? buyerLocation,
     String? buyerPhone,
     String? buyerType,
+    double? buyerLatitude,
+    double? buyerLongitude,
   }) => Order(
     id: id ?? this.id,
     orderId: orderId ?? this.orderId,
@@ -462,6 +587,8 @@ class Order {
     buyerLocation: buyerLocation ?? this.buyerLocation,
     buyerPhone: buyerPhone ?? this.buyerPhone,
     buyerType: buyerType ?? this.buyerType,
+    buyerLatitude: buyerLatitude ?? this.buyerLatitude,
+    buyerLongitude: buyerLongitude ?? this.buyerLongitude,
   );
 }
 
@@ -552,32 +679,96 @@ class OrderStore extends ChangeNotifier {
   /// published My Orders feed and any loaded backend orders are included;
   /// persisted local status moves win, and a loaded [Order] wins over a feed
   /// row for the same id.
-  OrderCounts get dashboardCounts {
+  ///
+  /// Sales from delivered orders, optionally limited to [period]. Same
+  /// deduplication as [dashboardCountsForPeriod]: one order id counts once.
+  double deliveredSalesForPeriod(WalletPeriod? period) {
+    final Map<String, Order> byId = <String, Order>{};
+    for (final Order order in orders) {
+      if (order.orderId.isEmpty) continue;
+      byId[order.orderId] = order;
+    }
+    final DateTime now = DateTime.now();
+    double total = 0;
+    for (final Order order in byId.values) {
+      final OrderStatus status = _activeStatus[order.orderId] ?? order.status;
+      if (status != OrderStatus.delivered) continue;
+      final DateTime? when =
+          order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      if (period != null && when != null && !_inPeriod(when, period, now)) {
+        continue;
+      }
+      total += order.finalTotal;
+    }
+    return total;
+  }
+
+  /// Whether [when] falls inside [period]. Missing timestamps are treated as
+  /// "in period" so real orders are never dropped from a count.
+  bool _inPeriod(DateTime when, WalletPeriod period, DateTime now) {
+    final DateTime local = when.toLocal();
+    switch (period) {
+      case WalletPeriod.today:
+        return local.year == now.year &&
+            local.month == now.month &&
+            local.day == now.day;
+      case WalletPeriod.week:
+        final DateTime weekStart =
+            DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        return !local.isBefore(weekStart);
+      case WalletPeriod.month:
+        return local.year == now.year && local.month == now.month;
+      case WalletPeriod.year:
+        return local.year == now.year;
+    }
+  }
+
+  OrderCounts get dashboardCounts => dashboardCountsForPeriod(null);
+
+  /// Same as [dashboardCounts], but limited to orders created in [period].
+  /// When [period] is null, all orders are included.
+  OrderCounts dashboardCountsForPeriod(WalletPeriod? period) {
     final Map<String, OrderStatus> effective = <String, OrderStatus>{};
+    final Map<String, DateTime?> createdAtById = <String, DateTime?>{};
     for (final OrderSummary entry in _feed) {
       if (entry.orderId.isEmpty) continue;
       effective.putIfAbsent(
         entry.orderId,
         () => _activeStatus[entry.orderId] ?? entry.status,
       );
+      createdAtById.putIfAbsent(entry.orderId, () => null);
     }
     for (final Order order in orders) {
       if (order.orderId.isEmpty) continue;
       effective[order.orderId] = _activeStatus[order.orderId] ?? order.status;
+      createdAtById[order.orderId] =
+          order.createdAt ?? createdAtById[order.orderId];
+    }
+
+    final DateTime now = DateTime.now();
+    bool inPeriod(DateTime? createdAt) {
+      if (period == null) return true;
+      // If timestamp is missing, keep the order visible rather than dropping
+      // real orders from counts.
+      if (createdAt == null) return true;
+      return _inPeriod(createdAt, period, now);
     }
 
     int complete = 0;
     int progress = 0;
     int active = 0;
     int other = 0;
-    for (final OrderStatus status in effective.values) {
-      switch (status.dashboardGroup) {
+    int total = 0;
+    for (final MapEntry<String, OrderStatus> entry in effective.entries) {
+      if (!inPeriod(createdAtById[entry.key])) continue;
+      total++;
+      switch (entry.value.dashboardGroup) {
         case OrderStatusGroup.complete:
           complete++;
         case OrderStatusGroup.progress:
           progress++;
-          if (status == OrderStatus.accepted ||
-              status == OrderStatus.confirmed) {
+          if (entry.value == OrderStatus.accepted ||
+              entry.value == OrderStatus.confirmed) {
             active++;
           }
         case OrderStatusGroup.other:
@@ -585,7 +776,7 @@ class OrderStore extends ChangeNotifier {
       }
     }
     return OrderCounts(
-      total: effective.length,
+      total: total,
       complete: complete,
       progress: progress,
       active: active,
@@ -618,6 +809,11 @@ class OrderStore extends ChangeNotifier {
   /// groups Confirmed orders, but dashboard counters and notifications must
   /// keep treating the two states separately.
   int get acceptedOrdersCount => _countWithStatus(OrderStatus.accepted);
+
+  /// Accepted orders only — the dashboard's Active shortcut and the
+  /// notification summary use this narrower definition. My Orders' "Active"
+  /// tab additionally groups Confirmed orders.
+  int get activeOrdersCount => _countWithStatus(OrderStatus.accepted);
 
   /// "New orders" are the pending orders waiting for the seller's decision.
   int get newOrdersCount => _countWithStatus(OrderStatus.pending);

@@ -55,6 +55,10 @@ enum ColdStart {
 class ColdStartRouter {
   const ColdStartRouter._();
 
+  /// TEMPORARY DEV BYPASS: skip login/auth gate for UI bugfix work.
+  /// Set to `false` (or remove this block) to restore normal login flow.
+  static const bool kTempBypassLogin = false;
+
   /// Where this launch continues, decided purely from what this device has
   /// persisted. No awaits, no network.
   ///
@@ -73,12 +77,15 @@ class ColdStartRouter {
   /// Those flags are written the moment each step succeeds and are re-merged
   /// from Supabase in the background, so they are a faithful resume point for
   /// a sign-up session on this device. A *reinstall* has no local session at
-  /// all, so the seller must sign in again.
+  /// all — it is routed by the OTP flow instead, which always opens Home.
   static ColdStart resolve() {
     if (!SplashScreen.hasSeenSplash) return ColdStart.firstRunSplash;
 
     final SessionStore session = SessionStore.instance;
     if (!session.isAuthenticated) {
+      // TEMPORARY DEV BYPASS: open Home without login for UI work.
+      // Restore normal behavior by setting kTempBypassLogin = false.
+      if (kTempBypassLogin) return ColdStart.home;
       return ColdStart.welcome;
     }
 

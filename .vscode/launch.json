@@ -22,6 +22,30 @@
       "toolArgs": [
         "--dart-define=APP_USE_FIREBASE_OTP=true"
       ]
+    },
+    {
+      "name": "Seller app (Delivery Partner, emulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define-from-file=dart_defines.delivery.emulator.json"
+      ]
+    },
+    {
+      "name": "Seller app (Delivery Partner, physical device)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define-from-file=dart_defines.delivery.device.json"
+      ]
+    },
+    {
+      "name": "Seller app (integration off)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
     }
   ]
 }

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../data/kyc_document.dart';
+import '../data/kyc_store.dart';
 import '../l10n/app_strings.dart';
 import '../services/backend_service.dart';
 import '../services/kyc_document_validator.dart';
@@ -98,6 +99,7 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
           .loadDocuments()
           .timeout(_loadTimeout);
       if (!mounted) return;
+      KycStore.instance.setDocuments(documents);
       setState(() {
         _documents
           ..clear()
@@ -172,6 +174,7 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
     KycDocumentInfo document,
     Uint8List bytes,
   ) {
+    KycStore.instance.upsertDocument(document);
     setState(() {
       _documents[slot] = document;
       _previewBytes[slot] = bytes;
@@ -276,75 +279,118 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
   }
 }
 
-/// KYC banner from the original design, kept unchanged.
+/// KYC banner - reflects actual verification state.
 class _KycBanner extends StatelessWidget {
   const _KycBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 362,
-      height: 86,
-      decoration: const BoxDecoration(
-        color: AppColors.kycBanner,
-        borderRadius: BorderRadius.all(Radius.circular(22)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 211,
-            top: 0,
-            child: Container(
-              width: 151,
-              height: 86,
-              decoration: const BoxDecoration(
-                color: AppColors.kycBlob,
-                shape: BoxShape.circle,
-              ),
-            ),
+    return AnimatedBuilder(
+      animation: KycStore.instance,
+      builder: (BuildContext context, _) {
+        final bool verified = KycStore.instance.isStoreVerified;
+        final bool hasRejected = KycStore.requiredSlots.any(
+          (KycDocumentSlot slot) =>
+              KycStore.instance.documentFor(slot)?.state ==
+              KycDocumentState.rejected,
+        );
+        final bool hasPending = KycStore.requiredSlots.any(
+          (KycDocumentSlot slot) {
+            final KycDocumentState? state =
+                KycStore.instance.documentFor(slot)?.state;
+            return state == KycDocumentState.pendingVerification ||
+                state == KycDocumentState.uploaded;
+          },
+        );
+
+        final String title;
+        final String subtitle;
+        final Color bg;
+        final Color blob;
+        if (verified) {
+          title = 'Verified Seller';
+          subtitle = 'Buyer see a green tick on your profile';
+          bg = AppColors.kycBanner;
+          blob = AppColors.kycBlob;
+        } else if (hasRejected) {
+          title = 'Action Required';
+          subtitle = 'Re-upload rejected documents to continue verification';
+          bg = const Color(0xFFFFF1F0);
+          blob = const Color(0xFFFFDAD6);
+        } else if (hasPending) {
+          title = 'Verification in Review';
+          subtitle = 'Your documents are being reviewed';
+          bg = const Color(0xFFFFF8E6);
+          blob = const Color(0xFFFFECC2);
+        } else {
+          title = 'Verification Pending';
+          subtitle = 'Submit all required documents for verification';
+          bg = const Color(0xFFFFF8E6);
+          blob = const Color(0xFFFFECC2);
+        }
+
+        return Container(
+          width: 362,
+          height: 86,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: const BorderRadius.all(Radius.circular(22)),
           ),
-          Positioned(
-            left: 16,
-            top: 16,
-            child: Container(
-              width: 54,
-              height: 54,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.orderDivider,
-                borderRadius: BorderRadius.all(Radius.circular(14)),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 211,
+                top: 0,
+                child: Container(
+                  width: 151,
+                  height: 86,
+                  decoration: BoxDecoration(
+                    color: blob,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-              child: const Image(
-                image: AssetImage('assets/kyc/ic_shield.png'),
-                width: 29,
-                height: 29,
+              Positioned(
+                left: 16,
+                top: 16,
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.orderDivider,
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                  ),
+                  child: const Image(
+                    image: AssetImage('assets/kyc/ic_shield.png'),
+                    width: 29,
+                    height: 29,
+                  ),
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 92,
-            top: 22,
-            child: LabelText(
-              AppStrings.trOf(context, 'Verified Seller'),
-              AppTextStyles.kycBannerTitle,
-              width: 150,
-            ),
-          ),
-          Positioned(
-            left: 92,
-            top: 50,
-            child: LabelText(
-              AppStrings.trOf(
-                context,
-                'Buyer see a green tick on your profile',
+              Positioned(
+                left: 92,
+                top: 22,
+                child: LabelText(
+                  AppStrings.trOf(context, title),
+                  AppTextStyles.kycBannerTitle,
+                  width: 190,
+                ),
               ),
-              AppTextStyles.kycBannerSub,
-              width: 190,
-              height: 13,
-            ),
+              Positioned(
+                left: 92,
+                top: 50,
+                child: LabelText(
+                  AppStrings.trOf(context, subtitle),
+                  AppTextStyles.kycBannerSub,
+                  width: 210,
+                  height: 13,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

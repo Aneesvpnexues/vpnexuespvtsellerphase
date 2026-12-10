@@ -2,15 +2,62 @@ import 'package:flutter/foundation.dart';
 
 import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
+import '../services/delivery_partner_api.dart';
 import 'api_error.dart';
 import 'api_config.dart';
+import 'delivery_order_payload.dart';
+import 'delivery_order_sync_store.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
+import 'sales_store.dart';
+import 'seller_profile_store.dart';
 import 'session_store.dart';
 import 'supabase_order_api.dart';
 import 'supabase_product_api.dart';
-import 'sales_store.dart';
 import 'wallet_store.dart';
+
+/// Outcome of dispatching one order to the Delivery Partner.
+class DeliveryDispatchResult {
+  const DeliveryDispatchResult._({
+    required this.ok,
+    this.message,
+    this.deliveryOrderId,
+    this.retryable = false,
+    this.skipped = false,
+    this.warnings = const <String>[],
+  });
+
+  /// The order did not need a courier (buyer pickup) or the integration is
+  /// switched off; the caller may continue with the local flow.
+  const DeliveryDispatchResult.skipped() : this._(ok: true, skipped: true);
+
+  const DeliveryDispatchResult.success({
+    String? deliveryOrderId,
+    List<String> warnings = const <String>[],
+  }) : this._(
+         ok: true,
+         deliveryOrderId: deliveryOrderId,
+         warnings: warnings,
+       );
+
+  const DeliveryDispatchResult.failure(
+    String message, {
+    bool retryable = false,
+  }) : this._(ok: false, message: message, retryable: retryable);
+
+  final bool ok;
+  final String? message;
+  final String? deliveryOrderId;
+  final bool retryable;
+
+  /// True when nothing was sent because the order is buyer-pickup or the
+  /// integration is switched off.
+  final bool skipped;
+
+  /// Non-fatal gaps reported while building the payload (missing coordinates,
+  /// item weights, delivery slot).
+  final List<String> warnings;
+}
 
 /// Loads the seller's orders from Supabase into [OrderStore] — the single
 /// list every order screen renders from.
@@ -18,9 +65,14 @@ import 'wallet_store.dart';
 /// Signed-in sellers see backend rows only. The sample catalog is isolated to
 /// tests and is never seeded automatically.
 class SellerOrderRepository {
-  SellerOrderRepository({SupabaseOrderApi? api, SupabaseProductApi? productApi})
-    : _api = api ?? SupabaseOrderApi(),
-      _productApi = productApi ?? SupabaseProductApi();
+  SellerOrderRepository({
+    SupabaseOrderApi? api,
+    SupabaseProductApi? productApi,
+    DeliveryPartnerApi? deliveryApi,
+  }) : _api = api ?? SupabaseOrderApi(),
+       _productApi = productApi ?? SupabaseProductApi() {
+    _deliveryApi = deliveryApi;
+  }
 
   /// Shared instance used by the order screens for status writes, so one
   /// HTTP client serves the whole delivery flow.
@@ -28,6 +80,7 @@ class SellerOrderRepository {
 
   final SupabaseOrderApi _api;
   final SupabaseProductApi _productApi;
+  DeliveryPartnerApi? _deliveryApi;
 
   /// Fetches the signed-in seller's orders and stores them on [store].
   ///
@@ -348,6 +401,251 @@ class SellerOrderRepository {
     );
     await store.applyRemoteOrder(completed);
     await WalletStore.instance.refresh();
+  }
+
+  /// Sends [order] to the Delivery Partner and returns the outcome.
+  ///
+  /// Does **not** change the order status: [dispatchDeliveryOrder] and
+  /// [confirmDeliveryOrder] decide what a success means for the local flow.
+  /// Buyer-pickup orders and a switched-off integration return
+  /// [DeliveryDispatchResult.skipped] without touching the network.
+  Future<DeliveryDispatchResult> _sendToPartner(
+    Order order, {
+    DeliveryPartnerApi? api,
+    bool? enabled,
+  }) async {
+    final String sellerOrderId = order.orderId.trim();
+    if (sellerOrderId.isEmpty) {
+      return const DeliveryDispatchResult.failure(
+        'This order has no order id to send.',
+      );
+    }
+
+    final bool syncEnabled = enabled ?? ApiConfig.deliveryPartnerSyncEnabled;
+    final bool hasApi = api?.isConfigured ?? ApiConfig.hasDeliveryPartnerApi;
+    // A debug test session may only reach the partner when writes are
+    // explicitly enabled; the local-only path stays untouched otherwise.
+    if (order.pickupType != PickupType.delivery ||
+        !syncEnabled ||
+        !hasApi ||
+        isReadOnlyTestOrderSession) {
+      return const DeliveryDispatchResult.skipped();
+    }
+
+    final String effectiveSellerId = order.sellerId.trim().isNotEmpty
+        ? order.sellerId.trim()
+        : _currentSellerId();
+
+    final SellerProfileStore profile = SellerProfileStore.instance;
+    final DeliveryOrderPayload payload;
+    try {
+      payload = DeliveryOrderPayload.fromOrder(
+        order,
+        sellerIdOverride: effectiveSellerId,
+        sellerBusinessName: profile.businessName,
+        sellerPhone: profile.mobile,
+        sellerAddress: profile.pickedAddress.isNotEmpty
+            ? profile.pickedAddress
+            : profile.businessAddress,
+        sellerLatitude: profile.pickedLatitude,
+        sellerLongitude: profile.pickedLongitude,
+      );
+    } on DeliveryOrderPayloadException catch (error) {
+      await DeliveryOrderSyncStore.instance.recordFailure(
+        sellerOrderId,
+        error.message,
+      );
+      return DeliveryDispatchResult.failure(error.message);
+    }
+
+    final String idempotencyKey = '$effectiveSellerId:$sellerOrderId';
+    final DeliveryPartnerApi client =
+        api ?? (_deliveryApi ??= DeliveryPartnerApi());
+
+    try {
+      final DeliveryOrderSyncResult result = await client.syncConfirmedOrder(
+        payload,
+        idempotencyKey: idempotencyKey,
+      );
+      await DeliveryOrderSyncStore.instance.recordSuccess(
+        sellerOrderId,
+        deliveryOrderId: result.deliveryOrderId,
+        orderCode: result.orderCode,
+        status: result.status,
+      );
+      return DeliveryDispatchResult.success(
+        deliveryOrderId: result.deliveryOrderId,
+        warnings: payload.warnings,
+      );
+    } on DeliveryPartnerException catch (error) {
+      await DeliveryOrderSyncStore.instance.recordFailure(
+        sellerOrderId,
+        error.message,
+      );
+      return DeliveryDispatchResult.failure(
+        error.message,
+        retryable: error.retryable,
+      );
+    } catch (error) {
+      debugPrint('Could not send order $sellerOrderId to partner: $error');
+      const String message =
+          'Could not send this order to the delivery partner. '
+          'Please try again.';
+      await DeliveryOrderSyncStore.instance.recordFailure(
+        sellerOrderId,
+        message,
+      );
+      return const DeliveryDispatchResult.failure(message, retryable: true);
+    }
+  }
+
+  /// Sends [order] to the Delivery Partner as soon as the seller accepts it.
+  ///
+  /// The order is accepted locally whether or not the partner is reachable:
+  /// the seller has committed to the sale, and [confirmDeliveryOrder] retries
+  /// the same idempotency key when the pickup code is entered. A failure is
+  /// still recorded so the UI can warn and the retry can pick it up.
+  Future<DeliveryDispatchResult> dispatchDeliveryOrder(
+    Order order, {
+    DeliveryPartnerApi? api,
+    bool? enabled,
+  }) async {
+    final DeliveryDispatchResult result = await _sendToPartner(
+      order,
+      api: api,
+      enabled: enabled,
+    );
+    final String sellerOrderId = order.orderId.trim();
+    if (sellerOrderId.isNotEmpty) {
+      await OrderStore.instance.markOrder(
+        sellerOrderId,
+        OrderStatus.accepted,
+      );
+    }
+    return result;
+  }
+
+  /// Confirms [order] once the seller has entered the buyer's pickup code.
+  ///
+  /// For a delivery order with the integration enabled this re-sends the same
+  /// idempotent payload (a no-op `200` when [dispatchDeliveryOrder] already
+  /// succeeded), so a dispatch that failed on accept is retried here. The
+  /// local status only becomes `confirmed` after the partner returns 2xx;
+  /// validation, auth, network and timeout failures leave it at `accepted`.
+  Future<DeliveryDispatchResult> confirmDeliveryOrder(
+    Order order, {
+    DeliveryPartnerApi? api,
+    bool? enabled,
+  }) async {
+    final DeliveryDispatchResult result = await _sendToPartner(
+      order,
+      api: api,
+      enabled: enabled,
+    );
+    if (!result.ok) return result;
+
+    final String sellerOrderId = order.orderId.trim();
+    await OrderStore.instance.markOrder(
+      sellerOrderId,
+      OrderStatus.confirmed,
+    );
+    // Only a partner acknowledgement is mirrored to the seller backend; the
+    // switched-off / buyer-pickup path keeps its original local-only behaviour.
+    if (!result.skipped) {
+      await _syncConfirmedToSellerBackend(sellerOrderId);
+    }
+    return result;
+  }
+
+  /// Confirms the package handover with the 4-digit OTP shown in the partner
+  /// app. The order must already have been dispatched and claimed by a driver.
+  ///
+  /// Buyer-pickup orders and a switched-off integration return
+  /// [DeliveryDispatchResult.skipped] without touching the network.
+  Future<DeliveryDispatchResult> handoverDeliveryOrder(
+    Order order,
+    String code, {
+    DeliveryPartnerApi? api,
+    bool? enabled,
+  }) async {
+    final bool syncEnabled = enabled ?? ApiConfig.deliveryPartnerSyncEnabled;
+    if (order.pickupType != PickupType.delivery ||
+        !syncEnabled ||
+        isReadOnlyTestOrderSession) {
+      return const DeliveryDispatchResult.skipped();
+    }
+
+    final String sellerOrderId = order.orderId.trim();
+    if (sellerOrderId.isEmpty) {
+      return const DeliveryDispatchResult.failure(
+        'This order has no order id to send.',
+      );
+    }
+
+    DeliveryOrderLink? link = await DeliveryOrderSyncStore.instance.linkFor(
+      sellerOrderId,
+    );
+    if (link == null) {
+      // The accept-time dispatch may have failed; retry it once so the
+      // handover has a partner order to update.
+      final DeliveryDispatchResult dispatched = await _sendToPartner(
+        order,
+        api: api,
+        enabled: enabled,
+      );
+      if (!dispatched.ok) return dispatched;
+      link = await DeliveryOrderSyncStore.instance.linkFor(sellerOrderId);
+    }
+    if (link == null || link.deliveryOrderId.isEmpty) {
+      return const DeliveryDispatchResult.failure(
+        'The delivery partner order id is missing. Accept the order again '
+        'and retry the handover.',
+      );
+    }
+
+    final DeliveryPartnerApi client =
+        api ?? (_deliveryApi ??= DeliveryPartnerApi());
+    try {
+      await client.confirmHandover(
+        deliveryOrderId: link.deliveryOrderId,
+        sellerOrderId: sellerOrderId,
+        code: code,
+      );
+      return DeliveryDispatchResult.success(
+        deliveryOrderId: link.deliveryOrderId,
+      );
+    } on DeliveryPartnerException catch (error) {
+      return DeliveryDispatchResult.failure(
+        error.message,
+        retryable: error.retryable,
+      );
+    } catch (error) {
+      debugPrint('Could not confirm handover for $sellerOrderId: $error');
+      return const DeliveryDispatchResult.failure(
+        'Could not confirm the handover with the delivery partner. '
+        'Please try again.',
+        retryable: true,
+      );
+    }
+  }
+
+  /// Keeps the Seller backend row in step with the local confirmation. It runs
+  /// only after the partner acknowledged the order and its failure never
+  /// reverses that acknowledgement.
+  Future<void> _syncConfirmedToSellerBackend(String sellerOrderId) async {
+    if (!ApiConfig.hasSupabaseCredentials) return;
+    final String userId = _currentSellerId();
+    if (userId.isEmpty) return;
+    try {
+      _api.setUserId(userId);
+      final Order updated = await _api.updateOrderStatus(
+        orderId: sellerOrderId,
+        status: OrderStatus.confirmed,
+      );
+      await OrderStore.instance.applyRemoteOrder(updated);
+    } catch (error) {
+      debugPrint('Could not sync confirmed order $sellerOrderId: $error');
+    }
   }
 
   /// Firebase UID when the OTP flow created one, otherwise the locally

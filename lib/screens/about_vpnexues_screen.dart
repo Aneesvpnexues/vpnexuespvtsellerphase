@@ -4,9 +4,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
+import '../widgets/page_header.dart';
 
 enum _AboutTab { services, farms, contact }
 
@@ -14,8 +16,8 @@ class AboutVpnexuesScreen extends StatefulWidget {
   const AboutVpnexuesScreen({super.key});
 
   static const double designWidth = 412;
-  static const double designHeight = 917;
-  static const double farmsHeight = 1062;
+  static const double designHeight = 1040;
+  static const double farmsHeight = 1200;
   static const double trimTop = 49;
 
   @override
@@ -42,12 +44,12 @@ class _AboutVpnexuesScreenState extends State<AboutVpnexuesScreen> {
           child: Stack(
             children: <Widget>[
               const Positioned(left: 22, top: 73, child: _BackCircle()),
-              const Positioned(
+              Positioned(
                 left: 68,
                 top: 73,
                 child: LabelText(
-                  'About VP NEXUES',
-                  TextStyle(
+                  AppStrings.trOf(context, 'About VP NEXUES'),
+                  const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
@@ -57,25 +59,33 @@ class _AboutVpnexuesScreenState extends State<AboutVpnexuesScreen> {
                   width: 165,
                 ),
               ),
-              const Positioned(left: 22, top: 121, child: _HeroCard()),
-              const Positioned(left: 27.5, top: 473, child: _StatsRow()),
               Positioned(
-                left: 25,
-                top: 541,
-                child: _SegmentedTabs(
-                  selected: _tab,
-                  onChanged: (_AboutTab tab) => setState(() => _tab = tab),
+                left: 22,
+                right: 22,
+                top: 121,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const _HeroCard(),
+                    const SizedBox(height: 12),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 5.5),
+                      child: _StatsRow(),
+                    ),
+                    const SizedBox(height: 13),
+                    _SegmentedTabs(
+                      selected: _tab,
+                      onChanged: (_AboutTab tab) => setState(() => _tab = tab),
+                    ),
+                    const SizedBox(height: 11),
+                    switch (_tab) {
+                      _AboutTab.services => const _ServicesPanel(),
+                      _AboutTab.farms => const _FarmsPanel(),
+                      _AboutTab.contact => const _ContactPanel(),
+                    },
+                    const SizedBox(height: 24),
+                  ],
                 ),
-              ),
-              Positioned(
-                left: 25,
-                top: 596,
-                width: 360,
-                child: switch (_tab) {
-                  _AboutTab.services => const _ServicesPanel(),
-                  _AboutTab.farms => const _FarmsPanel(),
-                  _AboutTab.contact => const _ContactPanel(),
-                },
               ),
             ],
           ),
@@ -90,29 +100,7 @@ class _BackCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).maybePop(),
-      child: Container(
-        width: 25,
-        height: 25,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: Color(0x1A000000), blurRadius: 1),
-            BoxShadow(
-              color: Color(0x17000000),
-              offset: Offset(0, 1),
-              blurRadius: 1,
-            ),
-          ],
-        ),
-        child: Center(
-          child: Image.asset('assets/order/ic_back.png', width: 15, height: 15),
-        ),
-      ),
-    );
+    return const BackCircleButton();
   }
 }
 
@@ -123,7 +111,6 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 363,
-      height: 341,
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(24)),
         gradient: RadialGradient(
@@ -149,14 +136,13 @@ class _HeroCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: <Widget>[
-          Positioned(
-            left: 20,
-            top: 16,
-            child: Container(
-              height: 24,
-              padding: const EdgeInsets.symmetric(horizontal: 12.5),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12.5, vertical: 5),
               decoration: BoxDecoration(
                 color: const Color(0xFF254F26),
                 borderRadius: BorderRadius.circular(12),
@@ -164,67 +150,62 @@ class _HeroCard extends StatelessWidget {
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: const <Widget>[
-                  Icon(
+                children: <Widget>[
+                  const Icon(
                     Icons.calendar_today_outlined,
                     size: 10,
                     color: Color(0xFFB7E96D),
                   ),
-                  SizedBox(width: 5),
-                  Text(
-                    'Since 2022, Premium Organic',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.1,
-                      color: Color(0xFFB7E96D),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      AppStrings.trOf(context, 'Since 2022, Premium Organic'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.1,
+                        color: Color(0xFFB7E96D),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const Positioned(
-            left: 19,
-            top: 51.5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Rooted in Tamil Nadu.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    height: 30 / 26,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: Colors.white,
-                  ),
-                ),
-                Text(
-                  'Connected to the world.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    height: 30 / 26,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: AppColors.limeAccent,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 12),
+            Text(
+              AppStrings.trOf(context, 'Rooted in Tamil Nadu.'),
+              softWrap: true,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+                height: 30 / 26,
+                leadingDistribution: TextLeadingDistribution.even,
+                color: Colors.white,
+              ),
             ),
-          ),
-          const Positioned(
-            left: 19,
-            top: 119.8,
-            width: 330,
-            child: Text(
-              "We connect TamilNadu's finest organic farmers with businesses\nand consumers worldwide.",
-              style: TextStyle(
+            Text(
+              AppStrings.trOf(context, 'Connected to the world.'),
+              softWrap: true,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+                height: 30 / 26,
+                leadingDistribution: TextLeadingDistribution.even,
+                color: AppColors.limeAccent,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AppStrings.trOf(context, "We connect TamilNadu's finest organic farmers with businesses\nand consumers worldwide."),
+              softWrap: true,
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
@@ -234,52 +215,59 @@ class _HeroCard extends StatelessWidget {
                 color: Color(0xFF73A6A7),
               ),
             ),
-          ),
-          Positioned(
-            left: 17,
-            top: 170,
-            width: 330.5,
-            height: 157.5,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(16)),
-              child: Image.asset(
-                'assets/business/about_hero.png',
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 28.5,
-            top: 291.5,
-            child: Container(
-              width: 101,
-              height: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              decoration: BoxDecoration(
-                color: const Color(0xFF3A5233),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: const Color(0xFF9CBB5A), width: 0.8),
-              ),
-              child: Row(
-                children: const <Widget>[
-                  Icon(Icons.place_outlined, size: 9, color: Color(0xFFCDEB6B)),
-                  SizedBox(width: 3),
-                  Text(
-                    'Tamil Nadu, India',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 8,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.1,
-                      height: 1,
-                      color: Colors.white,
+            const SizedBox(height: 14),
+            Stack(
+              children: <Widget>[
+                ClipRRect(
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  child: Image.asset(
+                    'assets/business/about_hero.png',
+                    width: double.infinity,
+                    height: 157.5,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Positioned(
+                  left: 11.5,
+                  right: 11.5,
+                  bottom: 11.5,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3A5233),
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: const Color(0xFF9CBB5A), width: 0.8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(Icons.place_outlined, size: 9, color: Color(0xFFCDEB6B)),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              AppStrings.trOf(context, 'Tamil Nadu, India'),
+                              softWrap: true,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 8,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.1,
+                                height: 1.2,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -290,14 +278,23 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    final cards = <Widget>[
+      _StatCard(width: 98.5, value: '2022', label: AppStrings.trOf(context, 'Founded')),
+      _StatCard(width: 123.5, value: '3', label: AppStrings.trOf(context, 'Core services')),
+      _StatCard(width: 102.5, value: AppStrings.trOf(context, 'Global'), label: AppStrings.trOf(context, 'Rating')),
+    ];
+    if (isTa) {
+      return Wrap(spacing: 12, runSpacing: 12, children: cards);
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: const <Widget>[
-        _StatCard(width: 98.5, value: '2022', label: 'Founded'),
-        SizedBox(width: 16.5),
-        _StatCard(width: 123.5, value: '3', label: 'Core services'),
-        SizedBox(width: 16.5),
-        _StatCard(width: 102.5, value: 'Global', label: 'Rating'),
+      children: <Widget>[
+        cards[0],
+        const SizedBox(width: 16.5),
+        cards[1],
+        const SizedBox(width: 16.5),
+        cards[2],
       ],
     );
   }
@@ -316,9 +313,11 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return Container(
       width: width,
-      height: 55.5,
+      constraints: const BoxConstraints(minHeight: 55.5),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.all(Radius.circular(18)),
@@ -334,27 +333,37 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.1,
-              height: 1.1,
-              color: Color(0xFF0D3B20),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.1,
+                height: 1.1,
+                color: Color(0xFF0D3B20),
+              ),
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 9.5,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.1,
-              height: 1.1,
-              color: Color(0xFF5E5E5E),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: isTa ? 2 : 1,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 9.5,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0.1,
+                height: 1.1,
+                color: Color(0xFF5E5E5E),
+              ),
             ),
           ),
         ],
@@ -369,11 +378,17 @@ class _SegmentedTabs extends StatelessWidget {
   final _AboutTab selected;
   final ValueChanged<_AboutTab> onChanged;
 
-  static const List<(_AboutTab, String)> _tabs = <(_AboutTab, String)>[
-    (_AboutTab.services, 'Services'),
-    (_AboutTab.farms, 'Our farms'),
-    (_AboutTab.contact, 'Contact'),
+  static const List<_AboutTab> _tabs = <_AboutTab>[
+    _AboutTab.services,
+    _AboutTab.farms,
+    _AboutTab.contact,
   ];
+
+  static String _label(BuildContext context, _AboutTab tab) => switch (tab) {
+    _AboutTab.services => AppStrings.trOf(context, 'Services'),
+    _AboutTab.farms => AppStrings.trOf(context, 'Our farms'),
+    _AboutTab.contact => AppStrings.trOf(context, 'Contact'),
+  };
   static const double _segment = 362 / 3;
   static const double _pillWidth = 111;
   static const double _pillInset = 2.5;
@@ -382,13 +397,13 @@ class _SegmentedTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 362,
-      height: 44,
+      height: 52,
       child: Stack(
         children: <Widget>[
           Container(
             decoration: BoxDecoration(
               color: const Color(0xFFE1ECCF),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(26),
               border: Border.all(color: const Color(0xFFD7E1C6), width: 0.8),
             ),
           ),
@@ -396,13 +411,13 @@ class _SegmentedTabs extends StatelessWidget {
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             left: selected.index * _segment + _pillInset,
-            top: 3.5,
+            top: 4,
             width: _pillWidth,
-            height: 37,
+            height: 44,
             child: Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.all(Radius.circular(18.5)),
+                borderRadius: BorderRadius.all(Radius.circular(22)),
                 boxShadow: [
                   BoxShadow(
                     color: Color(0x26000000),
@@ -415,22 +430,29 @@ class _SegmentedTabs extends StatelessWidget {
           ),
           Row(
             children: <Widget>[
-              for (final (_AboutTab, String) tab in _tabs)
+              for (final _AboutTab tab in _tabs)
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => onChanged(tab.$1),
-                    child: Center(
-                      child: Text(
-                        tab.$2,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.1,
-                          color: selected == tab.$1
-                              ? const Color(0xFF144326)
-                              : const Color(0xFF6B7B6F),
+                    onTap: () => onChanged(tab),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      child: Center(
+                        child: Text(
+                          _label(context, tab),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.1,
+                            height: 1.2,
+                            color: selected == tab
+                                ? const Color(0xFF144326)
+                                : const Color(0xFF6B7B6F),
+                          ),
                         ),
                       ),
                     ),
@@ -461,48 +483,34 @@ class _ServicesPanel extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.only(left: 18, top: 19),
+      padding: const EdgeInsets.fromLTRB(18, 19, 17.5, 20.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Padding(
-            padding: EdgeInsets.only(right: 17.5),
-            child: SizedBox(
-              height: 58,
-              child: _ServiceRow(
-                icon: Icons.language,
-                title: '100% Organic Products',
-                body: 'Serving both businesses and consumers with reliable organic.',
-                tag: '100% Pure',
-              ),
-            ),
+          _ServiceRow(
+            icon: Icons.language,
+            title: AppStrings.trOf(context, '100% Organic Products'),
+            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic.'),
+            tag: AppStrings.trOf(context, '100% Pure'),
           ),
+          const SizedBox(height: 13.5),
           const _Divider(left: 21),
           const SizedBox(height: 13.5),
-          const Padding(
-            padding: EdgeInsets.only(right: 17.5),
-            child: SizedBox(
-              height: 57,
-              child: _ServiceRow(
-                icon: Icons.eco_outlined,
-                title: 'Import & Export',
-                body: 'Full-scale import and export operations for organic vegetables, fruits, spices, grains.',
-                tag: 'Global',
-              ),
-            ),
+          _ServiceRow(
+            icon: Icons.eco_outlined,
+            title: AppStrings.trOf(context, 'Import & Export'),
+            body: AppStrings.trOf(context, 'Full-scale import and export operations for organic vegetables, fruits, spices, grains.'),
+            tag: AppStrings.trOf(context, 'Global'),
           ),
+          const SizedBox(height: 13.5),
           const _Divider(left: 21),
           const SizedBox(height: 14),
-          const Padding(
-            padding: EdgeInsets.only(right: 17.5),
-            child: _ServiceRow(
-              icon: Icons.storefront_outlined,
-              title: 'B2B & B2C Supply',
-              body: 'Serving both businesses and consumers with reliable organic.',
-              tag: 'Bulk & Retail',
-            ),
+          _ServiceRow(
+            icon: Icons.storefront_outlined,
+            title: AppStrings.trOf(context, 'B2B & B2C Supply'),
+            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic.'),
+            tag: AppStrings.trOf(context, 'Bulk & Retail'),
           ),
-          const SizedBox(height: 20.5),
         ],
       ),
     );
@@ -567,6 +575,8 @@ class _ServiceRow extends StatelessWidget {
                     ),
                     child: Text(
                       tag,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 8,
@@ -580,18 +590,16 @@ class _ServiceRow extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 3),
-              SizedBox(
-                width: 245,
-                child: Text(
-                  body,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0.12,
-                    height: 12 / 10,
-                    color: Color(0xFF8A8A8A),
-                  ),
+              Text(
+                body,
+                softWrap: true,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0.12,
+                  height: 12 / 10,
+                  color: Color(0xFF8A8A8A),
                 ),
               ),
             ],
@@ -625,9 +633,9 @@ class _ContactPanel extends StatelessWidget {
         children: <Widget>[
           _ContactRow(
             icon: Icons.phone_outlined,
-            label: 'PHONE',
+            label: AppStrings.trOf(context, 'PHONE'),
             value: '+91 78100 77636',
-            action: 'Call',
+            action: AppStrings.trOf(context, 'Call'),
             actionIcon: Icons.phone_outlined,
             onPressed: () => _launch('tel:+917810077636'),
           ),
@@ -635,9 +643,9 @@ class _ContactPanel extends StatelessWidget {
           const SizedBox(height: 11),
           _ContactRow(
             icon: Icons.language,
-            label: 'WEBSITE',
+            label: AppStrings.trOf(context, 'WEBSITE'),
             value: 'www.vpnexues.com',
-            action: 'Visit',
+            action: AppStrings.trOf(context, 'Visit'),
             actionIcon: Icons.open_in_new,
             onPressed: () => _launch('https://www.vpnexues.com'),
           ),
@@ -645,9 +653,9 @@ class _ContactPanel extends StatelessWidget {
           const SizedBox(height: 11),
           _ContactRow(
             icon: Icons.place_outlined,
-            label: 'LOCATION',
-            value: 'Bengaluru, India',
-            action: 'HQ',
+            label: AppStrings.trOf(context, 'LOCATION'),
+            value: AppStrings.trOf(context, 'Bengaluru, India'),
+            action: AppStrings.trOf(context, 'HQ'),
             actionIcon: Icons.place_outlined,
             onPressed: () => _launch(
               'https://www.google.com/maps/search/?api=1&query=1st+Main+Road,+Lakshmipathi+Layout,+Lingarajapuram,+Bengaluru,+Karnataka+560084',
@@ -657,9 +665,9 @@ class _ContactPanel extends StatelessWidget {
           const SizedBox(height: 12),
           _ContactRow(
             icon: Icons.mail_outline,
-            label: 'MAIL',
+            label: AppStrings.trOf(context, 'MAIL'),
             value: 'Support@vpnexues.com',
-            action: 'Email',
+            action: AppStrings.trOf(context, 'Email'),
             actionIcon: Icons.mail_outlined,
             onPressed: () {
               Clipboard.setData(
@@ -815,52 +823,46 @@ class _FarmsPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const SizedBox(
-            height: 14,
-            child: Text(
-              'FARM TO TABLE',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.8,
-                height: 14 / 10,
-                color: Color(0xFF708074),
-              ),
+          Text(
+            AppStrings.trOf(context, 'FARM TO TABLE'),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.8,
+              height: 14 / 10,
+              color: Color(0xFF708074),
             ),
           ),
           const SizedBox(height: 7),
-          const SizedBox(
-            height: 54,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'From our Farms.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    height: 26.5 / 23,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: Colors.black,
-                  ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                AppStrings.trOf(context, 'From our Farms.'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  height: 26.5 / 23,
+                  leadingDistribution: TextLeadingDistribution.even,
+                  color: Colors.black,
                 ),
-                Text(
-                  'to your Table.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    height: 26.5 / 23,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: Color(0xFF1E7A37),
-                  ),
+              ),
+              Text(
+                AppStrings.trOf(context, 'to your Table.'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  height: 26.5 / 23,
+                  leadingDistribution: TextLeadingDistribution.even,
+                  color: Color(0xFF1E7A37),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 13.5),
           SizedBox(
@@ -905,26 +907,22 @@ class _FarmsPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const SizedBox(
-            height: 58.5,
-            child: Text(
-              'We follow sustainable farming practices to grow nutritious,\n'
-              'chemical-free produce. Our produce is carefully harvested.\n'
-              'to ensure maximum natural goodness.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 0.1,
-                height: 19.5 / 10,
-                leadingDistribution: TextLeadingDistribution.even,
-                color: Color(0xFF8A8A8A),
-              ),
+          Text(
+            AppStrings.trOf(context, 'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.'),
+            softWrap: true,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.1,
+              height: 19.5 / 10,
+              leadingDistribution: TextLeadingDistribution.even,
+              color: Color(0xFF8A8A8A),
             ),
           ),
           const SizedBox(height: 11),
           Container(
-            height: 62.5,
+            padding: const EdgeInsets.all(13),
             decoration: const BoxDecoration(
               borderRadius: BorderRadius.all(Radius.circular(20)),
               gradient: LinearGradient(
@@ -940,47 +938,43 @@ class _FarmsPanel extends StatelessWidget {
                 ),
               ],
             ),
-            child: Stack(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Positioned(
-                  left: 13,
-                  top: 13,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: AppColors.limeLight,
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
-                    child: const Icon(
-                      Icons.eco_outlined,
-                      size: 20,
-                      color: AppColors.iconDark,
-                    ),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.limeLight,
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                  child: const Icon(
+                    Icons.eco_outlined,
+                    size: 20,
+                    color: AppColors.iconDark,
                   ),
                 ),
-                const Positioned(
-                  left: 64,
-                  top: 13,
-                  width: 250,
+                const SizedBox(width: 12),
+                Expanded(
                   child: Text.rich(
                     TextSpan(
                       children: <InlineSpan>[
                         TextSpan(
-                          text: 'Freshness you can trust,',
-                          style: TextStyle(color: Colors.white),
+                          text: AppStrings.trOf(context, 'Freshness you can trust,'),
+                          style: const TextStyle(color: Colors.white),
                         ),
                         TextSpan(
-                          text: 'quality you',
-                          style: TextStyle(color: AppColors.limeLight),
+                          text: ' ${AppStrings.trOf(context, 'quality you')}',
+                          style: const TextStyle(color: AppColors.limeLight),
                         ),
                         TextSpan(
-                          text: '\ncan rely on.',
-                          style: TextStyle(color: AppColors.limeLight),
+                          text: ' ${AppStrings.trOf(context, 'can rely on.')}',
+                          style: const TextStyle(color: AppColors.limeLight),
                         ),
                       ],
                     ),
-                    style: TextStyle(
+                    softWrap: true,
+                    style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
