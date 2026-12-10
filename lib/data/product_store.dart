@@ -413,7 +413,17 @@ class ProductStore extends ChangeNotifier {
     _products
       ..clear()
       ..addAll(products);
-    _nextId = _products.length + 1;
+
+    // Fix ID generation: Find the highest ID among products
+    int maxId = 0;
+    for (final product in _products) {
+      if (product.id.startsWith('P')) {
+        final idNum = int.tryParse(product.id.substring(1)) ?? 0;
+        if (idNum > maxId) maxId = idNum;
+      }
+    }
+    _nextId = maxId + 1;
+
     notifyListeners();
     _persist();
   }

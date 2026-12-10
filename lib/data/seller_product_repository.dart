@@ -100,6 +100,20 @@ class SellerProductRepository {
       return product;
     }
 
+    // Identify and delete images that were removed in the edit
+    final oldProduct = ProductStore.instance.products.firstWhere(
+      (p) => p.id == product.id,
+      orElse: () => product,
+    );
+
+    final List<String> deletedUrls = oldProduct.imageUrls
+        .where((url) => !product.imageUrls.contains(url))
+        .toList();
+
+    if (deletedUrls.isNotEmpty) {
+      await _uploader.deleteImages(deletedUrls);
+    }
+
     // Photos picked while editing are still in memory: upload each one first
     // so the row receives its permanent Cloudinary URL. Existing remote photos
     // the seller kept stay in front of the newly added ones, preserving the
