@@ -84,3 +84,13 @@ supabase/.temp/
 # Local delivery configuration secrets
 dart_defines.delivery.device.json
 dart_defines.delivery.emulator.json
+
+# Local build output and temporary QA files
+/dist/
+DESKTOP-SNAPSHOT.md
+PUBLIC-URL.md
+test/zz_tmp_text_test.dart
+test/goldens/tmp_order_bigtext.png
+
+# Accidental file
+ersroshaDesktopSeller-Application*

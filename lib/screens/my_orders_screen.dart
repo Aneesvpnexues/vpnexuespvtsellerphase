@@ -325,7 +325,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     // height scroll into view instead of being clipped away.
     final double contentHeight = math.max(
       MyOrdersScreen.designHeight,
-      orders.isEmpty ? MyOrdersScreen.designHeight : 241 + orders.length * 166.0 + 40,
+      orders.isEmpty ? MyOrdersScreen.designHeight : 241 + orders.length * 166.0 + 160,
     );
 
     return Scaffold(
@@ -988,32 +988,9 @@ class _OrderBlock extends StatelessWidget {
         height: 154,
         child: Stack(
           children: [
-            // Top card background.
-            Positioned(
-              left: 0,
-              top: 0,
+            // Card background.
+            Positioned.fill(
               child: Container(
-                width: 363,
-                height: 69,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(24),
-                  ),
-                  border: Border.all(
-                    color: const Color(0x12000000),
-                  ),
-                ),
-              ),
-            ),
-
-            // Bottom card background.
-            Positioned(
-              left: 0,
-              top: 69,
-              child: Container(
-                width: 363,
-                height: 85,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: const BorderRadius.all(
@@ -1066,9 +1043,12 @@ class _OrderBlock extends StatelessWidget {
             // Store name.
             Positioned(
               left: 65,
+              right: 92,
               top: 13,
               child: Text(
                 store,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.orderStore,
               ),
             ),
@@ -1076,10 +1056,14 @@ class _OrderBlock extends StatelessWidget {
             // Order ID and date.
             Positioned(
               left: 65,
+              right: 92,
               top: 31,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -1114,6 +1098,7 @@ class _OrderBlock extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
 
             // Order status.
