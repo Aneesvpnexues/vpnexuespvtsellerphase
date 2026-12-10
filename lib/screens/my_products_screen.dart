@@ -78,7 +78,7 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
 
   List<Product> _visibleProducts(List<Product> products) {
     final query = _query.trim().toLowerCase();
-    return [
+    final List<Product> visible = [
       for (final product in products)
         if (_filter.matches(product) &&
             (query.isEmpty ||
@@ -86,6 +86,14 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                 product.category.toLowerCase().contains(query)))
           product,
     ];
+    // Priority order: active, then out of stock, then draft.
+    visible.sort((Product a, Product b) {
+      final int pa = _statusPriority(a);
+      final int pb = _statusPriority(b);
+      if (pa != pb) return pa.compareTo(pb);
+      return a.id.compareTo(b.id);
+    });
+    return visible;
   }
 
   @override
@@ -139,6 +147,12 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                             selected: _filter,
                             onSelected: (filter) =>
                                 setState(() => _filter = filter),
+                            counts: {
+                              for (final filter in _ProductFilter.values)
+                                filter: allProducts
+                                    .where(filter.matches)
+                                    .length,
+                            },
                           ),
                         ),
                         if (products.isEmpty)
@@ -287,175 +301,74 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _FilterTabs extends StatelessWidget {
-  const _FilterTabs({required this.selected, required this.onSelected});
+  const _FilterTabs({
+    required this.selected,
+    required this.onSelected,
+    required this.counts,
+  });
 
   final _ProductFilter selected;
   final ValueChanged<_ProductFilter> onSelected;
+  final Map<_ProductFilter, int> counts;
 
   @override
   Widget build(BuildContext context) {
-    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     TextStyle styleFor(_ProductFilter filter) => TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
       color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
     );
 
-    if (isTa) {
-      Widget tab(_ProductFilter filter, String key) {
-        final bool active = selected == filter;
-        return Expanded(
-          child: GestureDetector(
-            key: ValueKey(key),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onSelected(filter),
-            child: HoverPress.chip(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: active ? Colors.white : Colors.transparent,
-                    borderRadius: const BorderRadius.all(Radius.circular(23)),
-                  ),
-                  child: Center(
-                    child: Text(
-                      AppStrings.trOf(context, filter.label),
-                      style: styleFor(filter),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+    Widget tab(_ProductFilter filter, String key) {
+      final bool active = selected == filter;
+      return Expanded(
+        child: GestureDetector(
+          key: ValueKey(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSelected(filter),
+          child: HoverPress.chip(
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: active ? Colors.white : Colors.transparent,
+                  borderRadius: const BorderRadius.all(Radius.circular(23)),
+                ),
+                child: Center(
+                  child: Text(
+                    '${AppStrings.trOf(context, filter.label)} '
+                    '(${counts[filter]})',
+                    style: styleFor(filter),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
             ),
           ),
-        );
-      }
-
-      return Container(
-        width: 368,
-        height: 52,
-        decoration: const BoxDecoration(
-          color: Color(0xB8E3F1CC),
-          borderRadius: BorderRadius.all(Radius.circular(28)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            tab(_ProductFilter.all, 'products-filter-all'),
-            tab(_ProductFilter.active, 'products-filter-active'),
-            tab(_ProductFilter.outOfStock, 'products-filter-out-of-stock'),
-            tab(_ProductFilter.draft, 'products-filter-draft'),
-          ],
         ),
       );
     }
 
-    final double pillLeft = switch (selected) {
-      _ProductFilter.all => 4,
-      _ProductFilter.active => 112,
-      _ProductFilter.outOfStock => 190,
-      _ProductFilter.draft => 298,
-    };
-    final double pillWidth = switch (selected) {
-      _ProductFilter.all => 99,
-      _ProductFilter.active => 60,
-      _ProductFilter.outOfStock => 89,
-      _ProductFilter.draft => 58,
-    };
-
     return Container(
       width: 368,
-      height: 45,
+      height: 52,
       decoration: const BoxDecoration(
         color: Color(0xB8E3F1CC),
         borderRadius: BorderRadius.all(Radius.circular(28)),
       ),
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            left: pillLeft,
-            top: 4,
-            width: pillWidth,
-            height: 37,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.all(Radius.circular(23)),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 4, top: 0, width: 99, height: 45,
-            child: GestureDetector(
-              key: const ValueKey('products-filter-all'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(_ProductFilter.all),
-              child: HoverPress.chip(
-                child: Center(
-                  child: Text(
-                    AppStrings.trOf(context, _ProductFilter.all.label),
-                    style: styleFor(_ProductFilter.all),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 103, top: 0, width: 85, height: 45,
-            child: GestureDetector(
-              key: const ValueKey('products-filter-active'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(_ProductFilter.active),
-              child: HoverPress.chip(
-                child: Center(
-                  child: Text(
-                    AppStrings.trOf(context, _ProductFilter.active.label),
-                    style: styleFor(_ProductFilter.active),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 188, top: 0, width: 106, height: 45,
-            child: GestureDetector(
-              key: const ValueKey('products-filter-out-of-stock'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(_ProductFilter.outOfStock),
-              child: HoverPress.chip(
-                child: Center(
-                  child: Text(
-                    AppStrings.trOf(context, _ProductFilter.outOfStock.label),
-                    style: styleFor(_ProductFilter.outOfStock),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 294, top: 0, width: 70, height: 45,
-            child: GestureDetector(
-              key: const ValueKey('products-filter-draft'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(_ProductFilter.draft),
-              child: HoverPress.chip(
-                child: Center(
-                  child: Text(
-                    AppStrings.trOf(context, _ProductFilter.draft.label),
-                    style: styleFor(_ProductFilter.draft),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          tab(_ProductFilter.all, 'products-filter-all'),
+          tab(_ProductFilter.active, 'products-filter-active'),
+          tab(_ProductFilter.outOfStock, 'products-filter-out-of-stock'),
+          tab(_ProductFilter.draft, 'products-filter-draft'),
         ],
       ),
     );
@@ -678,7 +591,39 @@ class _ProductRow extends StatelessWidget {
               bottom: 6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Text(
+                    product.name,
+                    style: AppTextStyles.productName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    product.quantityLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0x7A000000),
+                      height: 1.0,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'ID: ${product.id}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0x7A000000),
+                      height: 1.0,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  _StatusPill(status: product.status),
+                  const SizedBox(height: 4),
                   Text(
                     AppStrings.trOf(context, 'Total sold'),
                     style: TextStyle(
@@ -755,7 +700,7 @@ class _ProductRow extends StatelessWidget {
                 left: 122,
                 bottom: 4,
                 child: Container(
-                  width: 114,
+                  width: 150,
                   height: 28,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
@@ -796,6 +741,79 @@ class _ProductImage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Status tag shown on each product row so the listing communicates the
+/// product's state (active / out of stock / draft).
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+
+  final ProductStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final String label;
+    final Color bg;
+    final Color dot;
+    switch (status) {
+      case ProductStatus.active:
+        label = 'Active';
+        bg = AppColors.filterBg;
+        dot = AppColors.primary;
+      case ProductStatus.outOfStock:
+        label = 'Out of Stock';
+        bg = AppColors.outOfStockBg;
+        dot = AppColors.attentionRed;
+      case ProductStatus.draft:
+        label = 'Draft';
+        bg = Colors.white;
+        dot = AppColors.tabGray;
+    }
+    final double width = status == ProductStatus.outOfStock ? 89 : 61;
+    return Container(
+      width: width,
+      height: 19,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: const BorderRadius.all(Radius.circular(11)),
+        border: Border.all(color: const Color(0x12000000)),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              AppStrings.trOf(context, label),
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Priority used to sort the product listing: active first, then out of
+/// stock, then draft.
+int _statusPriority(Product product) {
+  switch (product.status) {
+    case ProductStatus.active:
+      return 0;
+    case ProductStatus.outOfStock:
+      return 1;
+    case ProductStatus.draft:
+      return 2;
   }
 }
 

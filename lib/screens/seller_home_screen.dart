@@ -83,7 +83,9 @@ class _SellerHomeView extends StatelessWidget {
     return AnimatedBuilder(
       animation: ProductStore.instance,
       builder: (context, _) {
-        final products = ProductStore.instance.products;
+        final products = ProductStore.instance.products
+            .where((Product p) => p.status == ProductStatus.active)
+            .toList();
 
         return Scaffold(
           backgroundColor: AppColors.homeBg,
