@@ -9,6 +9,7 @@ import 'order_store.dart';
 import 'session_store.dart';
 import 'supabase_order_api.dart';
 import 'supabase_product_api.dart';
+import 'sales_store.dart';
 import 'wallet_store.dart';
 
 /// Loads the seller's orders from Supabase into [OrderStore] — the single
@@ -245,7 +246,18 @@ class SellerOrderRepository {
       if (effectiveStatus != OrderStatus.delivered ||
           alreadyRecorded == null ||
           source == null) {
-        await store.markDelivered(orderId, DateTime.now().toUtc());
+        final DateTime dt = DateTime.now().toUtc();
+        await store.markDelivered(orderId, dt);
+        final Order? sample = store.orderById(orderId) ?? source;
+        if (sample != null) {
+          SalesStore.instance.recordSale(
+            amount: sample.finalTotal,
+            itemsCount: sample.itemCount,
+            orderId: orderId,
+            dateTime: dt,
+            completed: true,
+          );
+        }
       }
       return;
     }
@@ -258,7 +270,17 @@ class SellerOrderRepository {
 
     if (!ApiConfig.hasSupabaseCredentials) {
       if (effectiveStatus != OrderStatus.delivered || alreadyRecorded == null) {
-        await store.markDelivered(orderId, DateTime.now().toUtc());
+        final DateTime dt = DateTime.now().toUtc();
+        await store.markDelivered(orderId, dt);
+        if (source != null) {
+          SalesStore.instance.recordSale(
+            amount: source.finalTotal,
+            itemsCount: source.itemCount,
+            orderId: orderId,
+            dateTime: dt,
+            completed: true,
+          );
+        }
       }
       return;
     }
@@ -316,6 +338,13 @@ class SellerOrderRepository {
       title: 'Order $backendOrderId completed',
       orderId: backendOrderId,
       createdAt: completed.deliveredAt ?? DateTime.now().toUtc(),
+    );
+    SalesStore.instance.recordSale(
+      amount: amount,
+      itemsCount: completed.itemCount,
+      orderId: backendOrderId,
+      dateTime: completed.deliveredAt ?? DateTime.now().toUtc(),
+      completed: true,
     );
     await store.applyRemoteOrder(completed);
     await WalletStore.instance.refresh();
