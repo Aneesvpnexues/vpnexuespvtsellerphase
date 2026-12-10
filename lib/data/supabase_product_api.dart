@@ -1419,6 +1419,11 @@ class SupabaseProductApi {
   }
 
   static Map<String, dynamic> _rowFromProduct(Product product) {
+    final List<String> images = product.imageUrls
+        .map((String value) => value.trim())
+        .where((String value) => value.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
     return <String, dynamic>{
       'product_name': product.name,
       'category': _categoryValue(product.category),
@@ -1428,6 +1433,11 @@ class SupabaseProductApi {
       'product_descrption': product.description,
       'product_avaliblit': product.status.apiValue,
       'user_id': product.userId.trim(),
+      'product_img_1': images.isNotEmpty ? images[0] : null,
+      'product_img_2': images.length > 1 ? images[1] : null,
+      'product_img_3': images.length > 2 ? images[2] : null,
+      'product_img_4': images.length > 3 ? images[3] : null,
+      'product_img_5': images.length > 4 ? images[4] : null,
       'buyer_pickup_enabled': product.buyerPickupEnabled,
       'delivery_enabled': product.deliveryEnabled,
     };

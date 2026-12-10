@@ -126,7 +126,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     });
     ProductStore.instance.updateProduct(next);
     try {
-      final Product saved = await (widget.productUpdater ?? _updateRemote)(next);
+      final Product saved = await (widget.productUpdater ?? _updateRemote)(
+        next,
+      );
       if (!mounted) return;
       setState(() {
         _product = saved;
@@ -228,13 +230,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       await (widget.productDeleter ?? _deleteRemote)(product.id);
       if (!mounted) return;
       ProductStore.instance.removeProduct(product.id);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppStrings.trOf(context, 'Product deleted'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.trOf(context, 'Product deleted'))),
+      );
       Navigator.of(context).maybePop();
     } on ApiException catch (error) {
       if (mounted) _showError(error.message);
     } catch (_) {
-      if (mounted) _showError('Could not delete the product. Please try again.');
+      if (mounted) {
+        _showError('Could not delete the product. Please try again.');
+      }
     }
   }
 
@@ -294,7 +299,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final Product? product = _product;
     final List<ProductPhoto> photos = product?.photos ?? const <ProductPhoto>[];
     final List<String> imageUrls = product?.imageUrls ?? const <String>[];
-    debugPrint('[product_details] build imageUrls=${imageUrls.length} photos=${photos.length} productId=${product?.id ?? "null"}');
+    debugPrint(
+      '[product_details] build imageUrls=${imageUrls.length} photos=${photos.length} productId=${product?.id ?? "null"}',
+    );
     final int photoIndicatorCount = product == null
         ? 3
         : photos.isNotEmpty
@@ -315,7 +322,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final String generatedSubtitle = product == null
         ? ''
         : '${product.category}, ${product.quantityLabel}';
-    final bool descriptionLooksGenerated = rawDescription.isNotEmpty &&
+    final bool descriptionLooksGenerated =
+        rawDescription.isNotEmpty &&
         (rawDescription == generatedSubtitle ||
             rawDescription == product?.quantityLabel);
     final String description = product == null
@@ -380,26 +388,46 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             ),
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              debugPrint('[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error');
-                              return _photoFallback(category);
+                              debugPrint(
+                                '[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error',
+                              );
+                              return _photoFallback(context, category);
                             },
                             loadingBuilder: (context, child, progress) {
                               if (progress == null) {
-                                debugPrint('[product_details] Image.network loaded index=$index url=${imageUrls[index]}');
+                                debugPrint(
+                                  '[product_details] Image.network loaded index=$index url=${imageUrls[index]}',
+                                );
                                 return child;
                               }
-                              debugPrint('[product_details] Image.network loading index=$index loaded=${progress.cumulativeBytesLoaded}/${progress.expectedTotalBytes}');
-                              return _photoFallback(category);
+                              debugPrint(
+                                '[product_details] Image.network loading index=$index loaded=${progress.cumulativeBytesLoaded}/${progress.expectedTotalBytes}',
+                              );
+                              return _photoFallback(context, category);
                             },
                           ),
                         )
                       : Container(
                           color: _categoryColor(category),
                           alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.eco_outlined,
-                            size: 72,
-                            color: Color(0xCCFFFFFF),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 56,
+                                color: Color(0xCCFFFFFF),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                AppStrings.trOf(context, 'No image'),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xE6FFFFFF),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                 ),
@@ -892,7 +920,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               Positioned(
                 left: 0,
                 top: 73,
-                child: PageHeader(title: AppStrings.trOf(context, 'Product Details')),
+                child: PageHeader(
+                  title: AppStrings.trOf(context, 'Product Details'),
+                ),
               ),
             ],
           ),
@@ -902,11 +932,29 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 }
 
-Widget _photoFallback(String category) {
+Widget _photoFallback(BuildContext context, String category) {
   return Container(
     color: _categoryColor(category),
     alignment: Alignment.center,
-    child: const Icon(Icons.eco_outlined, size: 72, color: Color(0xCCFFFFFF)),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.image_not_supported_outlined,
+          size: 56,
+          color: Color(0xCCFFFFFF),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          AppStrings.trOf(context, 'No image'),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xE6FFFFFF),
+          ),
+        ),
+      ],
+    ),
   );
 }
 

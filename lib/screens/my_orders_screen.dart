@@ -295,7 +295,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final orders = _visibleOrders;
     final String? loadError = OrderStore.instance.loadError;
     final bool showStaleBanner = loadError != null && orders.isNotEmpty;
-    final double cardsTop = showStaleBanner ? 278 : 252;
+    final double cardsTop = showStaleBanner ? 290 : 264;
     final List<Widget> orderCards = <Widget>[];
     double nextCardTop = cardsTop;
     for (final _Order order in orders) {
@@ -364,7 +364,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                 'Track and manage your orders',
                               ),
                               key: const ValueKey<String>('my-orders-subtitle'),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 13,
@@ -400,7 +400,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     if (showStaleBanner)
                       Positioned(
                         left: 22,
-                        top: 238,
+                        top: 250,
                         width: 368,
                         height: 20,
                         child: Row(
@@ -442,7 +442,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     // Search and sort controls.
                     Positioned(
                       left: 22,
-                      top: 138,
+                      top: 150,
                       child: _SearchSort(
                         controller: _searchController,
                         onSearchChanged: _onSearchChanged,
@@ -454,7 +454,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     // Order status tabs.
                     Positioned(
                       left: 22,
-                      top: 196,
+                      top: 208,
                       child: _OrderTabs(
                         selected: _filter,
                         onSelected: _selectFilter,
@@ -468,7 +468,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     if (orders.isEmpty)
                       Positioned(
                         left: 22,
-                        top: 280,
+                        top: 292,
                         width: 368,
                         child: Center(
                           child: Column(
@@ -1152,27 +1152,18 @@ class _OrderBlock extends StatelessWidget {
             Positioned(
               left: 70,
               top: 37,
-              right: 100,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        date.isNotEmpty ? '$orderId . $date' : orderId,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          height: 1.15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.tabGray,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              right: 110,
+              child: Text(
+                date.isNotEmpty ? '$orderId . $date' : orderId,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.15,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.tabGray,
+                ),
               ),
             ),
             Positioned(
@@ -1199,7 +1190,7 @@ class _OrderBlock extends StatelessWidget {
               child: const ColoredBox(color: Color(0x1A000000)),
             ),
             Positioned(
-              right: 15,
+              right: 16,
               top: 11,
               child: _OrderStatusPill(status: status),
             ),
@@ -1259,8 +1250,8 @@ class _OrderBlock extends StatelessWidget {
               ),
             Positioned(
               left: 282,
-              right: 37,
-              top: (height / 2) - 7,
+              right: 34,
+              top: (height / 2) - 12,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -1272,7 +1263,7 @@ class _OrderBlock extends StatelessWidget {
                       price,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 19,
+                        fontSize: 18,
                         height: 1,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -1280,13 +1271,17 @@ class _OrderBlock extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    AppStrings.trOf(context, 'Total Order'),
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      height: 1,
-                      color: AppColors.tabGray,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      AppStrings.trOf(context, 'Total Order'),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        height: 1.1,
+                        color: AppColors.tabGray,
+                      ),
                     ),
                   ),
                 ],
@@ -1349,7 +1344,7 @@ class _OrderStatusPill extends StatelessWidget {
     }
 
     return Container(
-      width: 83,
+      constraints: const BoxConstraints(minWidth: 70, maxWidth: 96),
       height: 25,
       padding: const EdgeInsets.symmetric(horizontal: 7),
       decoration: BoxDecoration(
@@ -1370,12 +1365,16 @@ class _OrderStatusPill extends StatelessWidget {
             ),
           const SizedBox(width: 4),
           Flexible(
-            child: Text(
-              AppStrings.trOf(context, status.label),
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                AppStrings.trOf(context, status.label),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

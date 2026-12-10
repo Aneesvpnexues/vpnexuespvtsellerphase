@@ -167,11 +167,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                               child: _SectionTitle('Sales Overview'),
                             ),
 
-                            Positioned(
-                              left: 25,
-                              top: 644,
-                              child: _SalesCard(),
-                            ),
+                            Positioned(left: 25, top: 644, child: _SalesCard()),
 
                             Positioned(
                               right: 25,
@@ -192,7 +188,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                   child: Align(
                                     alignment: Alignment.centerRight,
                                     child: Padding(
-                                      padding: const EdgeInsets.only(right: 2, top: 1),
+                                      padding: const EdgeInsets.only(
+                                        right: 2,
+                                        top: 1,
+                                      ),
                                       child: _ViewAll(),
                                     ),
                                   ),
@@ -240,7 +239,10 @@ class _Greeting extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(AppStrings.trOf(context, 'Hello,'), style: AppTextStyles.homeHello.copyWith(fontSize: 14)),
+          Text(
+            AppStrings.trOf(context, 'Hello,'),
+            style: AppTextStyles.homeHello.copyWith(fontSize: 14),
+          ),
           const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -402,7 +404,11 @@ class _ActiveOrdersCard extends StatelessWidget {
               ),
               Positioned(
                 left: 20,
-                right: isTa ? 175 : (Localizations.localeOf(context).languageCode == 'si' ? 110 : 20),
+                right: isTa
+                    ? 175
+                    : (Localizations.localeOf(context).languageCode == 'si'
+                          ? 110
+                          : 20),
                 top: 75,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -419,6 +425,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 left: 23,
                 top: 113,
                 right: isTa ? 175 : 23,
+                bottom: isTa ? 48 : null,
                 child: Text(
                   activeCount > 0
                       ? AppStrings.trOf(
@@ -426,55 +433,37 @@ class _ActiveOrdersCard extends StatelessWidget {
                           'Review and accept to keep \nyour business growing',
                         )
                       : AppStrings.trOf(context, 'No active orders right now'),
-                  style: AppTextStyles.homeHeroDesc.copyWith(height: 1.45),
-                  maxLines: isTa ? 3 : null,
+                  style: AppTextStyles.homeHeroDesc.copyWith(
+                    height: isTa ? 1.35 : 1.45,
+                  ),
+                  maxLines: isTa ? 2 : null,
                   overflow: isTa ? TextOverflow.ellipsis : TextOverflow.clip,
                 ),
               ),
               Positioned(
                 left: 20,
-                top: 162,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => goToOrders(context),
-                  child: Container(
-                    padding: const EdgeInsets.only(
-                      left: 12,
-                      right: 6,
-                      top: 6,
-                      bottom: 6,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.darkCard,
-                      borderRadius: BorderRadius.all(Radius.circular(19)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          AppStrings.trOf(context, 'View orders'),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 18,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            color: AppColors.limeLight,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.arrow_forward,
-                            size: 12,
-                            color: AppColors.darkCard,
-                          ),
-                        ),
-                      ],
+                top: isTa ? 168 : 162,
+                right: 150,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => goToOrders(context),
+                    child: Container(
+                      padding: const EdgeInsets.only(
+                        left: 12,
+                        right: 6,
+                        top: 6,
+                        bottom: 6,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AppColors.darkCard,
+                        borderRadius: BorderRadius.all(Radius.circular(19)),
+                      ),
+                      // Animation starts here
+                      child: _AnimatedViewOrdersButton(
+                        text: AppStrings.trOf(context, 'View orders'),
+                      ),
                     ),
                   ),
                 ),
@@ -546,6 +535,109 @@ class _ActiveOrdersCard extends StatelessWidget {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+/// A custom widget for the "View orders" button that animates the arrow
+/// sliding from left to right and the text fading in character by character.
+class _AnimatedViewOrdersButton extends StatefulWidget {
+  const _AnimatedViewOrdersButton({required this.text});
+
+  final String text;
+
+  @override
+  State<_AnimatedViewOrdersButton> createState() =>
+      _AnimatedViewOrdersButtonState();
+}
+
+class _AnimatedViewOrdersButtonState extends State<_AnimatedViewOrdersButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500), // Total duration
+    )..forward();
+
+    // Repeat the animation when the widget is rebuilt/re-entered
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.forward(from: 0.0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        // 1. Arrow slides from left to right (first 0.4 seconds)
+        final double arrowProgress = Curves.easeOutCubic.transform(
+          (_controller.value / 0.4).clamp(0.0, 1.0),
+        );
+        // 2. Text fades in character by character (after 0.4 seconds)
+        final double textProgress = Curves.easeInOut.transform(
+          ((_controller.value - 0.4) / 0.6).clamp(0.0, 1.0),
+        );
+
+        // Calculate how many characters should be visible
+        final int visibleChars = (widget.text.length * textProgress).round();
+        final String visibleText = widget.text.substring(0, visibleChars);
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The text appearing character by character
+            if (visibleText.isNotEmpty)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    visibleText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            // The arrow sliding in
+            const SizedBox(width: 8),
+            Transform.translate(
+              offset: Offset(-10 * (1 - arrowProgress), 0),
+              child: Opacity(
+                opacity: arrowProgress,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: const BoxDecoration(
+                    color: AppColors.limeLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward,
+                    size: 12,
+                    color: AppColors.darkCard,
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -675,7 +767,10 @@ class _EmptyHomeProducts extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     AppStrings.trOf(context, 'Start selling today'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.tabGray),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.tabGray,
+                    ),
                   ),
                 ),
               ],
@@ -737,9 +832,7 @@ class _ProductCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ProductImageView(
-              product: product,
-            ),
+            ProductImageView(product: product),
             Positioned(
               right: 10,
               top: 8,
@@ -888,8 +981,9 @@ class _SalesCard extends StatelessWidget {
         // Sales amount comes from credited wallet transactions; fall back to
         // delivered order totals when transactions are not available.
         final double walletSales = store.earnedIn(period);
-        final double orderSales =
-            OrderStore.instance.deliveredSalesForPeriod(period);
+        final double orderSales = OrderStore.instance.deliveredSalesForPeriod(
+          period,
+        );
         final double totalSales = walletSales > 0 ? walletSales : orderSales;
         // Order counts follow the selected period (created in that period),
         // grouped by current live order status.

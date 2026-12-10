@@ -99,7 +99,25 @@ class SellerProductRepository {
       ProductStore.instance.updateProduct(product);
       return product;
     }
-    final Product updated = await _api.updateProduct(product);
+
+    final List<String> imageUrls = <String>[
+      ...product.imageUrls
+          .map((String value) => value.trim())
+          .where((String value) => value.isNotEmpty),
+    ];
+    for (final ProductPhoto photo in product.photos.take(5)) {
+      imageUrls.add(await _uploader.upload(photo, userId: product.userId));
+    }
+    final List<String> mergedUrls = imageUrls
+        .where((String value) => value.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
+
+    final Product toSave = product.copyWith(
+      photos: const <ProductPhoto>[],
+      imageUrls: mergedUrls,
+    );
+    final Product updated = await _api.updateProduct(toSave);
     ProductStore.instance.updateProduct(updated);
     return updated;
   }

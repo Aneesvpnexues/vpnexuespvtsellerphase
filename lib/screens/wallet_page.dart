@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/wallet_store.dart';
 import '../l10n/app_strings.dart';
@@ -7,7 +8,6 @@ import '../data/currency.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
-import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
 /// "Wallet" — replica of Zeplin "Android Compact - 156"
@@ -57,75 +57,49 @@ class _WalletPageState extends State<WalletPage> {
                 child: PageHeader(title: AppStrings.trOf(context, 'Wallet')),
               ),
               const Positioned(left: 22, top: 65, child: _BalanceCard()),
-              if (Localizations.localeOf(context).languageCode == 'ta')
-                Positioned(
-                  left: 22,
-                  right: 22,
-                  top: 271,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final entry in [
-                        (0, 'All'),
-                        (1, 'Credited'),
-                        (2, 'Withdrawn'),
-                      ])
-                        ChoiceChip(
-                          label: Text(AppStrings.trOf(context, entry.$2)),
-                          selected: _filter == entry.$1,
-                          onSelected: (_) => setState(() => _filter = entry.$1),
-                          showCheckmark: false,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          labelStyle: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _filter == entry.$1 ? AppColors.limeAccent : AppColors.tabUnselectedText,
-                          ),
-                          backgroundColor: AppColors.dashboardBg,
-                          selectedColor: AppColors.chipActive,
-                          side: BorderSide.none,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.5)),
-                        ),
-                    ],
-                  ),
-                )
-              else ...[
-                Positioned(
-                  left: 22,
-                  top: 271,
-                  child: _Chip(
-                    width: 48.5,
-                    label: AppStrings.trOf(context, 'All'),
-                    selected: _filter == 0,
-                    onTap: () => setState(() => _filter = 0),
-                  ),
-                ),
-                Positioned(
-                  left: 91,
-                  top: 271,
-                  child: _Chip(
-                    width: 90,
-                    label: AppStrings.trOf(context, 'Credited'),
-                    selected: _filter == 1,
-                    onTap: () => setState(() => _filter = 1),
-                  ),
-                ),
-                Positioned(
-                  left: 202,
-                  top: 271,
-                  child: _Chip(
-                    width: 110.5,
-                    label: AppStrings.trOf(context, 'Withdrawn'),
-                    selected: _filter == 2,
-                    onTap: () => setState(() => _filter = 2),
-                  ),
-                ),
-              ],
               Positioned(
                 left: 22,
-                top: Localizations.localeOf(context).languageCode == 'ta' ? 332 : 320,
+                right: 22,
+                top: 271,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in [
+                      (0, 'All'),
+                      (1, 'Credited'),
+                      (2, 'Withdrawn'),
+                    ])
+                      ChoiceChip(
+                        label: Text(AppStrings.trOf(context, entry.$2)),
+                        selected: _filter == entry.$1,
+                        onSelected: (_) => setState(() => _filter = entry.$1),
+                        showCheckmark: false,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: _filter == entry.$1
+                              ? AppColors.limeAccent
+                              : AppColors.tabUnselectedText,
+                        ),
+                        backgroundColor: AppColors.dashboardBg,
+                        selectedColor: AppColors.chipActive,
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15.5),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 22,
+                top: 360,
                 child: _TransactionsCard(filter: _filter),
               ),
             ],
@@ -160,10 +134,7 @@ class _BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        WalletStore.instance,
-        GeoService.instance,
-      ]),
+      listenable: Listenable.merge([WalletStore.instance, GeoService.instance]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
         final double pending = store.pendingFromOrders;
@@ -215,26 +186,29 @@ class _BalanceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-Positioned(
-                left: 22,
-                top: 44,
-                child: Text(
-                  formatCurrency(store.withdrawalBalance, countryCode: GeoService.instance.countryCode),
-                  style: AppTextStyles.balanceAmount,
-                ),
-              ),
-              if (pending > 0)
                 Positioned(
-                  left: 21,
-                  top: 95,
+                  left: 22,
+                  top: 44,
                   child: Text(
-                    '${formatCurrency(pending, countryCode: GeoService.instance.countryCode)} more coming '
-                    'from orders in prog.',
-                    style: AppTextStyles.balanceSub.copyWith(
-                      color: AppColors.balanceSoft,
+                    formatCurrency(
+                      store.withdrawalBalance,
+                      countryCode: GeoService.instance.countryCode,
                     ),
+                    style: AppTextStyles.balanceAmount,
                   ),
                 ),
+                if (pending > 0)
+                  Positioned(
+                    left: 21,
+                    top: 95,
+                    child: Text(
+                      '${formatCurrency(pending, countryCode: GeoService.instance.countryCode)} more coming '
+                      'from orders in prog.',
+                      style: AppTextStyles.balanceSub.copyWith(
+                        color: AppColors.balanceSoft,
+                      ),
+                    ),
+                  ),
                 Positioned(
                   left: 21,
                   top: 126,
@@ -244,10 +218,7 @@ Positioned(
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            AppStrings.trOf(
-                              context,
-                              'Withdrawals coming soon',
-                            ),
+                            AppStrings.trOf(context, 'Withdrawals coming soon'),
                           ),
                           duration: const Duration(seconds: 2),
                         ),
@@ -299,7 +270,11 @@ Positioned(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.north_east, size: 14, color: AppColors.surface),
+                          Icon(
+                            Icons.north_east,
+                            size: 14,
+                            color: AppColors.surface,
+                          ),
                           SizedBox(width: 6),
                           Text(
                             AppStrings.trOf(context, 'Transactions'),
@@ -315,59 +290,6 @@ Positioned(
           ),
         );
       },
-    );
-  }
-}
-
-/// Filter chip (Zeplin 156): y327, h31 r15.5 — the selected pill uses the
-/// chipActive fill, lime label and a stronger shadow; the others are
-/// bg-filled with a soft shadow. Pill widths are fixed from the design
-/// (48.5 / 90 / 110.5) rather than padding-derived.
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.width,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final double width;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: HoverPress.chip(
-        child: Container(
-          width: width,
-          height: 31,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.chipActive : AppColors.dashboardBg,
-            borderRadius: BorderRadius.circular(15.5),
-            boxShadow: [
-              BoxShadow(
-                color: selected
-                    ? const Color(0x4D000000)
-                    : const Color(0x1A000000),
-                blurRadius: selected ? 13 : 16,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Text(
-            label,
-            style: selected
-                ? AppTextStyles.chipActiveLabel
-                : AppTextStyles.chipLabel.copyWith(
-                    color: AppColors.tabUnselectedText,
-                  ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -419,18 +341,28 @@ class _TransactionsCard extends StatelessWidget {
     return '${date.day} ${_months[date.month - 1]} ${date.year}';
   }
 
-static _Txn _txnFromRow(Map<String, dynamic> row) {
+  static _Txn _txnFromRow(Map<String, dynamic> row) {
     final bool credit = (row['type'] ?? '').toString() == 'credit';
     final double amount = row['amount'] is num
         ? (row['amount'] as num).toDouble()
         : double.tryParse((row['amount'] ?? '').toString()) ?? 0;
-    final String amountStr =
-        '${credit ? '+' : '-'}${formatCurrency(amount)}';
+    final String amountStr = '${credit ? '+' : '-'}${formatCurrency(amount)}';
+
+    // OBS-004 FIX: Check for order_id/reference first, then fallback to title
+    final String rawTitle = (row['title'] ?? '').toString();
+    final String ref = (row['order_id'] ?? row['reference'] ?? row['id'] ?? '')
+        .toString();
+
+    // If a reference exists, format it nicely. E.g. "Order #1234" or just "Ref: 1234"
+    final String displayTitle = ref.isNotEmpty
+        ? 'Ref: $ref'
+        : (rawTitle.isNotEmpty ? rawTitle : 'Transaction');
+
     return _Txn(
       icon: credit ? Icons.south_west : Icons.north_east,
       tileColor: credit ? AppColors.listIconTile : AppColors.logoutTile,
       ink: credit ? AppColors.walletCredit : AppColors.logoutInk,
-      title: (row['title'] ?? '').toString(),
+      title: displayTitle, // Fixed title
       date: _formatDate(row['created_at']),
       amount: amountStr,
       credit: credit,
@@ -442,10 +374,11 @@ static _Txn _txnFromRow(Map<String, dynamic> row) {
     return ListenableBuilder(
       listenable: WalletStore.instance,
       builder: (context, _) {
-        final List<Map<String, dynamic>> rows =
-            WalletStore.instance.transactionsFor(filter);
-        final List<_Txn> visible =
-            rows.map(_txnFromRow).toList(growable: false);
+        final List<Map<String, dynamic>> rows = WalletStore.instance
+            .transactionsFor(filter);
+        final List<_Txn> visible = rows
+            .map(_txnFromRow)
+            .toList(growable: false);
         return Container(
           width: 368,
           height: 290,
@@ -535,7 +468,7 @@ class _TxnRow extends StatelessWidget {
   static const _title = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w700,
-    height: 1.0,
+    height: 1.2,
     color: AppColors.textPrimary,
   );
   static const _date = TextStyle(
@@ -557,34 +490,264 @@ class _TxnRow extends StatelessWidget {
     color: AppColors.textPrimary,
   );
 
+  Future<void> _showDetails(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true, // Allows the bottom sheet to expand if needed
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag handle indicator
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              // Header
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: txn.tileColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(txn.icon, size: 24, color: txn.ink),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.trOf(sheetContext, 'Transaction details'),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          txn.credit
+                              ? AppStrings.trOf(sheetContext, 'Money Credited')
+                              : AppStrings.trOf(
+                                  sheetContext,
+                                  'Money Withdrawn',
+                                ),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.listSubtitle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Amount pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: txn.credit
+                          ? AppColors.listIconTile
+                          : AppColors.logoutTile,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      txn.amount,
+                      style: txn.credit ? _amountCredit : _amountDebit,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Receipt style details
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    _DetailRow(
+                      label: AppStrings.trOf(sheetContext, 'Reference ID'),
+                      value: txn.title.replaceAll('Ref: ', ''), // Clean ID
+                      allowWrap: true,
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    _DetailRow(
+                      label: AppStrings.trOf(sheetContext, 'Date'),
+                      value: txn.date,
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Copy Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: txn.title.replaceAll('Ref: ', '')),
+                    );
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            AppStrings.trOf(context, 'Reference copied'),
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.copy_outlined, size: 18),
+                  label: Text(AppStrings.trOf(sheetContext, 'Copy reference')),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 22,
-          top: 0,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: txn.tileColor,
-              borderRadius: BorderRadius.circular(10),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showDetails(context),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 22,
+            top: 0,
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: txn.tileColor,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(txn.icon, size: 16, color: txn.ink),
             ),
-            child: Icon(txn.icon, size: 16, color: txn.ink),
           ),
-        ),
-        Positioned(left: 67, top: 3.5, child: Text(txn.title, style: _title)),
-        Positioned(left: 67, top: 19.5, child: Text(txn.date, style: _date)),
-        Positioned(
-          right: 21,
-          top: 15,
-          child: Text(
-            txn.amount,
-            style: txn.credit ? _amountCredit : _amountDebit,
+          Positioned(
+            left: 67,
+            top: 3.5,
+            right: 96,
+            child: Text(
+              txn.title,
+              style: _title,
+              maxLines: 1,
+              overflow: TextOverflow
+                  .ellipsis, // This ensures it truncates cleanly with "..."
+            ),
           ),
+          Positioned(
+            left: 67,
+            top: 21.5,
+            right: 96,
+            child: Text(
+              txn.date,
+              style: _date,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Positioned(
+            right: 21,
+            top: 15,
+            child: Text(
+              txn.amount,
+              style: txn.credit ? _amountCredit : _amountDebit,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    this.allowWrap = false,
+  });
+
+  final String label;
+  final String value;
+  final bool allowWrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: allowWrap
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: AppColors.listSubtitle),
         ),
+        const Spacer(),
+        if (allowWrap)
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          )
+        else
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
       ],
     );
   }

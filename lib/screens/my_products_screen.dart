@@ -76,7 +76,7 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
         final products = _visibleProducts(allProducts);
         final double promoTop = products.isEmpty
             ? 430
-            : 247 + products.length * 129 + 2;
+            : 247 + products.length * 129 + 24;
         final double contentHeight = math.max(
           MyProductsScreen.designHeight,
           promoTop + 126 + 88 + 29,
@@ -196,7 +196,10 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final String countLabel = productCount == 1
         ? AppStrings.trOf(context, '1 Product')
-        : AppStrings.trOf(context, '{count} Products').replaceAll('{count}', '$productCount');
+        : AppStrings.trOf(
+            context,
+            '{count} Products',
+          ).replaceAll('{count}', '$productCount');
     return Container(
       width: 368,
       height: 45,
@@ -292,7 +295,10 @@ class _FilterTabs extends StatelessWidget {
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: active ? Colors.white : Colors.transparent,
                     borderRadius: const BorderRadius.all(Radius.circular(23)),
@@ -335,13 +341,13 @@ class _FilterTabs extends StatelessWidget {
     final double pillLeft = switch (selected) {
       _ProductFilter.all => 4,
       _ProductFilter.active => 112,
-      _ProductFilter.outOfStock => 190,
+      _ProductFilter.outOfStock => 194,
       _ProductFilter.draft => 298,
     };
     final double pillWidth = switch (selected) {
       _ProductFilter.all => 99,
       _ProductFilter.active => 60,
-      _ProductFilter.outOfStock => 89,
+      _ProductFilter.outOfStock => 95,
       _ProductFilter.draft => 58,
     };
 
@@ -369,46 +375,78 @@ class _FilterTabs extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 4, top: 0, width: 99, height: 45,
+            left: 4,
+            top: 0,
+            width: 99,
+            height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-all'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.all),
               child: HoverPress.chip(
-                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.all.label), style: styleFor(_ProductFilter.all))),
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.all.label),
+                    style: styleFor(_ProductFilter.all),
+                  ),
+                ),
               ),
             ),
           ),
           Positioned(
-            left: 103, top: 0, width: 85, height: 45,
+            left: 103,
+            top: 0,
+            width: 85,
+            height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-active'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.active),
               child: HoverPress.chip(
-                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.active.label), style: styleFor(_ProductFilter.active))),
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.active.label),
+                    style: styleFor(_ProductFilter.active),
+                  ),
+                ),
               ),
             ),
           ),
           Positioned(
-            left: 188, top: 0, width: 106, height: 45,
+            left: 188,
+            top: 0,
+            width: 106,
+            height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-out-of-stock'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.outOfStock),
               child: HoverPress.chip(
-                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.outOfStock.label), style: styleFor(_ProductFilter.outOfStock))),
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.outOfStock.label),
+                    style: styleFor(_ProductFilter.outOfStock),
+                  ),
+                ),
               ),
             ),
           ),
           Positioned(
-            left: 294, top: 0, width: 70, height: 45,
+            left: 294,
+            top: 0,
+            width: 70,
+            height: 45,
             child: GestureDetector(
               key: const ValueKey('products-filter-draft'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(_ProductFilter.draft),
               child: HoverPress.chip(
-                child: Center(child: Text(AppStrings.trOf(context, _ProductFilter.draft.label), style: styleFor(_ProductFilter.draft))),
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.draft.label),
+                    style: styleFor(_ProductFilter.draft),
+                  ),
+                ),
               ),
             ),
           ),
@@ -535,6 +573,22 @@ class _ProductRow extends StatelessWidget {
   /// Quick actions for the listing. Tapping the row opens the details page,
   /// so the ⋮ button is what offers Edit — kept as a bottom sheet so more
   /// actions can be added later without changing the row layout.
+  Future<void> _publishProduct(BuildContext context) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String successMessage = AppStrings.trOf(context, 'Product published');
+    final String errorMessage = AppStrings.trOf(
+      context,
+      'Could not publish product. Please try again.',
+    );
+    try {
+      final Product updated = product.copyWith(status: ProductStatus.active);
+      await SellerProductRepository().updateProduct(updated);
+      messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage)));
+    }
+  }
+
   void _showRowMenu(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -556,6 +610,21 @@ class _ProductRow extends StatelessWidget {
                 style: const TextStyle(fontSize: 12, color: Color(0x7A000000)),
               ),
               const SizedBox(height: 8),
+              if (product.status == ProductStatus.draft)
+                ListTile(
+                  key: ValueKey('my-product-publish-${product.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.publish_outlined,
+                    size: 20,
+                    color: AppColors.darkGreenInk,
+                  ),
+                  title: Text(AppStrings.trOf(context, 'Publish')),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _publishProduct(context);
+                  },
+                ),
               ListTile(
                 key: const ValueKey('my-product-edit'),
                 contentPadding: EdgeInsets.zero,
@@ -564,7 +633,7 @@ class _ProductRow extends StatelessWidget {
                   size: 20,
                   color: AppColors.darkGreenInk,
                 ),
-                title: const Text('Edit product'),
+                title: Text(AppStrings.trOf(context, 'Edit product')),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   goToEditProduct(context, product);
@@ -579,7 +648,7 @@ class _ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool showPublish = product.status == ProductStatus.draft;
+    // ✅ FIX for OBS-001: Removed `showPublish` variable to prevent inline button.
     return GestureDetector(
       key: ValueKey('my-product-${product.id}'),
       behavior: HitTestBehavior.opaque,
@@ -632,6 +701,7 @@ class _ProductRow extends StatelessWidget {
               right: 96,
               bottom: 6,
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -645,11 +715,15 @@ class _ProductRow extends StatelessWidget {
                     product.quantityLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Color(0x7A000000)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0x7A000000),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   _StatusPill(status: product.status),
                   const Spacer(),
+                  // ✅ FIX for OBS-001: Always show the stats row, never the inline Publish button.
                   Row(
                     children: [
                       const Icon(
@@ -743,28 +817,6 @@ class _ProductRow extends StatelessWidget {
                 ),
               ),
             ),
-            if (showPublish)
-              Positioned(
-                left: 122,
-                bottom: 4,
-                child: Container(
-                  width: 114,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.darkCard,
-                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                  ),
-                  child: Text(
-                    AppStrings.trOf(context, 'Publish'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -784,9 +836,7 @@ class _ProductImage extends StatelessWidget {
       height: 102,
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(14)),
-        child: ProductImageView(
-          product: product,
-        ),
+        child: ProductImageView(product: product),
       ),
     );
   }
@@ -1009,7 +1059,10 @@ class _PromoCard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: HoverPress.button(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xFF0D3B20),
                     borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -1031,7 +1084,8 @@ class _PromoCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Flexible(
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: Text(
                           AppStrings.trOf(context, 'Add product'),
                           style: const TextStyle(
@@ -1040,9 +1094,6 @@ class _PromoCard extends StatelessWidget {
                             color: Colors.white,
                             height: 1.2,
                           ),
-                          softWrap: true,
-                          maxLines: 2,
-                          overflow: TextOverflow.visible,
                         ),
                       ),
                     ],
