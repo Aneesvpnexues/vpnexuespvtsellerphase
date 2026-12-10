@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../data/notification_preferences_store.dart';
+import '../data/notification_store.dart';
 import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/review_store.dart';
+import '../data/sales_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
+import '../data/user_store.dart';
 import '../data/wallet_store.dart';
 import '../l10n/app_languages.dart';
 import '../l10n/app_strings.dart';
@@ -65,6 +69,10 @@ class SettingsScreen extends StatelessWidget {
                     await OrderStore.instance.clear();
                     SellerProfileStore.instance.reset();
                     WalletStore.instance.reset();
+                    await NotificationStore.instance.clear();
+                    SalesStore.instance.clear();
+                    ReviewStore.instance.clearAll();
+                    UserStore.instance.clear();
 
                     SessionStore.instance.endSession();
 

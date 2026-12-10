@@ -121,6 +121,12 @@ class NotificationStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> clear() async {
+    _readIds.clear();
+    await _persist();
+    notifyListeners();
+  }
+
   Future<void> _persist() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
