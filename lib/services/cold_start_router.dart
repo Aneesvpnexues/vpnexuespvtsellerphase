@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/seller_product_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
@@ -52,6 +54,10 @@ enum ColdStart {
 class ColdStartRouter {
   const ColdStartRouter._();
 
+  /// TEMPORARY DEV BYPASS: skip login/auth gate for UI bugfix work.
+  /// Set to `false` (or remove this block) to restore normal login flow.
+  static const bool kTempBypassLogin = false;
+
   /// Where this launch continues, decided purely from what this device has
   /// persisted. No awaits, no network.
   ///
@@ -75,7 +81,12 @@ class ColdStartRouter {
     if (!SplashScreen.hasSeenSplash) return ColdStart.firstRunSplash;
 
     final SessionStore session = SessionStore.instance;
-    if (!session.isAuthenticated) return ColdStart.welcome;
+    if (!session.isAuthenticated) {
+      // TEMPORARY DEV BYPASS: open Home without login for UI work.
+      // Restore normal behavior by setting kTempBypassLogin = false.
+      if (kTempBypassLogin) return ColdStart.home;
+      return ColdStart.welcome;
+    }
 
     // Login (OTP) sessions — and any session from an older build that
     // recorded no method — open Home outright: a seller who signed in is
@@ -182,6 +193,14 @@ class ColdStartRouter {
         await SellerProductRepository().refresh(ProductStore.instance);
       } catch (_) {
         // Offline start: Home keeps whatever is cached locally.
+      }
+
+      // Orders too — OrderStore is the single list My Orders, Order
+      // Details, the pickup-code and confirmation screens read from.
+      try {
+        await SellerOrderRepository().refresh(OrderStore.instance);
+      } catch (_) {
+        // Offline start: My Orders keeps the sample or cached orders.
       }
 
       // Pull the wallet ledger in the background — Profile reads it later.

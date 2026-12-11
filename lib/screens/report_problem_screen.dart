@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/app_storage.dart';
 import '../theme/app_colors.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
@@ -131,13 +133,76 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     super.initState();
     _orderId = TextEditingController();
     _description = TextEditingController();
+    _orderId.addListener(_saveDraft);
+    _description.addListener(_saveDraft);
+    _restoreDraft();
   }
 
   @override
   void dispose() {
+    _saveDraft();
+    _orderId.removeListener(_saveDraft);
+    _description.removeListener(_saveDraft);
     _orderId.dispose();
     _description.dispose();
     super.dispose();
+  }
+
+  void _restoreDraft() {
+    final KeyValueStore? storage = AppStorage.current;
+    if (storage == null) return;
+    final String? raw = storage.readString(StorageKeys.reportProblemDraftKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final Map<String, dynamic> draft =
+          jsonDecode(raw) as Map<String, dynamic>;
+      final String? topic = draft['topic'] as String?;
+      final String? contact = draft['contact'] as String?;
+      final String orderId = draft['orderId'] as String? ?? '';
+      final String description = draft['description'] as String? ?? '';
+      final String? photoBase64 = draft['photoBase64'] as String?;
+      Uint8List? photo;
+      if (photoBase64 != null && photoBase64.isNotEmpty) {
+        photo = base64Decode(photoBase64);
+      }
+      if (!mounted) return;
+      setState(() {
+        _topic = topic;
+        _contact = contact;
+        _photo = photo;
+      });
+      _orderId.value = TextEditingValue(
+        text: orderId,
+        selection: TextSelection.collapsed(offset: orderId.length),
+      );
+      _description.value = TextEditingValue(
+        text: description,
+        selection: TextSelection.collapsed(offset: description.length),
+      );
+    } catch (_) {
+      // Corrupt draft — ignore and start fresh.
+    }
+  }
+
+  void _saveDraft() {
+    final KeyValueStore? storage = AppStorage.current;
+    if (storage == null) return;
+    final Map<String, Object?> draft = <String, Object?>{
+      'topic': _topic,
+      'contact': _contact,
+      'orderId': _orderId.text,
+      'description': _description.text,
+      'photoBase64': _photo == null ? null : base64Encode(_photo!),
+    };
+    storage
+        .writeString(StorageKeys.reportProblemDraftKey, jsonEncode(draft))
+        .ignore();
+  }
+
+  void _clearDraft() {
+    final KeyValueStore? storage = AppStorage.current;
+    if (storage == null) return;
+    storage.remove(StorageKeys.reportProblemDraftKey).ignore();
   }
 
   void _showMessage(String message) {
@@ -166,6 +231,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     }
     if (!mounted || bytes == null) return;
     setState(() => _photo = bytes);
+    _saveDraft();
   }
 
   Future<void> _submit() async {
@@ -207,7 +273,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         ],
       ),
     );
-    if (done == true && mounted) Navigator.of(context).maybePop();
+    if (done == true) {
+      _clearDraft();
+      if (mounted) Navigator.of(context).maybePop();
+    }
   }
 
   @override
@@ -253,7 +322,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 21,
                   textWidth: 34,
                   selected: _topic == 'Order',
-                  onTap: () => setState(() => _topic = 'Order'),
+                  onTap: () {
+                    setState(() => _topic = 'Order');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -266,7 +338,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 21.5,
                   textWidth: 47,
                   selected: _topic == 'Product',
-                  onTap: () => setState(() => _topic = 'Product'),
+                  onTap: () {
+                    setState(() => _topic = 'Product');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -279,7 +354,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 19,
                   textWidth: 52,
                   selected: _topic == 'Payment',
-                  onTap: () => setState(() => _topic = 'Payment'),
+                  onTap: () {
+                    setState(() => _topic = 'Payment');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -292,7 +370,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 22,
                   textWidth: 50,
                   selected: _topic == 'Account',
-                  onTap: () => setState(() => _topic = 'Account'),
+                  onTap: () {
+                    setState(() => _topic = 'Account');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -305,7 +386,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 28,
                   textWidth: 34,
                   selected: _topic == 'Other',
-                  onTap: () => setState(() => _topic = 'Other'),
+                  onTap: () {
+                    setState(() => _topic = 'Other');
+                    _saveDraft();
+                  },
                 ),
               ),
               const Positioned(
@@ -416,7 +500,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 child: _PhotoTile(
                   photo: _photo,
                   onTap: _pickPhoto,
-                  onRemove: () => setState(() => _photo = null),
+                  onRemove: () {
+                    setState(() => _photo = null);
+                    _saveDraft();
+                  },
                 ),
               ),
               const Positioned(
@@ -448,7 +535,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textWidth: 44,
                   filled: false,
                   selected: _contact == 'Call me',
-                  onTap: () => setState(() => _contact = 'Call me'),
+                  onTap: () {
+                    setState(() => _contact = 'Call me');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -461,7 +551,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 18.5,
                   textWidth: 62,
                   selected: _contact == 'WhatsApp',
-                  onTap: () => setState(() => _contact = 'WhatsApp'),
+                  onTap: () {
+                    setState(() => _contact = 'WhatsApp');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(
@@ -474,7 +567,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   textLeft: 22,
                   textWidth: 32,
                   selected: _contact == 'Email',
-                  onTap: () => setState(() => _contact = 'Email'),
+                  onTap: () {
+                    setState(() => _contact = 'Email');
+                    _saveDraft();
+                  },
                 ),
               ),
               Positioned(

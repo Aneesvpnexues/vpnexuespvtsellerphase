@@ -1,7 +1,12 @@
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../data/currency.dart';
+import '../data/demo_orders.dart';
 import '../data/order_store.dart';
+import '../data/seller_order_repository.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -9,15 +14,24 @@ import '../widgets/app_navigation.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/hover_press.dart';
+import '../widgets/order_item_image.dart';
 import '../widgets/page_header.dart';
 import 'order_details_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
-  const MyOrdersScreen({super.key});
+  const MyOrdersScreen({super.key, this.focusOrderIds, this.focusStatus});
 
   static const double designWidth = 412;
   static const double designHeight = 1154;
   static const double trimTop = 49;
+
+  /// Set when opened from a notification: show only these order ids when
+  /// present. Falls back to the status filter when no ids were supplied.
+  final List<String>? focusOrderIds;
+
+  /// Status of the notification that opened this list (e.g. pending "new"
+  /// orders). Ids take precedence; the status is the reliable fallback.
+  final OrderStatus? focusStatus;
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -26,6 +40,8 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   _OrderFilter _filter = _OrderFilter.all;
   _OrderSort _sort = _OrderSort.newest;
+  late final Set<String> _focusOrderIds;
+  late final OrderStatus? _focusStatus;
 
   final TextEditingController _searchController =
       TextEditingController();
@@ -35,11 +51,17 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    _focusOrderIds = Set<String>.from(widget.focusOrderIds ?? const <String>[]);
+    _focusStatus = widget.focusStatus;
+    if (_focusStatus != null) {
+      _filter = _filterForStatus(_focusStatus);
+    }
     OrderStore.instance.addListener(_onOrdersChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _syncDemoOrdersToStore();
+        _syncOrdersToStore();
+        _refreshFromSupabase();
       }
     });
   }
@@ -54,7 +76,28 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _onOrdersChanged() {
     if (mounted) {
       setState(() {});
-      _syncDemoOrdersToStore();
+      _syncOrdersToStore();
+    }
+  }
+
+  /// Maps a status carried by a notification to the matching tab, so a
+  /// "new orders" tap cannot land on accepted or delivered orders.
+  _OrderFilter _filterForStatus(OrderStatus? status) => switch (status) {
+    OrderStatus.pending => _OrderFilter.pending,
+    OrderStatus.accepted => _OrderFilter.active,
+    OrderStatus.confirmed => _OrderFilter.confirmed,
+    _ => _OrderFilter.all,
+  };
+
+  /// Loads the orders this screen lists: the sample catalog first (so the
+  /// list is never blank), then Supabase. Mirrors `_refreshFromSupabase` on
+  /// My Products — a failure keeps whatever is already on screen.
+  Future<void> _refreshFromSupabase() async {
+    try {
+      await SellerOrderRepository().refresh(OrderStore.instance);
+    } catch (_) {
+      // Offline or backend unreachable — the list already holds whatever
+      // the repository restored.
     }
   }
 
@@ -75,19 +118,70 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 
   String _statusOf(_Order order) =>
-      OrderStore.instance.statusFor(order.orderId)?.label ??
-      order.status;
+      (OrderStore.instance.statusFor(order.orderId) ?? order.order.status)
+          .label;
 
-  /// Feeds the demo-orders counter ([OrderStore.setDemoActiveOrdersCount])
-  /// from the seeded list so the home/stats surfaces that read
-  /// [OrderStore.activeOrdersCount] show a non-zero seller while the
-  /// backend has not reported orders yet.
-  void _syncDemoOrdersToStore() {
-    final activeCount = _orders.where(
-      (order) => _statusOf(order) == 'Accepted',
-    ).length;
+  /// Every loaded order, projected onto the row view-model.
+  ///
+  /// This is the *only* list the page renders, and each row derives its item
+  /// count, thumbnails and total from that order's own item lines — the same
+  /// lines Order Details renders — so the two screens cannot disagree
+  /// (BUG-015).
+  List<_Order> get _orders => <_Order>[
+    for (final Order order in OrderStore.instance.orders) _Order(order),
+  ];
 
-    OrderStore.instance.setDemoActiveOrdersCount(activeCount);
+  /// Publishes the orders this screen actually shows (with the persisted
+  /// status moves applied) as the single source for dashboard and
+  /// notification counts. No separate counter is kept.
+  void _syncOrdersToStore() {
+    OrderStore.instance.setFeed(<OrderSummary>[
+      for (final _Order order in _orders)
+        OrderSummary(
+          orderId: order.orderId,
+          status: OrderStatus.parseLabel(_statusOf(order)),
+        ),
+    ]);
+  }
+
+  /// Notification focus: exact ids win, otherwise the status is the filter.
+  bool _matchesFocus(_Order order) {
+    if (_focusOrderIds.isNotEmpty && !_focusOrderIds.contains(order.orderId)) {
+      return false;
+    }
+    if (_focusStatus != null &&
+        OrderStatus.parseLabel(_statusOf(order)) != _focusStatus) {
+      return false;
+    }
+    return true;
+  }
+
+  void _seedDemoOrdersIfNeeded() {
+    if (OrderStore.instance.orders.isNotEmpty) return;
+    final DateTime now = DateTime.now();
+    final List<Order> demoOrders = <Order>[
+      for (int i = 0; i < _orders.length; i++)
+        _demoToStoreOrder(_orders[i], i, now),
+    ];
+    OrderStore.instance.setOrders(demoOrders);
+  }
+
+  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
+    final OrderStatus status = OrderStatus.parseLabel(order.status);
+    final DateTime createdAt = now.subtract(Duration(days: index));
+    return Order(
+      id: index + 1,
+      orderId: order.orderId,
+      buyerId: 'demo-buyer-$index',
+      sellerId: 'demo-seller',
+      totalAmount: order.amount.toDouble(),
+      deliveryCharges: 0,
+      status: status,
+      pickupType: PickupType.buyerPickup,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+      buyerName: order.store,
+    );
   }
 
   /// Checks whether an order matches the search query.
@@ -108,6 +202,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       order.orderId,
       order.orderId.replaceAll('#', ''),
       order.date,
+      order.createdLabel,
       order.items,
       order.price,
       order.amount.toString(),
@@ -122,7 +217,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   List<_Order> get _visibleOrders {
     final indexed = <(int, _Order)>[
       for (final (index, order) in _orders.indexed)
-        if (_filter.matches(_statusOf(order)) &&
+        if (_matchesFocus(order) &&
+            _filter.matches(_statusOf(order)) &&
             _matchesSearch(order))
           (index, order),
     ];
@@ -193,6 +289,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final orders = _visibleOrders;
+    // The artboard grows with the row count so orders past the design
+    // height scroll into view instead of being clipped away.
+    final double contentHeight = math.max(
+      MyOrdersScreen.designHeight,
+      orders.isEmpty ? MyOrdersScreen.designHeight : 241 + orders.length * 166.0 + 40,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
@@ -203,7 +305,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             Positioned.fill(
               child: DesignCanvas(
                 designWidth: MyOrdersScreen.designWidth,
-                designHeight: MyOrdersScreen.designHeight,
+                designHeight: contentHeight,
                 trimTop: MyOrdersScreen.trimTop,
                 child: Stack(
                   children: [
@@ -341,124 +443,94 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 }
 
-/// One order in the list.
+/// One order in the list — a thin projection over the stored [Order].
+///
+/// Nothing here is authored data: every field is derived from the order the
+/// store holds, so the count on this row is by construction the same count
+/// Order Details renders (BUG-015).
 class _Order {
-  const _Order({
-    required this.store,
-    required this.orderId,
-    required this.date,
-    required this.recency,
-    required this.iconBg,
-    this.iconColor = const Color(0xFF5A4A1A),
-    required this.items,
-    required this.thumbImages,
-    required this.extra,
-    required this.price,
-    required this.amount,
-    required this.status,
-  });
+  _Order(this.order) {
+    final Color tile = _tileColors[_tileIndex(order.orderId)];
+    iconBg = tile;
+    iconColor =
+        tile == AppColors.darkCard ? Colors.white : const Color(0xFF5A4A1A);
+  }
 
-  final String store;
-  final String orderId;
-  final String date;
-  final int recency;
-  final Color iconBg;
-  final Color iconColor;
-  final String items;
-  final List<String> thumbImages;
-  final String extra;
-  final String price;
-  final int amount;
-  final String status;
+  final Order order;
+
+  /// Tile colours cycled by order id, so the list keeps its varied look
+  /// without any particular order being special-cased.
+  static const List<Color> _tileColors = <Color>[
+    AppColors.orderYellowBg,
+    AppColors.orderBlueBg,
+    AppColors.darkCard,
+    AppColors.attentionRedBg,
+    AppColors.orderPurpleBg,
+  ];
+
+  static int _tileIndex(String orderId) {
+    if (orderId.isEmpty) return 0;
+    int hash = 0;
+    for (final int unit in orderId.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return hash % _tileColors.length;
+  }
+
+  late final Color iconBg;
+  late final Color iconColor;
+
+  String get store =>
+      (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
+
+  String get orderId => order.orderId;
+
+  /// Same timestamp and timezone handling as Order Details (BUG-019):
+  /// completed orders show the completion instant, everything else shows
+  /// `createdAt`, rendered once through [DemoOrders.formatDateTime].
+  String get date {
+    final OrderStore store = OrderStore.instance;
+    final OrderStatus status =
+        store.statusFor(order.orderId) ?? order.status;
+    final DateTime? timestamp = store.displayTimestampFor(order, status: status);
+    return timestamp == null ? '' : DemoOrders.formatDateTime(timestamp);
+  }
+
+  /// Creation timestamp label, kept separate from [date] so searching still
+  /// matches an order by when it was placed even when a completed order now
+  /// displays its completion time instead.
+  String get createdLabel => order.createdAt == null
+      ? ''
+      : DemoOrders.formatDateTime(order.createdAt!);
+
+  /// Order number used by newest/oldest sorting (#NX4582 -> 4582); falls
+  /// back to the creation instant for ids without digits.
+  int get recency {
+    final int digits =
+        int.tryParse(orderId.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    if (digits != 0) return digits;
+    return order.createdAt?.millisecondsSinceEpoch ?? 0;
+  }
+
+  /// Item count label — the order's own line count, the same number the
+  /// Order Items card draws.
+  String get items => '${order.itemCount} items';
+
+  /// First three product photos, like the design tile.
+  List<String> get thumbImages => <String>[
+    for (final OrderItem item in order.items.take(3)) item.imageUrl ?? '',
+  ];
+
+  /// Overflow chip shown when the order has more than three products.
+  String get extra =>
+      order.itemCount > 3 ? '+${order.itemCount - 3}' : '';
+
+  String get price => formatCurrency(order.finalTotal);
+
+  double get amount => order.finalTotal;
+
+  String get status => order.status.label;
 }
-
-const _orders = <_Order>[
-  _Order(
-    store: 'Akash Stores',
-    orderId: '#NX4582',
-    date: '12 Mar 2024, 10:30 AM',
-    recency: 4582,
-    iconBg: AppColors.orderYellowBg,
-    items: '4 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+1',
-    price: '\u20B92,400',
-    amount: 2400,
-    status: 'Accepted',
-  ),
-  _Order(
-    store: 'Hotel Green Leaf',
-    orderId: '#NX4581',
-    date: '12 Mar 2024, 4:20 AM',
-    recency: 4581,
-    iconBg: AppColors.orderBlueBg,
-    items: '2 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-    ],
-    extra: '',
-    price: '\u20B91,400',
-    amount: 1400,
-    status: 'Accepted',
-  ),
-  _Order(
-    store: 'Annapoorna Mess',
-    orderId: '#NX4580',
-    date: '9 Mar 2024, 1:20 PM',
-    recency: 4580,
-    iconBg: AppColors.darkCard,
-    iconColor: Colors.white,
-    items: '5 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+2',
-    price: '\u20B93,400',
-    amount: 3400,
-    status: 'Pending',
-  ),
-  _Order(
-    store: 'Daily Needs',
-    orderId: '#NX4579',
-    date: '12 Mar 2024, 4:20 AM',
-    recency: 4579,
-    iconBg: AppColors.attentionRedBg,
-    items: '4 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '+1',
-    price: '\u20B93,000',
-    amount: 3000,
-    status: 'Confirmed',
-  ),
-  _Order(
-    store: 'Daily Needs',
-    orderId: '#NX4578',
-    date: '12 Mar 2024, 4:20 AM',
-    recency: 4578,
-    iconBg: AppColors.orderPurpleBg,
-    items: '3 items',
-    thumbImages: [
-      'assets/order/tomatoes.png',
-      'assets/order/chillies.png',
-      'assets/order/chillies2.png',
-    ],
-    extra: '',
-    price: '\u20B93,500',
-    amount: 3500,
-    status: 'Delivered',
-  ),
-];
 
 enum _OrderFilter {
   all('All'),
@@ -1054,24 +1126,18 @@ class _OrderBlock extends StatelessWidget {
                       color: const Color(0x12000000),
                     ),
                   ),
-                  child: Image.asset(
-                    thumbImages[i],
+                  child: OrderItemImage(
                     key: ValueKey<String>(
                       'order-thumb-$i',
                     ),
+                    imageUrl: thumbImages[i],
                     width: 46,
                     height: 46,
-                    fit: BoxFit.cover,
-                    errorBuilder: (
-                      context,
-                      error,
-                      stackTrace,
-                    ) =>
-                        const Icon(
-                          Icons.eco_outlined,
-                          size: 20,
-                          color: Colors.white,
-                        ),
+                    fallback: const Icon(
+                      Icons.eco_outlined,
+                      size: 20,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

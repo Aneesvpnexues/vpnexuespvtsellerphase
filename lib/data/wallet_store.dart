@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 
 import 'supabase_product_api.dart';
 
@@ -23,7 +23,7 @@ extension WalletPeriodLabel on WalletPeriod {
 ///
 /// All-time getters (withdrawal balance, total earned) never depend on
 /// [period]; period-scoped getters (periodEarned, periodOrders) follow the
-/// selected [WalletPeriod] — same filter idea as [SalesStore].
+/// selected [WalletPeriod] â€” same filter idea as [SalesStore].
 class WalletStore extends ChangeNotifier {
   WalletStore();
 
@@ -47,7 +47,7 @@ class WalletStore extends ChangeNotifier {
 
   /// Fetches this seller's transactions from Supabase.
   ///
-  /// Never throws — on failure keeps whatever was already loaded so the
+  /// Never throws â€” on failure keeps whatever was already loaded so the
   /// Profile screen stays usable offline.
   Future<void> refresh() async {
     if (_loading) return;
@@ -78,7 +78,7 @@ class WalletStore extends ChangeNotifier {
   // All-time (never period-scoped)
   // ---------------------------------------------------------------------------
 
-  /// Money currently withdrawable: lifetime credits − lifetime withdrawals.
+  /// Money currently withdrawable: lifetime credits âˆ’ lifetime withdrawals.
   double get withdrawalBalance {
     double balance = 0;
     for (final Map<String, dynamic> txn in _txns) {

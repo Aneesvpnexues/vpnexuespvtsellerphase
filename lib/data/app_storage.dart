@@ -26,6 +26,11 @@ abstract final class StorageKeys {
   /// survives logout and splash re-display.
   static const String languageKey = 'language';
 
+  /// JSON `{newOrders, stockAlerts}` for the Settings notification switches.
+  /// Not session data, so a seller's choices survive logout and app restarts.
+  static const String notificationPreferencesKey =
+      'notification_preferences';
+
   /// Set once the one-time splash screen has been dismissed. Uninstalling
   /// the app clears the preferences, so a fresh install shows the splash
   /// exactly once again.
@@ -44,6 +49,10 @@ abstract final class StorageKeys {
   /// upload is temporarily disabled the picked photo is encoded as a base64
   /// data URI and kept here so it survives app restarts.
   static const String avatarKey = 'seller_avatar';
+
+  /// Local draft for "Report a problem" form. Preserves in-progress fields
+  /// when the user leaves without submitting, so they can resume later.
+  static const String reportProblemDraftKey = 'report_problem_draft';
 }
 
 /// Minimal synchronous-read / async-write key-value surface the stores

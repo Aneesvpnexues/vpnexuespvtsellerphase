@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../data/notification_preferences_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
@@ -22,7 +23,8 @@ import 'welcome_seller_screen.dart';
 /// Settings screen — Zeplin Android Compact - 164.
 ///
 /// Design canvas: 412 x 917.
-/// Notification toggles are functional.
+/// Notification toggles are backed by [NotificationPreferencesStore], so they
+/// survive leaving and reopening this screen.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -79,11 +81,12 @@ Positioned(
 
                     await AuthFlow.instance.signOut();
 
-                    navigator.pushReplacement(
+                    navigator.pushAndRemoveUntil(
                       MaterialPageRoute<void>(
                         builder: (_) =>
                             const WelcomeSellerScreen(),
                       ),
+                      (Route<dynamic> _) => false,
                     );
                   },
                 ),
@@ -235,96 +238,94 @@ class _SupportCard extends StatelessWidget {
   }
 }
 
-class _NotificationsCard extends StatefulWidget {
+class _NotificationsCard extends StatelessWidget {
   const _NotificationsCard();
 
   @override
-  State<_NotificationsCard> createState() =>
-      _NotificationsCardState();
-}
-
-class _NotificationsCardState
-    extends State<_NotificationsCard> {
-
-  // Two notification toggles.
-  final List<bool> _toggleStates = [true, false];
-
-  void _onToggleChanged(int index) {
-    setState(() {
-      _toggleStates[index] = !_toggleStates[index];
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return _Card(
-      height: 180,
-      children: [
-        Positioned(
-          left: 22,
-          top: 13,
-          child: LabelText(
-            AppStrings.trOf(context, 'Notifications'),
-            AppTextStyles.orderCardTitle,
-            width: 104,
-          ),
-        ),
+    final NotificationPreferencesStore preferences =
+        NotificationPreferencesStore.instance;
 
-        // New orders
-        Positioned(
-          left: 21,
-          top: 53,
-          child: _MenuRow(
-            icon: 'assets/settings/ic_box.png',
-            iconSize: 20,
-            title: AppStrings.trOf(
-              context,
-              'New orders',
-            ),
-            titleWidth: 68,
-            subtitle: AppStrings.trOf(
-              context,
-              'Alert me the moment an order arrives',
-            ),
-            subtitleWidth: 181,
-            toggle: _toggleStates[0],
-            onToggleChanged: () {
-              _onToggleChanged(0);
-            },
-          ),
-        ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: preferences.newOrders,
+      builder: (context, newOrders, _) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: preferences.stockAlerts,
+          builder: (context, stockAlerts, _) {
+            return _Card(
+              height: 180,
+              children: [
+                Positioned(
+                  left: 22,
+                  top: 13,
+                  child: LabelText(
+                    AppStrings.trOf(context, 'Notifications'),
+                    AppTextStyles.orderCardTitle,
+                    width: 104,
+                  ),
+                ),
 
-        // Divider
-        Positioned(
-          left: 21,
-          top: 102,
-          child: _Divider(),
-        ),
+                // New orders
+                Positioned(
+                  left: 21,
+                  top: 53,
+                  child: _MenuRow(
+                    icon: 'assets/settings/ic_box.png',
+                    iconSize: 20,
+                    title: AppStrings.trOf(
+                      context,
+                      'New orders',
+                    ),
+                    titleWidth: 68,
+                    subtitle: AppStrings.trOf(
+                      context,
+                      'Alert me the moment an order arrives',
+                    ),
+                    subtitleWidth: 181,
+                    toggle: newOrders,
+                    toggleKey: const Key('settings-new-orders-toggle'),
+                    onToggleChanged: () {
+                      preferences.setNewOrders(!newOrders);
+                    },
+                  ),
+                ),
 
-        // Stock alerts
-        Positioned(
-          left: 21,
-          top: 111,
-          child: _MenuRow(
-            icon: 'assets/settings/ic_bell.png',
-            iconSize: 16,
-            title: AppStrings.trOf(
-              context,
-              'Stock alerts',
-            ),
-            titleWidth: 71,
-            subtitle: AppStrings.trOf(
-              context,
-              'When a product is running low',
-            ),
-            subtitleWidth: 146,
-            toggle: _toggleStates[1],
-            onToggleChanged: () {
-              _onToggleChanged(1);
-            },
-          ),
-        ),
-      ],
+                // Divider
+                Positioned(
+                  left: 21,
+                  top: 102,
+                  child: _Divider(),
+                ),
+
+                // Stock alerts
+                Positioned(
+                  left: 21,
+                  top: 111,
+                  child: _MenuRow(
+                    icon: 'assets/settings/ic_bell.png',
+                    iconSize: 16,
+                    title: AppStrings.trOf(
+                      context,
+                      'Stock alerts',
+                    ),
+                    titleWidth: 71,
+                    subtitle: AppStrings.trOf(
+                      context,
+                      'When a product is running low',
+                    ),
+                    subtitleWidth: 146,
+                    toggle: stockAlerts,
+                    toggleKey: const Key('settings-stock-alerts-toggle'),
+                    onToggleChanged: () {
+                      preferences.setStockAlerts(!stockAlerts);
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -441,6 +442,7 @@ class _MenuRow extends StatelessWidget {
     required this.subtitle,
     required this.subtitleWidth,
     this.toggle,
+    this.toggleKey,
     this.chevron = false,
     this.onToggleChanged,
   });
@@ -455,6 +457,7 @@ class _MenuRow extends StatelessWidget {
   final double subtitleWidth;
 
   final bool? toggle;
+  final Key? toggleKey;
   final bool chevron;
 
   final VoidCallback? onToggleChanged;
@@ -505,6 +508,7 @@ class _MenuRow extends StatelessWidget {
               left: 283,
               top: 11,
               child: GestureDetector(
+                key: toggleKey,
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   onToggleChanged?.call();

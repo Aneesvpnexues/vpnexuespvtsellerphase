@@ -129,7 +129,7 @@ class SupabaseOrderApi {
 
     final Object? decoded = _decode(orderResponse.body);
     final int orderIdValue = decoded is List && decoded.isNotEmpty
-        ? (decoded.first as Map<String, dynamic>)['id'] as int? ?? 0
+        ? _parseNumericId((decoded.first as Map<String, dynamic>)['id'])
         : 0;
 
     for (final OrderItem item in items) {
@@ -177,13 +177,20 @@ class SupabaseOrderApi {
     );
   }
 
+  /// Changes an order's status using the human-readable `order_id`
+  /// (e.g. `#ONa8a7c4`), which is the live table's stable business key.
+  ///
+  /// The old numeric `id` filter never matched a UUID row. [Object] keeps
+  /// legacy integer callers compiling while the query always targets
+  /// `order_id` (BUG-002).
   Future<Order> updateOrderStatus({
-    required int orderId,
+    required Object orderId,
     required OrderStatus status,
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
 
+    final String backendOrderId = orderId.toString();
     final Map<String, dynamic> body = <String, dynamic>{
       'status': status.value,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -192,7 +199,7 @@ class SupabaseOrderApi {
     final http.Response response = await _client.patch(
       Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
         queryParameters: <String, String>{
-          'id': 'eq.$orderId',
+          'order_id': 'eq.$backendOrderId',
           'seller_id': 'eq.${_userId!}',
         },
       ),
@@ -215,7 +222,7 @@ class SupabaseOrderApi {
   }
 
   Future<Order> confirmOrderPickup({
-    required int orderId,
+    required Object orderId,
     required double amount,
   }) async {
     _ensureConfigured();
@@ -243,14 +250,15 @@ class SupabaseOrderApi {
     return updated;
   }
 
-  Future<void> deleteOrder(int orderId) async {
+  Future<void> deleteOrder(Object orderId) async {
     _ensureConfigured();
     _ensureSignedIn();
 
+    final String backendOrderId = orderId.toString();
     final http.Response response = await _client.delete(
       Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
         queryParameters: <String, String>{
-          'id': 'eq.$orderId',
+          'order_id': 'eq.$backendOrderId',
           'seller_id': 'eq.${_userId!}',
         },
       ),
@@ -265,38 +273,9 @@ class SupabaseOrderApi {
     }
   }
 
-  Order _orderFromJson(Map<String, dynamic> json) {
-    final List<OrderItem> items = <OrderItem>[];
-    final List<dynamic>? itemsJson = json['order_items'] as List<dynamic>?;
-    if (itemsJson != null) {
-      for (final Object? item in itemsJson) {
-        if (item is Map<String, dynamic>) {
-          items.add(OrderItem.fromJson(item));
-        }
-      }
-    }
-
-    return Order(
-      id: json['id'] as int? ?? 0,
-      orderId: json['order_id'] as String? ?? '',
-      buyerId: json['buyer_id'] as String? ?? '',
-      sellerId: json['seller_id'] as String? ?? '',
-      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
-      deliveryCharges: (json['delivery_charges'] as num?)?.toDouble() ?? 0.0,
-      status: OrderStatus.parseStatus(json['status'] as String?),
-      pickupType: PickupType.parsePickupType(json['pickup_type'] as String?),
-      expectedPickupDate: json['expected_pickup_date'] != null
-          ? DateTime.parse(json['expected_pickup_date'])
-          : null,
-      buyerNote: json['buyer_note'] as String?,
-      sellerNote: json['seller_note'] as String?,
-      buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? true,
-      deliveryEnabled: json['delivery_enabled'] as bool? ?? false,
-      items: items,
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : null,
-    );
-  }
+  /// One parser for every orders response, so `delivered_at` can never be
+  /// dropped by a second copy that lags behind the model (BUG-002).
+  Order _orderFromJson(Map<String, dynamic> json) => Order.fromJson(json);
 
   void _ensureConfigured() {
     if (_supabaseUrl.isEmpty || _anonKey.isEmpty) {
@@ -335,6 +314,14 @@ class SupabaseOrderApi {
         'Content-Type': 'application/json',
         'Prefer': 'return=representation',
       };
+
+  /// Live ids are UUID strings; local fixtures use integers. Either shape
+  /// must parse without throwing (BUG-002).
+  static int _parseNumericId(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 
   static Object? _decode(String body) {
     try {

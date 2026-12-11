@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_storage.dart';
+import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/seller_product_repository.dart';
 import '../data/session_store.dart';
@@ -236,6 +238,15 @@ class _SplashScreenState extends State<SplashScreen> {
         await SellerProductRepository().refresh(ProductStore.instance);
       } catch (_) {
         // Home still opens with whatever products are cached locally.
+      }
+
+      // Same for orders: the sample catalog first, then this seller's rows.
+      // My Orders and Order Details both render from OrderStore, so one
+      // refresh feeds every order screen.
+      try {
+        await SellerOrderRepository().refresh(OrderStore.instance);
+      } catch (_) {
+        // Offline start: My Orders keeps whatever it already holds.
       }
 
       // Pull the wallet ledger in the background ΓÇö Profile reads it later.

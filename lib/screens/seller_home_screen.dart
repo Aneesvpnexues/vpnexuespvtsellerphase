@@ -1,15 +1,17 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:seller_app/screens/notifications_screen.dart';
 
 import '../data/currency.dart';
 import '../data/product_store.dart';
+import '../data/currency.dart';
 import '../data/order_store.dart';
+import '../data/notification_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/wallet_store.dart';
-import '../services/geo_service.dart';
 import '../theme/app_colors.dart';
+import '../services/geo_service.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -18,7 +20,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/product_image_view.dart';
 import 'my_products_screen.dart';
 
-/// Seller Home dashboard — static replica of Zeplin
+/// Seller Home dashboard â€” static replica of Zeplin
 /// "Android Compact - 117" (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1adaf148b8bf14a899c54).
 ///
@@ -33,173 +35,181 @@ class SellerHomeScreen extends StatelessWidget {
   static const double designHeight = 885;
   static const double trimTop = 44;
 
-  
-@override
-Widget build(BuildContext context) {
-  return AnimatedBuilder(
-    animation: ProductStore.instance,
-    builder: (context, _) {
-      final products = ProductStore.instance.products;
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: ProductStore.instance,
+      builder: (context, _) {
+        final products = ProductStore.instance.products;
 
-      return Scaffold(
-        backgroundColor: AppColors.homeBg,
-        body: SafeArea(
-          bottom: false,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: SizedBox(
-                    height: designHeight + -10,
-                    child: DesignCanvas(
-                      designWidth: designWidth,
-                      designHeight: designHeight + -10,
-                      trimTop: trimTop,
-                      child: Stack(
-                        children: [
-                          // Header greeting
-const Positioned(
-  left: 22,
-  top: 58,
-  child: _Greeting(),
-),
-
-// Notification button
-Positioned(
-  right: 75,
-  top: 70,
-  child: _HeaderButton(
-    key: const Key('home-notifications'),
-    icon: Icons.notifications,
-    onTap: () => Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const NotificationsScreen(),
-      ),
-    ),
-    badgeCount: 2, // Replace with actual unread count
-  ),
-),
-
-// Settings button
-Positioned(
-  right: 25,
-  top: 70,
-  child: _HeaderButton(
-    key: const Key('home-settings'),
-    icon: Icons.settings_outlined,
-    onTap: () => goToSettings(context),
-  ),
-),
-
-                          const Positioned(
-                            left: 25,
-                            top: 143,
-                            child: _ActiveOrdersCard(),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 361,
-                            child: _SectionTitle('My Products'),
-                          ),
-
-                          Positioned(
-                            left: 25,
-                            top: 355,
-                            width: 130,
-                            height: 30,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  settings: const RouteSettings(
-                                    name: AppRoutes.products,
-                                  ),
-                                  builder: (_) => const MyProductsScreen(),
-                                ),
-                              ),
-                              child: const SizedBox.expand(),
+        return Scaffold(
+          backgroundColor: AppColors.homeBg,
+          body: SafeArea(
+            bottom: false,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: SizedBox(
+                      height: designHeight + -10,
+                      child: DesignCanvas(
+                        designWidth: designWidth,
+                        designHeight: designHeight + -10,
+                        trimTop: trimTop,
+                        child: Stack(
+                          children: [
+                            // Header greeting
+                            const Positioned(
+                              left: 22,
+                              top: 58,
+                              child: _Greeting(),
                             ),
-                          ),
 
-                          Positioned(
-                            left: 25,
-                            right: 0,
-                            top: 389,
-                            height: 204,
-                            child: _HomeProducts(products: products),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 613,
-                            child: _SectionTitle('Sales Overview'),
-                          ),
-
-                          const Positioned(
-                            left: 25,
-                            top: 644,
-                            child: _SalesCard(),
-                          ),
-
-                          Positioned(
-                            left: 330,
-                            top: 358,
-                            width: 60,
-                            height: 28,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  settings: const RouteSettings(
-                                    name: AppRoutes.products,
-                                  ),
-                                  builder: (_) => const MyProductsScreen(),
-                                ),
-                              ),
-                              child: HoverPress.chip(
-                                child: Stack(
-                                  children: [
-                                    Positioned(
-                                      left: 19,
-                                      top: 7,
-                                      child: _ViewAll(),
+                            // Notification button
+                            Positioned(
+                              right: 75,
+                              top: 70,
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge(<Listenable>[
+                                  NotificationStore.instance,
+                                  OrderStore.instance,
+                                ]),
+                                builder: (BuildContext context, _) =>
+                                    _HeaderButton(
+                                      key: const Key('home-notifications'),
+                                      icon: Icons.notifications,
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NotificationsScreen(),
+                                        ),
+                                      ),
+                                      badgeCount: NotificationStore
+                                          .instance
+                                          .unreadCount,
                                     ),
-                                  ],
+                              ),
+                            ),
+
+                            // Settings button
+                            Positioned(
+                              right: 25,
+                              top: 70,
+                              child: _HeaderButton(
+                                key: const Key('home-settings'),
+                                icon: Icons.settings_outlined,
+                                onTap: () => goToSettings(context),
+                              ),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 143,
+                              child: _ActiveOrdersCard(),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 361,
+                              child: _SectionTitle('My Products'),
+                            ),
+
+                            Positioned(
+                              left: 25,
+                              top: 355,
+                              width: 130,
+                              height: 30,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    settings: const RouteSettings(
+                                      name: AppRoutes.products,
+                                    ),
+                                    builder: (_) => const MyProductsScreen(),
+                                  ),
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+
+                            Positioned(
+                              left: 25,
+                              right: 0,
+                              top: 389,
+                              height: 204,
+                              child: _HomeProducts(products: products),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 613,
+                              child: _SectionTitle('Sales Overview'),
+                            ),
+
+                            const Positioned(
+                              left: 25,
+                              top: 644,
+                              child: _SalesCard(),
+                            ),
+
+                            Positioned(
+                              left: 330,
+                              top: 358,
+                              width: 60,
+                              height: 28,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    settings: const RouteSettings(
+                                      name: AppRoutes.products,
+                                    ),
+                                    builder: (_) => const MyProductsScreen(),
+                                  ),
+                                ),
+                                child: HoverPress.chip(
+                                  child: Stack(
+                                    children: [
+                                      Positioned(
+                                        left: 19,
+                                        top: 7,
+                                        child: _ViewAll(),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // Fixed bottom navigation
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: PinnedBottomNav(
-                  selectedIndex: 0,
-                  onHomeTap: () => goToHome(context),
-                  onProductsTap: () => goToProducts(context),
-                  onAddTap: () => goToAddProduct(context),
-                  onOrdersTap: () => goToOrders(context),
-                  onProfileTap: () => goToProfile(context),
+                // Fixed bottom navigation
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: PinnedBottomNav(
+                    selectedIndex: 0,
+                    onHomeTap: () => goToHome(context),
+                    onProductsTap: () => goToProducts(context),
+                    onAddTap: () => goToAddProduct(context),
+                    onOrdersTap: () => goToOrders(context),
+                    onProfileTap: () => goToProfile(context),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
-}
-
+        );
+      },
+    );
+  }
 }
 
 class _Greeting extends StatelessWidget {
@@ -213,12 +223,7 @@ class _Greeting extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-  'Hello,',
-  style: AppTextStyles.homeHello.copyWith(
-    fontSize: 14,
-  ),
-),
+          Text('Hello,', style: AppTextStyles.homeHello.copyWith(fontSize: 14)),
           const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -230,9 +235,7 @@ class _Greeting extends StatelessWidget {
                     SellerProfileStore.instance.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.homeName.copyWith(
-                      fontSize: 15,
-                    ),
+                    style: AppTextStyles.homeName.copyWith(fontSize: 15),
                   ),
                 ),
               ),
@@ -244,11 +247,7 @@ class _Greeting extends StatelessWidget {
                   color: Color(0xFF2E8B4B),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check,
-                  size: 10,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.check, size: 10, color: Colors.white),
               ),
             ],
           ),
@@ -296,11 +295,7 @@ class _HeaderButton extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(
-              icon,
-              size: 21,
-              color: AppColors.iconDark,
-            ),
+            Icon(icon, size: 21, color: AppColors.iconDark),
 
             if (badgeCount > 0)
               Positioned(
@@ -345,17 +340,14 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount =
-            OrderStore.instance.activeOrdersCount;
+        final activeCount = OrderStore.instance.activeOrdersCount;
 
         return Container(
           width: 362,
           height: 205,
           decoration: const BoxDecoration(
             color: AppColors.limeCard,
-            borderRadius: BorderRadius.all(
-              Radius.circular(22),
-            ),
+            borderRadius: BorderRadius.all(Radius.circular(22)),
           ),
           child: Stack(
             children: [
@@ -385,10 +377,7 @@ class _ActiveOrdersCard extends StatelessWidget {
               const Positioned(
                 left: 20,
                 top: 42,
-                child: Text(
-                  'You have',
-                  style: AppTextStyles.homeHeroSmall,
-                ),
+                child: Text('You have', style: AppTextStyles.homeHeroSmall),
               ),
               Positioned(
                 left: 20,
@@ -405,11 +394,9 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Text(
                   activeCount > 0
                       ? 'Review and accept to keep\n'
-                          'your business growing'
+                            'your business growing'
                       : 'No active orders right now',
-                  style: AppTextStyles.homeHeroDesc.copyWith(
-                    height: 1.25,
-                  ),
+                  style: AppTextStyles.homeHeroDesc.copyWith(height: 1.25),
                 ),
               ),
               Positioned(
@@ -423,9 +410,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                     height: 30,
                     decoration: const BoxDecoration(
                       color: AppColors.darkCard,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(19),
-                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(19)),
                     ),
                     child: Stack(
                       children: [
@@ -472,18 +457,11 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Container(
                   width: 126,
                   height: 21,
-                  padding: const EdgeInsets.only(
-                    left: 8,
-                    right: 6,
-                  ),
+                  padding: const EdgeInsets.only(left: 8, right: 6),
                   decoration: BoxDecoration(
                     color: const Color(0xC2DAEFB8),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(14),
-                    ),
-                    border: Border.all(
-                      color: const Color(0x63CDEB6B),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    border: Border.all(color: const Color(0x63CDEB6B)),
                   ),
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -512,9 +490,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: 20 * math.pi / 180,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
                     child: Image.asset(
                       'assets/order/ic_hero_box_dark.png',
                       key: const Key('home-hero-tile-dark'),
@@ -530,9 +506,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: -12 * math.pi / 180,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
                     child: Image.asset(
                       'assets/order/ic_hero_box_white.png',
                       key: const Key('home-hero-tile-white'),
@@ -734,7 +708,10 @@ class _ProductCard extends StatelessWidget {
                 animation: SellerProfileStore.instance,
                 builder: (context, _) => Container(
                   height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xD6CDEB6B),
                     borderRadius: BorderRadius.all(Radius.circular(30)),
@@ -843,12 +820,8 @@ Color _categoryColor(String category) {
   }
 }
 
-
-
 class _SalesCard extends StatelessWidget {
   const _SalesCard();
-
-
 
   static String _totalSalesLabel(WalletPeriod period) {
     switch (period) {
@@ -1111,11 +1084,7 @@ class _SalesTrendPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.trending_up,
-            size: 11,
-            color: AppColors.limeLight,
-          ),
+          const Icon(Icons.trending_up, size: 11, color: AppColors.limeLight),
           const SizedBox(width: 4),
           Text(
             '$delta $label',

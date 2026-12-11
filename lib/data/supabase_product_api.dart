@@ -89,7 +89,9 @@ class SupabaseProductApi {
       headers: _writeHeaders,
       body: jsonEncode(_rowFromDraft(draft, imageUrls, userId: userId)),
     );
-    debugPrint('[supabase_product_api] createProduct status=${response.statusCode} body=${response.body}');
+    debugPrint(
+      '[supabase_product_api] createProduct status=${response.statusCode} body=${response.body}',
+    );
     return _productFromWriteResponse(response, 'Could not add the product.');
   }
 
@@ -143,9 +145,10 @@ class SupabaseProductApi {
     _ensureConfigured();
     _ensureSignedIn();
     final List<Map<String, dynamic>> rows = await getBankDetailsForUsers(
-      <String>{_identityId, SellerProfileStore.instance.userId}
-          .where((String id) => id.trim().isNotEmpty)
-          .toList(),
+      <String>{
+        _identityId,
+        SellerProfileStore.instance.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList(),
     );
     for (final Map<String, dynamic> row in rows) {
       final String id = (row['id'] ?? '').toString().trim();
@@ -161,6 +164,9 @@ class SupabaseProductApi {
     String? aadhaarFileName,
     String? panFileName,
     String? businessFileName,
+    String? aadhaarStoragePath,
+    String? panStoragePath,
+    String? businessStoragePath,
     String? kycStatus,
   }) async {
     _ensureConfigured();
@@ -168,9 +174,7 @@ class SupabaseProductApi {
     const String migration = '012_seller_verify_your_details.sql';
     final Uri uri = Uri.parse(
       '$_supabaseUrl/rest/v1/seller_verify_your_details',
-    ).replace(
-      queryParameters: <String, String>{'on_conflict': 'user_id'},
-    );
+    ).replace(queryParameters: <String, String>{'on_conflict': 'user_id'});
     final http.Response response = await _client.post(
       uri,
       headers: <String, String>{
@@ -194,6 +198,15 @@ class SupabaseProductApi {
           'pan_file_name': panFileName.trim(),
         if (businessFileName != null && businessFileName.trim().isNotEmpty)
           'business_file_name': businessFileName.trim(),
+        // Private Storage object paths. Only sent for documents uploaded in
+        // this request; the merge upsert preserves the others.
+        if (aadhaarStoragePath != null && aadhaarStoragePath.trim().isNotEmpty)
+          'aadhaar_storage_path': aadhaarStoragePath.trim(),
+        if (panStoragePath != null && panStoragePath.trim().isNotEmpty)
+          'pan_storage_path': panStoragePath.trim(),
+        if (businessStoragePath != null &&
+            businessStoragePath.trim().isNotEmpty)
+          'business_storage_path': businessStoragePath.trim(),
         if (kycStatus != null && kycStatus.trim().isNotEmpty)
           'kyc_status': kycStatus.trim(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -331,9 +344,9 @@ class SupabaseProductApi {
     final String existing = await _existingProfileId(phone: phone);
     if (existing.isNotEmpty) {
       final http.Response patch = await _client.patch(
-        Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-          queryParameters: <String, String>{'user_id': 'eq.$existing'},
-        ),
+        Uri.parse(
+          '$_supabaseUrl/rest/v1/seller_profiles',
+        ).replace(queryParameters: <String, String>{'user_id': 'eq.$existing'}),
         headers: _writeHeaders,
         body: jsonEncode(<String, dynamic>{
           'seller_type': value,
@@ -428,14 +441,18 @@ class SupabaseProductApi {
   Future<List<Map<String, dynamic>>> fetchTransactions() async {
     _ensureConfigured();
     _ensureSignedIn();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_transactions').replace(
-      queryParameters: <String, String>{
-        'select': '*',
-        'user_id': 'eq.${userId!.trim()}',
-        'order': 'created_at.desc',
-      },
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_transactions')
+        .replace(
+          queryParameters: <String, String>{
+            'select': '*',
+            'user_id': 'eq.${userId!.trim()}',
+            'order': 'created_at.desc',
+          },
+        );
+    final http.Response response = await _client.get(
+      uri,
+      headers: _readHeaders,
     );
-    final http.Response response = await _client.get(uri, headers: _readHeaders);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _serverError(
         response,
@@ -471,7 +488,8 @@ class SupabaseProductApi {
         'type': type,
         'amount': amount,
         'title': title,
-        if (orderId != null && orderId.trim().isNotEmpty) 'order_id': orderId.trim(),
+        if (orderId != null && orderId.trim().isNotEmpty)
+          'order_id': orderId.trim(),
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -537,8 +555,8 @@ class SupabaseProductApi {
       return;
     }
 
-    final String registrationId =
-        SellerProfileStore.instance.registrationId.trim();
+    final String registrationId = SellerProfileStore.instance.registrationId
+        .trim();
     if (registrationId.isNotEmpty) {
       userId = registrationId;
       return;
@@ -575,7 +593,8 @@ class SupabaseProductApi {
   }) {
     final String message = apiErrorMessage(response, fallback);
     final String lower = message.toLowerCase();
-    final bool needsSchema = response.statusCode == 400 &&
+    final bool needsSchema =
+        response.statusCode == 400 &&
         (lower.contains('schema cache') ||
             lower.contains('could not find the') ||
             response.body.contains('PGRST204') ||
@@ -594,7 +613,8 @@ class SupabaseProductApi {
     // harmless, but the real cause is usually a policy that targets another
     // role, or a request trying to read a row back from a table `anon` is
     // only allowed to write to (Prefer: return=representation).
-    final bool securityRules = response.statusCode == 401 ||
+    final bool securityRules =
+        response.statusCode == 401 ||
         response.statusCode == 403 ||
         lower.contains('permission denied') ||
         lower.contains('row-level security') ||
@@ -674,16 +694,20 @@ class SupabaseProductApi {
       // `firebase_uid` is text, so a Firebase UID is safe here. When the
       // column does not exist yet (016 not run) PostgREST answers 400 and
       // _profileWhere returns null, so the phone lookups below still run.
-      final Map<String, dynamic>? byUid =
-          await _profileWhere('firebase_uid', 'eq.$trimmedUid');
+      final Map<String, dynamic>? byUid = await _profileWhere(
+        'firebase_uid',
+        'eq.$trimmedUid',
+      );
       if (byUid != null) return byUid;
     }
 
     final String trimmed = (phone ?? '').trim();
     final String inputDigits = _digitsOf(trimmed);
     if (inputDigits.isNotEmpty) {
-      final Map<String, dynamic>? exact =
-          await _profileWhere('phone_number', 'eq.$trimmed');
+      final Map<String, dynamic>? exact = await _profileWhere(
+        'phone_number',
+        'eq.$trimmed',
+      );
       if (exact != null) return exact;
 
       if (inputDigits.length >= 10) {
@@ -703,8 +727,8 @@ class SupabaseProductApi {
     // Rows created by the Sign Up tab (before any OTP) are keyed by the
     // pending registration id when the seller has not signed in yet — try it
     // so an onboarding finished on this device still finds its own row.
-    final String registrationId =
-        SellerProfileStore.instance.registrationId.trim();
+    final String registrationId = SellerProfileStore.instance.registrationId
+        .trim();
     if (registrationId.isNotEmpty && registrationId != trimmedUid) {
       return _profileWhere('user_id', 'eq.$registrationId');
     }
@@ -717,9 +741,9 @@ class SupabaseProductApi {
   /// against a value in that shape. A Firebase Auth UID (28 alphanumeric
   /// characters) would be rejected with `invalid input syntax for type uuid`.
   static bool _looksLikeUuid(String value) => RegExp(
-        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
-        r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-      ).hasMatch(value.trim());
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
+    r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value.trim());
 
   /// The `seller_profiles` columns every lookup in this file selects.
   static const String _profileSelect =
@@ -748,12 +772,12 @@ class SupabaseProductApi {
     for (final String select in _profileSelectVariants) {
       final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles')
           .replace(
-        queryParameters: <String, String>{
-          'select': select,
-          'phone_number': 'like.%$suffix',
-          'limit': '10',
-        },
-      );
+            queryParameters: <String, String>{
+              'select': select,
+              'phone_number': 'like.%$suffix',
+              'limit': '10',
+            },
+          );
       final http.Response response = await _client.get(uri, headers: _headers);
       if (response.statusCode < 200 || response.statusCode >= 300) continue;
       final Object? decoded = _decode(response.body);
@@ -767,8 +791,7 @@ class SupabaseProductApi {
   }
 
   /// Strips everything that is not a digit from [value].
-  static String _digitsOf(String value) =>
-      value.replaceAll(RegExp(r'\D'), '');
+  static String _digitsOf(String value) => value.replaceAll(RegExp(r'\D'), '');
 
   /// Whether a stored `phone_number` refers to the same number as [inputDigits]
   /// (both already digit-only).
@@ -795,12 +818,12 @@ class SupabaseProductApi {
     for (final String select in _profileSelectVariants) {
       final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles')
           .replace(
-        queryParameters: <String, String>{
-          'select': select,
-          column: value,
-          'limit': '1',
-        },
-      );
+            queryParameters: <String, String>{
+              'select': select,
+              column: value,
+              'limit': '1',
+            },
+          );
       final http.Response response = await _client.get(uri, headers: _headers);
       if (response.statusCode < 200 || response.statusCode >= 300) continue;
       final Object? decoded = _decode(response.body);
@@ -837,120 +860,120 @@ class SupabaseProductApi {
     List<Map<String, dynamic>> rows,
   ) => _mostComplete(rows, _bankFieldCount);
 
-/// Like [getBankDetailsByUserId] but fetches ALL rows for every id in [userIds]
-/// and returns them all as a list.
-///
-/// A seller may have rows under both the Firebase UID and a legacy backend
-/// id, so the caller passes both. The caller's own identity (pending
-/// registration id before OTP, Firebase UID after) is always added to the
-/// request so rows written during onboarding are found too. The actual read
-/// happens inside the `seller-bank` Edge Function, which only ever returns
-/// rows this caller owns.
-Future<List<Map<String, dynamic>>> getBankDetailsForUsers(
-  List<String> userIds,
-) async {
-  _ensureConfigured();
-  final String? presented = _presentedIdentity();
-  final Set<String> wanted = <String>{
-    for (final String id in userIds)
-      if (id.trim().isNotEmpty) id.trim(),
-    if (presented != null) presented,
-  };
-  if (wanted.isEmpty) return const <Map<String, dynamic>>[];
-  return EdgeApi.instance.bankRead(
-    wanted.toList(growable: false),
-    userId: presented,
-  );
-}
+  /// Like [getBankDetailsByUserId] but fetches ALL rows for every id in [userIds]
+  /// and returns them all as a list.
+  ///
+  /// A seller may have rows under both the Firebase UID and a legacy backend
+  /// id, so the caller passes both. The caller's own identity (pending
+  /// registration id before OTP, Firebase UID after) is always added to the
+  /// request so rows written during onboarding are found too. The actual read
+  /// happens inside the `seller-bank` Edge Function, which only ever returns
+  /// rows this caller owns.
+  Future<List<Map<String, dynamic>>> getBankDetailsForUsers(
+    List<String> userIds,
+  ) async {
+    _ensureConfigured();
+    final String? presented = _presentedIdentity();
+    final Set<String> wanted = <String>{
+      for (final String id in userIds)
+        if (id.trim().isNotEmpty) id.trim(),
+      if (presented != null) presented,
+    };
+    if (wanted.isEmpty) return const <Map<String, dynamic>>[];
+    return EdgeApi.instance.bankRead(
+      wanted.toList(growable: false),
+      userId: presented,
+    );
+  }
 
-/// The id this device's seller presents to the Edge Functions: the Firebase
-/// UID once logged in, otherwise the pending registration id recorded at
-/// signup. Null when neither is known (nothing may be read then).
-String? _presentedIdentity() {
-  final String uid = (userId ?? '').trim();
-  if (uid.isNotEmpty) return uid;
-  final String registrationId =
-      SellerProfileStore.instance.registrationId.trim();
-  return registrationId.isEmpty ? null : registrationId;
-}
+  /// The id this device's seller presents to the Edge Functions: the Firebase
+  /// UID once logged in, otherwise the pending registration id recorded at
+  /// signup. Null when neither is known (nothing may be read then).
+  String? _presentedIdentity() {
+    final String uid = (userId ?? '').trim();
+    if (uid.isNotEmpty) return uid;
+    final String registrationId = SellerProfileStore.instance.registrationId
+        .trim();
+    return registrationId.isEmpty ? null : registrationId;
+  }
 
-/// Fetches the active_bank_account_id from seller_profiles for a seller.
-/// Used to load the active bank account ID when restoring session.
-Future<String?> getActiveBankAccountId(String userId) async {
-  _ensureConfigured();
-  final String id = userId.trim();
-  if (id.isEmpty) return null;
-  final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-    queryParameters: <String, String>{
-      'select': 'active_bank_account_id',
-      _profileOwnerColumn(id): 'eq.$id',
-      'limit': '1',
-    },
-  );
-  final http.Response response = await _client.get(uri, headers: _headers);
-  if (response.statusCode < 200 || response.statusCode >= 300) {
+  /// Fetches the active_bank_account_id from seller_profiles for a seller.
+  /// Used to load the active bank account ID when restoring session.
+  Future<String?> getActiveBankAccountId(String userId) async {
+    _ensureConfigured();
+    final String id = userId.trim();
+    if (id.isEmpty) return null;
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
+      queryParameters: <String, String>{
+        'select': 'active_bank_account_id',
+        _profileOwnerColumn(id): 'eq.$id',
+        'limit': '1',
+      },
+    );
+    final http.Response response = await _client.get(uri, headers: _headers);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      return null;
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+      final row = decoded.first as Map;
+      return row['active_bank_account_id']?.toString();
+    }
     return null;
   }
-  final Object? decoded = _decode(response.body);
-  if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
-    final row = decoded.first as Map;
-    return row['active_bank_account_id']?.toString();
-  }
-  return null;
-}
 
-/// Persists the active (primary) bank account pointer on seller_profiles.
-///
-/// Throws when no profile row matches the signed-in seller: an update that
-/// silently matches nothing would make "Set primary" look saved while the
-/// database stays unchanged.
-Future<void> updateActiveBankAccountId(String accountId) async {
-  _ensureConfigured();
-  _ensureSignedIn();
-  final String id = userId!.trim();
-  final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-    queryParameters: <String, String>{_profileOwnerColumn(id): 'eq.$id'},
-  );
-  final http.Response response = await _client.patch(
-    uri,
-    headers: _writeHeaders,
-    body: jsonEncode(<String, dynamic>{
-      'active_bank_account_id': accountId.trim(),
-    }),
-  );
-  debugPrint(
-    '[supabase_product_api] updateActiveBankAccountId status=${response.statusCode} body=${response.body}',
-  );
-  if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw _serverError(
-      response,
-      'Could not update the primary account.',
-      migration: '020_seller_profiles_active_bank_account.sql',
+  /// Persists the active (primary) bank account pointer on seller_profiles.
+  ///
+  /// Throws when no profile row matches the signed-in seller: an update that
+  /// silently matches nothing would make "Set primary" look saved while the
+  /// database stays unchanged.
+  Future<void> updateActiveBankAccountId(String accountId) async {
+    _ensureConfigured();
+    _ensureSignedIn();
+    final String id = userId!.trim();
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
+      queryParameters: <String, String>{_profileOwnerColumn(id): 'eq.$id'},
     );
-  }
-  final Object? decoded = _decode(response.body);
-  if (decoded is List && decoded.isEmpty) {
-    throw const ApiException(
-      'Could not find your seller profile to save the primary account. '
-      'Save your Personal & Business details first, then try again.',
+    final http.Response response = await _client.patch(
+      uri,
+      headers: _writeHeaders,
+      body: jsonEncode(<String, dynamic>{
+        'active_bank_account_id': accountId.trim(),
+      }),
     );
+    debugPrint(
+      '[supabase_product_api] updateActiveBankAccountId status=${response.statusCode} body=${response.body}',
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _serverError(
+        response,
+        'Could not update the primary account.',
+        migration: '020_seller_profiles_active_bank_account.sql',
+      );
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is List && decoded.isEmpty) {
+      throw const ApiException(
+        'Could not find your seller profile to save the primary account. '
+        'Save your Personal & Business details first, then try again.',
+      );
+    }
   }
-}
 
-/// Legacy `seller_profiles` rows are keyed by their uuid `user_id`; rows
-/// linked to a Firebase account (every row the current app creates) carry
-/// the Firebase UID in `firebase_uid`. Filtering the uuid column with a
-/// 28-character Firebase UID fails with
-/// `invalid input syntax for type uuid`, which used to make every
-/// active-bank-account read return null and every write fail with a 400.
-static String _profileOwnerColumn(String id) =>
-    _uuidPattern.hasMatch(id.trim()) ? 'user_id' : 'firebase_uid';
+  /// Legacy `seller_profiles` rows are keyed by their uuid `user_id`; rows
+  /// linked to a Firebase account (every row the current app creates) carry
+  /// the Firebase UID in `firebase_uid`. Filtering the uuid column with a
+  /// 28-character Firebase UID fails with
+  /// `invalid input syntax for type uuid`, which used to make every
+  /// active-bank-account read return null and every write fail with a 400.
+  static String _profileOwnerColumn(String id) =>
+      _uuidPattern.hasMatch(id.trim()) ? 'user_id' : 'firebase_uid';
 
-static final RegExp _uuidPattern = RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-);
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
 
-/// Fetches verification (KYC) details for a seller identified by [userId].
+  /// Fetches verification (KYC) details for a seller identified by [userId].
   ///
   /// Returns the row with the most uploaded documents, or null when the seller
   /// has no verification row.
@@ -960,13 +983,17 @@ static final RegExp _uuidPattern = RegExp(
       column: 'user_id',
       value: userId,
       // Includes the metadata-only columns (file names / status) written by
-      // this phase; falls back to the original three when the database has
-      // not run 021 yet.
+      // this phase; falls back when the database has not run 021/027 yet.
+      // The fallback keeps the 021 columns and only drops `*_storage_path`
+      // (027) — never the file names / status needed to show a submitted
+      // document, or an uploaded Aadhaar would vanish / lose its View id.
       select:
           'user_id,aadhaar_card,pan_card,business_registration,'
-          'aadhaar_file_name,pan_file_name,business_file_name,kyc_status',
+          'aadhaar_file_name,pan_file_name,business_file_name,kyc_status,'
+          'aadhaar_storage_path,pan_storage_path,business_storage_path',
       fallbackSelect:
-          'user_id,aadhaar_card,pan_card,business_registration',
+          'user_id,aadhaar_card,pan_card,business_registration,'
+          'aadhaar_file_name,pan_file_name,business_file_name,kyc_status',
     );
     return _mostComplete(rows, _verificationFieldCount);
   }
@@ -1063,9 +1090,13 @@ static final RegExp _uuidPattern = RegExp(
   /// that never uploaded anything still recognises its own completed Step 04.
   static int _verificationFieldCount(Map<String, dynamic> row) {
     const List<List<String>> slots = <List<String>>[
-      <String>['aadhaar_card', 'aadhaar_file_name'],
-      <String>['pan_card', 'pan_file_name'],
-      <String>['business_registration', 'business_file_name'],
+      <String>['aadhaar_card', 'aadhaar_file_name', 'aadhaar_storage_path'],
+      <String>['pan_card', 'pan_file_name', 'pan_storage_path'],
+      <String>[
+        'business_registration',
+        'business_file_name',
+        'business_storage_path',
+      ],
     ];
     int count = 0;
     for (final List<String> keys in slots) {
@@ -1120,9 +1151,9 @@ static final RegExp _uuidPattern = RegExp(
         patch['firebase_uid'] = uid;
       }
       final http.Response response = await _client.patch(
-        Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-          queryParameters: <String, String>{'user_id': 'eq.$existing'},
-        ),
+        Uri.parse(
+          '$_supabaseUrl/rest/v1/seller_profiles',
+        ).replace(queryParameters: <String, String>{'user_id': 'eq.$existing'}),
         headers: _writeHeaders,
         body: jsonEncode(patch),
       );
@@ -1158,10 +1189,12 @@ static final RegExp _uuidPattern = RegExp(
     );
     final Object? decoded = _decode(response.body);
     if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
-      final Map<String, dynamic> row =
-          Map<String, dynamic>.from(decoded.first as Map);
-      final String saved =
-          (row['user_id'] ?? row['firebase_uid'] ?? '').toString().trim();
+      final Map<String, dynamic> row = Map<String, dynamic>.from(
+        decoded.first as Map,
+      );
+      final String saved = (row['user_id'] ?? row['firebase_uid'] ?? '')
+          .toString()
+          .trim();
       if (saved.isNotEmpty) return saved;
     }
     return uid;
@@ -1193,8 +1226,9 @@ static final RegExp _uuidPattern = RegExp(
     final String fullAddress = address.trim();
     if (location.isEmpty && fullAddress.isEmpty) return;
 
-    final String resolvedPhone =
-        (phone ?? '').trim().isNotEmpty ? phone!.trim() : _phoneForWrites();
+    final String resolvedPhone = (phone ?? '').trim().isNotEmpty
+        ? phone!.trim()
+        : _phoneForWrites();
     final String knownName = SellerProfileStore.instance.name.trim();
 
     final Map<String, dynamic> body = <String, dynamic>{
@@ -1212,9 +1246,9 @@ static final RegExp _uuidPattern = RegExp(
     final String existing = await _existingProfileId(phone: resolvedPhone);
     if (existing.isNotEmpty) {
       final http.Response patch = await _client.patch(
-        Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-          queryParameters: <String, String>{'user_id': 'eq.$existing'},
-        ),
+        Uri.parse(
+          '$_supabaseUrl/rest/v1/seller_profiles',
+        ).replace(queryParameters: <String, String>{'user_id': 'eq.$existing'}),
         headers: _writeHeaders,
         body: jsonEncode(body),
       );
@@ -1294,9 +1328,9 @@ static final RegExp _uuidPattern = RegExp(
     // Links a legacy row to this Firebase account while we are here.
     if (uid.isNotEmpty) body['firebase_uid'] = uid;
     final http.Response response = await _client.patch(
-      Uri.parse('$_supabaseUrl/rest/v1/seller_profiles').replace(
-        queryParameters: <String, String>{'user_id': 'eq.$existing'},
-      ),
+      Uri.parse(
+        '$_supabaseUrl/rest/v1/seller_profiles',
+      ).replace(queryParameters: <String, String>{'user_id': 'eq.$existing'}),
       headers: _writeHeaders,
       body: jsonEncode(body),
     );
@@ -1339,8 +1373,8 @@ static final RegExp _uuidPattern = RegExp(
   /// Points the error at the migration that adds a missing column.
   static String _migrationFor(http.Response response, String fallback) =>
       response.body.contains('firebase_uid')
-          ? '016_seller_profiles_firebase_uid.sql'
-          : fallback;
+      ? '016_seller_profiles_firebase_uid.sql'
+      : fallback;
 
   Product _productFromWriteResponse(http.Response response, String fallback) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -1431,8 +1465,7 @@ static final RegExp _uuidPattern = RegExp(
           (int i) => int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16),
         );
         return String.fromCharCodes(bytes);
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     return s;
   }
@@ -1443,7 +1476,9 @@ static final RegExp _uuidPattern = RegExp(
       final String value = _decodeImageUrl(row['product_img_$index']);
       if (value.isNotEmpty) imageUrls.add(value);
     }
-    debugPrint('[supabase_product_api] _productFromRow imageUrls=${imageUrls.length} keys=${row.keys.toList()}');
+    debugPrint(
+      '[supabase_product_api] _productFromRow imageUrls=${imageUrls.length} keys=${row.keys.toList()}',
+    );
     final int quantity = _int(row['quantity']);
     final Object? description =
         row['product_descrption'] ?? row['product_description'];
