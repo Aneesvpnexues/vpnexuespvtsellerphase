@@ -272,7 +272,7 @@ Expected: a `tel` data element. Repeat for `sms`.
 
 ```bash
 adb install -r build/app/outputs/flutter-apk/app-release.apk
-adb shell am start -n com.vpnexues.seller/.MainActivity
+adb shell am start -n com.example.seller_app/.MainActivity
 ```
 
 Log in with the registered seller phone and OTP `123123`, then:
