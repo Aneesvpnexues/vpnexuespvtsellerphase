@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../data/country_codes.dart';
 import '../data/api_error.dart';
+import '../data/product_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
-import '../data/user_store.dart';
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 import '../theme/app_colors.dart';
@@ -31,14 +32,27 @@ import 'otp_screen.dart';
 ///   sent (see [_sendOtp]). A verified login continues on the OTP screen,
 ///   which restores the seller's data and routes to Home or the first
 ///   unfinished onboarding step.
-/// - Sign Up: Name + Phone only. "Create account" stores a *pending*
-///   registration (no OTP, no Firebase session yet) in Supabase and locally,
-///   then walks the seller through STEP 01 Location onward. The server links
-///   that registration to the Firebase account the first time the seller
-///   logs in with OTP.
+/// - Sign Up: Name + Phone only. "Create account" checks the number, then
+///   verifies it with Firebase OTP (the debug test-auth build uses its demo
+///   code) and only after verification stores the pending registration and
+///   starts onboarding at STEP 01.
 /// Both states share the terms footer.
 class WelcomeSellerScreen extends StatefulWidget {
-  const WelcomeSellerScreen({super.key});
+  const WelcomeSellerScreen({
+    super.key,
+    this.registrationChecker,
+    this.registrationCreator,
+  });
+
+  @visibleForTesting
+  final Future<bool> Function(String phoneE164)? registrationChecker;
+
+  @visibleForTesting
+  final Future<Map<String, dynamic>> Function({
+    required String name,
+    required String phoneE164,
+  })?
+  registrationCreator;
 
   static const String leafAsset = 'assets/welcome/leaf.png';
   static const String heroAsset = 'assets/welcome/hero.png';
@@ -141,8 +155,39 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       builder: (context) => _CountryPickerSheet(selected: _country),
     );
     if (selected != null && mounted) {
-      setState(() => _country = selected);
+      setState(() {
+        _country = selected;
+        final String digits = _signUpPhone.text.replaceAll(RegExp(r'\D'), '');
+        if (digits.length > selected.maxDigits) {
+          _signUpPhone.text = digits.substring(0, selected.maxDigits);
+        }
+        _phoneError = '';
+      });
     }
+  }
+
+  Future<bool> _isRegistered(String phoneE164) async {
+    final Future<bool> Function(String)? checker = widget.registrationChecker;
+    if (checker != null) return checker(phoneE164);
+    try {
+      return await EdgeApi.instance.isRegistered(phone: phoneE164);
+    } on ApiException {
+      // A demo/tester build must not be blocked by a missing or unreachable
+      // registration-status function; fall back to the seller profile table.
+      if (!AppEnvironment.testAuthBypassEnabled) rethrow;
+    } catch (_) {
+      if (!AppEnvironment.testAuthBypassEnabled) rethrow;
+    }
+    if (!AppEnvironment.testAuthBypassEnabled) return false;
+    try {
+      final Map<String, dynamic>? profile = await SupabaseProductApi()
+          .getProfileByPhone(phoneE164);
+      if (profile != null) return true;
+    } catch (_) {
+      // The caller shows the connection message below.
+      rethrow;
+    }
+    return false;
   }
 
   @override
@@ -176,7 +221,12 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     if (_sending) return;
     final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
     if (digits.length != _country.maxDigits) {
-      _showError(AppStrings.trOf(context, 'Enter a valid {digits}-digit mobile number.').replaceAll('{digits}', _country.maxDigits.toString()));
+      _showError(
+        AppStrings.trOf(
+          context,
+          'Enter a valid {digits}-digit mobile number.',
+        ).replaceAll('{digits}', _country.maxDigits.toString()),
+      );
       return;
     }
     final String e164 = '${_country.dial}$digits';
@@ -184,10 +234,12 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
 
     setState(() => _sending = true);
     try {
-      final bool registered = await EdgeApi.instance.isRegistered(phone: e164);
+      final bool registered = await _isRegistered(e164);
       if (!mounted) return;
       if (!registered) {
-        await EdgeApi.instance.signOutAnonymous();
+        if (!AppEnvironment.testAuthBypassEnabled) {
+          await EdgeApi.instance.signOutAnonymous();
+        }
         if (!mounted) return;
         setState(() {
           _sending = false;
@@ -196,11 +248,16 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
           _phoneError = '';
         });
         _showError(
-          AppStrings.trOf(context, 'Your account doesn\'t exist. Please sign up first.'),
+          AppStrings.trOf(
+            context,
+            'Your account doesn\'t exist. Please sign up first.',
+          ),
         );
         return;
       }
-      await EdgeApi.instance.signOutAnonymous();
+      if (!AppEnvironment.testAuthBypassEnabled) {
+        await EdgeApi.instance.signOutAnonymous();
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -210,7 +267,10 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       if (!mounted) return;
       setState(() => _sending = false);
       _showError(
-        AppStrings.trOf(context, 'Could not check your phone number. Please check your connection and try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not check your phone number. Please check your connection and try again.',
+        ),
       );
       return;
     }
@@ -247,25 +307,21 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     setState(() => _sending = false);
     final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
     final String display = '${_country.dial} $digits';
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OtpScreen(phone: display)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => OtpScreen(phone: display)));
   }
 
   /// Sign Up tab: Name + Phone only.
   ///
-  /// Manager's rule, in order:
-  ///  1. **Check first** — the same lookup the Login tab uses decides new vs
-  ///     existing (it also catches legacy profile-only accounts);
-  ///  2. existing → straight back to the **Login tab with the number kept**;
-  ///  3. new → store a *pending* registration (`seller_registrations`), save
-  ///     the name/phone locally, open the sign-up session and drop the seller
-  ///     into onboarding at STEP 01. No OTP and no Firebase session happen
-  ///     here: the server links this registration to the Firebase account the
-  ///     first time the seller verifies their number through the Login tab.
-  ///
-  /// Nothing is navigated to until the server confirmed the insert — a failed
-  /// save shows its real message and keeps the seller on the form.
+  /// 1. Check the number before anything else, so an existing seller is sent
+  ///    back to Login instead of creating a second account.
+  /// 2. Verify the number with Firebase OTP. The debug test-auth build
+  ///    accepts its demo code without sending an SMS; release builds always
+  ///    go through Firebase.
+  /// 3. Only after verification does the OTP screen write the pending
+  ///    registration row and open onboarding, so a failed/abandoned OTP never
+  ///    leaves an unverified registration behind.
   Future<void> _createAccount() async {
     if (_creating) return;
     final String name = _signUpName.text.trim();
@@ -274,19 +330,21 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       _nameError = name.isEmpty
           ? AppStrings.trOf(context, 'Enter your name')
           : '';
-      _phoneError = digits.length < 8
-          ? AppStrings.trOf(context, 'Enter a valid mobile number')
+      _phoneError = digits.length != _country.maxDigits
+          ? AppStrings.trOf(
+              context,
+              'Enter a valid {digits}-digit mobile number.',
+            ).replaceAll('{digits}', _country.maxDigits.toString())
           : '';
     });
     if (_nameError.isNotEmpty || _phoneError.isNotEmpty) return;
     FocusScope.of(context).unfocus();
 
     final String e164 = '${_country.dial}$digits';
+    final String display = '${_country.dial} $digits';
     setState(() => _creating = true);
     try {
-      // 1. Check BEFORE creating anything: an existing seller must be sent
-      //    back to Login, never given a second account.
-      final bool registered = await EdgeApi.instance.isRegistered(phone: e164);
+      final bool registered = await _isRegistered(e164);
       if (!mounted) return;
       if (registered) {
         _backToLogin(
@@ -299,46 +357,44 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         return;
       }
 
-      final Map<String, dynamic> registration =
-          await SupabaseProductApi().createRegistration(
-        name: name,
-        phoneE164: e164,
-      );
-      if (!mounted) return;
-
-      final String registrationId =
-          (registration['id'] ?? '').toString().trim();
-      if (registrationId.isEmpty) {
-        setState(() => _creating = false);
-        _showError(AppStrings.trOf(context, 'Could not create your account. Please try again.'));
+      // A debug build with the explicit test-auth flag persists the same
+      // pending registration a production sign-up would create, but does not
+      // ask Firebase to send or verify an SMS. The separate local seller
+      // scope is deliberately not a Firebase UID or verification claim.
+      if (AppEnvironment.testAuthBypassEnabled) {
+        await _finishDebugRegistration(
+          name: name,
+          phoneDigits: digits,
+          phoneE164: e164,
+        );
         return;
       }
 
-      // Local storage, kept in sync with the Supabase row: the registration
-      // id is the identity every pre-OTP onboarding write is keyed by, and it
-      // survives a relaunch so STEP 02 onward keep writing to the same row.
-      final SellerProfileStore store = SellerProfileStore.instance;
-      store.registrationId = registrationId;
-      store.userId = registrationId;
-      UserStore.instance.register(
-        SellerAccount(name: name, phone: e164, email: '', password: ''),
-      );
-      store.save(
-        name: name,
-        mobile: e164,
-        email: '',
-        sellerType: store.sellerType,
-      );
-      SessionStore.instance.startSession(
-        phone: e164,
-        userName: name,
-        method: SessionStore.signupMethod,
-      );
-      // A fresh sign-up starts onboarding from the top; the stack is cleared
-      // so the seller can't back into the sign-up form.
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const Step01LocationScreen()),
-        (route) => false,
+      // A stale anonymous session can swallow the number about to be
+      // verified (`credential-already-in-use`). The test-auth bypass never
+      // creates one, so it has nothing to sign out of.
+      if (!AppEnvironment.testAuthBypassEnabled) {
+        await EdgeApi.instance.signOutAnonymous();
+      }
+      if (!mounted) return;
+
+      void openOtp() => _openRegistrationOtp(name: name, display: display);
+
+      AuthFlow.instance.autoVerified = openOtp;
+      await AuthFlow.instance.sendOtp(
+        e164: e164,
+        display: display,
+        onCodeSent: () {
+          // Instant verification can finish before codeSent; openOtp has
+          // already navigated in that case.
+          if (!mounted || AuthFlow.instance.verified) return;
+          openOtp();
+        },
+        onError: (String message) {
+          if (!mounted) return;
+          setState(() => _creating = false);
+          _showError(message);
+        },
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -348,15 +404,116 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         _backToLogin(digits, message: error.message);
         return;
       }
+
       setState(() => _creating = false);
       _showError(error.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _creating = false);
       _showError(
-        AppStrings.trOf(context, 'Could not create your account. Please check your connection and try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not check your account. Please check your connection and try again.',
+        ),
       );
     }
+  }
+
+  /// Completes only the development/test registration bypass.
+  ///
+  /// The backend row stays `pending` with `phone_verified = false`, exactly as
+  /// created by [SupabaseProductApi.createRegistration]. A future production
+  /// Firebase login remains responsible for the genuine verification/link
+  /// operation. The server's unique phone constraint is the final duplicate
+  /// guard if two clients pass the earlier registration lookup at once.
+  Future<void> _finishDebugRegistration({
+    required String name,
+    required String phoneDigits,
+    required String phoneE164,
+  }) async {
+    try {
+      final Map<String, dynamic> registration =
+          widget.registrationCreator != null
+          ? await widget.registrationCreator!(name: name, phoneE164: phoneE164)
+          : await SupabaseProductApi().createRegistration(
+              name: name,
+              phoneE164: phoneE164,
+            );
+      final String registrationId = (registration['id'] ?? '')
+          .toString()
+          .trim();
+      if (registrationId.isEmpty) {
+        throw const ApiException(
+          'Could not create your account. Please try again.',
+        );
+      }
+      if (!mounted) return;
+
+      final SellerProfileStore profile = SellerProfileStore.instance;
+      profile.reset();
+      profile.registrationId = registrationId;
+      profile.userId = registrationId;
+      profile.save(
+        name: name,
+        mobile: phoneE164,
+        email: '',
+        sellerType: profile.sellerType,
+      );
+      ProductStore.instance.userId = registrationId;
+      SessionStore.instance.startSession(
+        phone: phoneE164,
+        userName: name,
+        method: SessionStore.signupMethod,
+        localUserId: registrationId,
+      );
+
+      setState(() => _creating = false);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const Step01LocationScreen()),
+        (Route<dynamic> route) => false,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 409) {
+        _backToLogin(
+          phoneDigits,
+          message: AppStrings.trOf(
+            context,
+            'This mobile number already has an account. Please use Login.',
+          ),
+        );
+        return;
+      }
+      setState(() => _creating = false);
+      _showError(error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _creating = false);
+      _showError(
+        AppStrings.trOf(
+          context,
+          'Could not create your account. Please check your connection and try again.',
+        ),
+      );
+    }
+  }
+
+  /// Opens the OTP screen for a new registration. The pending registration
+  /// row is written only after the code is verified (see `OtpScreen`).
+  void _openRegistrationOtp({required String name, required String display}) {
+    AuthFlow.instance.autoVerified = null;
+    if (!mounted) return;
+    setState(() => _creating = false);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OtpScreen(
+          phone: display,
+          isRegistration: true,
+          pendingName: name,
+          registrationCreator: widget.registrationCreator,
+        ),
+      ),
+    );
   }
 
   @override
@@ -368,186 +525,206 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         designHeight: WelcomeSellerScreen.designHeight,
         trimTop: WelcomeSellerScreen.trimTop,
         child: Stack(
+          children: [
+            const Positioned(left: 0, top: 64, child: _Leaf()),
+            const Positioned(left: 0, top: 225, child: _Hero()),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 504,
+              bottom: 0,
+              child: _Card(),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 127.4,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Positioned(left: 0, top: 64, child: _Leaf()),
-                  const Positioned(left: 0, top: 225, child: _Hero()),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 504,
-                    bottom: 0,
-                    child: _Card(),
-                  ),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 127.4,
-                    child: _Title(),
-                  ),
-                  const Positioned(
-                    left: 0,
-                    right: 6,
-                    top: 168.7,
+                  _Title(),
+                  SizedBox(height: 12),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
                     child: _Subtitle(),
-                  ),
-                  const Positioned(left: 24, top: 506, child: _SegmentTrack()),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    left: _signUp ? 195 : 24,
-                    top: 505,
-                    width: 191,
-                    height: 53,
-                    child: _SegmentPill(),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Login'), active: !_signUp),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Sign Up'), active: _signUp),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabLogin'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? _showLogin : null,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabSignUp'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? null : _showSignUp,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  if (_signUp) ...[
-                    Positioned(
-                      left: 24,
-                      top: 574,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Name'),
-                        controller: _signUpName,
-                        errorText: _nameError,
-                        onInputChanged: _clearNameError,
-                        textInputAction: TextInputAction.next,
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 644,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Phone Number'),
-                        controller: _signUpPhone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        errorText: _phoneError,
-                        onInputChanged: _clearPhoneError,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _createAccount(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 714,
-                      child: _CreateAccountButton(
-                        loading: _creating,
-                        onTap: _createAccount,
-                      ),
-                    ),
-                  ] else ...[
-                    const Positioned(
-                      left: 24,
-                      top: 587.8,
-                      child: _WelcomeBack(),
-                    ),
-                    // const Positioned(left: 166, top: 579, child: _Wave()),
-                    const Positioned(
-                      left: 24,
-                      right: 0,
-                      top: 612.3,
-                      child: _PhoneHint(),
-                    ),
-                    const Positioned(
-                      left: 24,
-                      top: 656.5,
-                      child: _PhoneLabel(),
-                    ),
-                    const Positioned(left: 24, top: 684, child: _FieldBox()),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _country.isIndia
-                                ? const _Flag()
-                                : Text(
-                                    _country.flag,
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                            const SizedBox(width: 5),
-                            _DialCode(_country.dial),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: GestureDetector(
-                        key: const Key('countryPicker'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _showCountryPicker,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 112,
-                      top: 684,
-                      child: _PhoneBox(
-                        key: _phoneBoxKey,
-                        maxLength: _country.maxDigits,
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 749,
-                      child: _SendOtpButton(
-                        loading: _sending,
-                        onTap: _sendOtp,
-                      ),
-                    ),
-                  ],
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 859,
-                    child: _Footer(),
                   ),
                 ],
               ),
             ),
+            const Positioned(left: 24, top: 506, child: _SegmentTrack()),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              left: _signUp ? 195 : 24,
+              top: 505,
+              width: 191,
+              height: 53,
+              child: _SegmentPill(),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Login'),
+                active: !_signUp,
+              ),
+            ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Sign Up'),
+                active: _signUp,
+              ),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabLogin'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? _showLogin : null,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabSignUp'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? null : _showSignUp,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            if (_signUp) ...[
+              Positioned(
+                left: 24,
+                top: 574,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Name'),
+                  controller: _signUpName,
+                  errorText: _nameError,
+                  onInputChanged: _clearNameError,
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 644,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Phone Number'),
+                  controller: _signUpPhone,
+                  prefix: GestureDetector(
+                    key: const Key('signupCountryPicker'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _showCountryPicker,
+                    child: SizedBox(
+                      width: 124,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _country.flag,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          const SizedBox(width: 5),
+                          _DialCode(_country.dial),
+                          const Icon(Icons.arrow_drop_down, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  maxLength: _country.maxDigits,
+                  errorText: _phoneError,
+                  onInputChanged: _clearPhoneError,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _createAccount(),
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 714,
+                child: _CreateAccountButton(
+                  loading: _creating,
+                  onTap: _createAccount,
+                ),
+              ),
+            ] else ...[
+              const Positioned(
+                left: 24,
+                right: 24,
+                top: 587.8,
+                child: _WelcomeBack(),
+              ),
+              // const Positioned(left: 166, top: 579, child: _Wave()),
+              const Positioned(
+                left: 24,
+                right: 24,
+                top: 612.3,
+                child: _PhoneHint(),
+              ),
+              const Positioned(left: 24, top: 656.5, child: _PhoneLabel()),
+              const Positioned(left: 24, top: 684, child: _FieldBox()),
+              Positioned(
+                left: 24,
+                top: 684,
+                width: 83,
+                height: 54,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _country.isIndia
+                          ? const _Flag()
+                          : Text(
+                              _country.flag,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                      const SizedBox(width: 5),
+                      _DialCode(_country.dial),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 684,
+                width: 83,
+                height: 54,
+                child: GestureDetector(
+                  key: const Key('countryPicker'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _showCountryPicker,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Positioned(
+                left: 112,
+                top: 684,
+                child: _PhoneBox(
+                  key: _phoneBoxKey,
+                  maxLength: _country.maxDigits,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 749,
+                child: _SendOtpButton(loading: _sending, onTap: _sendOtp),
+              ),
+            ],
+            const Positioned(left: 0, right: 0, top: 859, child: _Footer()),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -616,7 +793,10 @@ class _Subtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      AppStrings.trOf(context, 'Let\u2019s grow together.\nSell fresh. Reach further.'),
+      AppStrings.trOf(
+        context,
+        'Let\u2019s grow together.\nSell fresh. Reach further.',
+      ),
       textAlign: TextAlign.center,
       style: AppTextStyles.welcomeSubtitle,
     );
@@ -683,7 +863,20 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Welcome back 👋'), style: AppTextStyles.welcomeBack);
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Welcome back 👋'),
+      style: AppTextStyles.welcomeBack.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -706,7 +899,21 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Enter your phone number to proceed'), style: AppTextStyles.phoneHint);
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Enter your phone number to proceed'),
+      style: AppTextStyles.phoneHint.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.darkGreen,
+      ),
+      maxLines: isSi ? 2 : 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: true,
+    );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -715,7 +922,10 @@ class _PhoneLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Phone Number'), style: AppTextStyles.phoneLabel);
+    return Text(
+      AppStrings.trOf(context, 'Phone Number'),
+      style: AppTextStyles.phoneLabel,
+    );
   }
 }
 
@@ -893,7 +1103,10 @@ class _SendOtpButton extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(AppStrings.trOf(context, 'Send OTP'), style: AppTextStyles.sendOtp),
+                    Text(
+                      AppStrings.trOf(context, 'Send OTP'),
+                      style: AppTextStyles.sendOtp,
+                    ),
                     SizedBox(width: 12),
                     _SendIcon(),
                   ],
@@ -928,7 +1141,9 @@ class _Footer extends StatelessWidget {
       text: TextSpan(
         style: AppTextStyles.footer,
         children: [
-          TextSpan(text: AppStrings.trOf(context, 'By continuing, you agree to ')),
+          TextSpan(
+            text: AppStrings.trOf(context, 'By continuing, you agree to '),
+          ),
           TextSpan(
             text: AppStrings.trOf(context, 'Terms & Privacy Policy.'),
             style: AppTextStyles.footerLink,
@@ -956,6 +1171,8 @@ class _SignUpField extends StatefulWidget {
     this.textInputAction,
     this.onFieldSubmitted,
     this.inputFormatters,
+    this.prefix,
+    this.maxLength,
   });
 
   final String hint;
@@ -970,6 +1187,8 @@ class _SignUpField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final List<TextInputFormatter>? inputFormatters;
+  final Widget? prefix;
+  final int? maxLength;
 
   @override
   State<_SignUpField> createState() => _SignUpFieldState();
@@ -1019,33 +1238,40 @@ class _SignUpFieldState extends State<_SignUpField> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: TextFormField(
-              controller: widget.controller,
-              keyboardType: widget.keyboardType,
-              inputFormatters: widget.inputFormatters,
-              textInputAction: widget.textInputAction,
-              onFieldSubmitted: widget.onFieldSubmitted,
-              // Ensures scrolling reveals the active field as well as the
-              // "Create account" button at the bottom of the Sign Up stack.
-              scrollPadding: const EdgeInsets.only(bottom: 310),
-              textAlignVertical: TextAlignVertical.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-                color: AppColors.textPrimary,
-              ),
-              decoration: InputDecoration(
-                hintText: widget.hint,
-                hintStyle: AppTextStyles.signUpField,
-                isDense: true,
-                border: InputBorder.none,
-                // Tighter padding while an error shares the box with the input.
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: hasError ? 4 : 17,
+            child: Row(
+              children: [
+                if (widget.prefix != null) widget.prefix!,
+                Expanded(
+                  child: TextFormField(
+                    controller: widget.controller,
+                    keyboardType: widget.keyboardType,
+                    inputFormatters: widget.inputFormatters,
+                    maxLength: widget.maxLength,
+                    textInputAction: widget.textInputAction,
+                    onFieldSubmitted: widget.onFieldSubmitted,
+                    // Ensures scrolling reveals the active field as well as
+                    // the "Create account" button at the bottom of the form.
+                    scrollPadding: const EdgeInsets.only(bottom: 310),
+                    textAlignVertical: TextAlignVertical.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: widget.hint,
+                      hintStyle: AppTextStyles.signUpField,
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: widget.prefix == null ? 20 : 0,
+                        vertical: hasError ? 4 : 17,
+                      ),
+                      counterText: '',
+                    ),
+                  ),
                 ),
-                counterText: '',
-              ),
+              ],
             ),
           ),
           if (hasError)
@@ -1151,7 +1377,10 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(24, 20, 24, 12),
-            child: Text(AppStrings.trOf(context, 'Select country'), style: AppTextStyles.welcomeBack),
+            child: Text(
+              AppStrings.trOf(context, 'Select country'),
+              style: AppTextStyles.welcomeBack,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),

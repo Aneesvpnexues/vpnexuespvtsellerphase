@@ -10,6 +10,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Log out': 'لاگ آؤٹ',
   'Profile': 'پروفائل',
   'My Orders': 'میرے آرڈرز',
+  'Track and manage your orders': '???? ????? ???? ??? ???? ????',
   'My Products': 'میری مصنوعات',
   'Wallet': 'والٹ',
   'Help & Support': 'مدد اور معاونت',
@@ -52,6 +53,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Total Amount': 'کل رقم',
   'Total Order': 'کل آرڈر',
   'Items': 'اشیاء',
+  'items': '?????',
   'Pickup location': 'پک اپ مقام',
   'Delivery': 'ڈیلیوری',
   'Expected Pickup Date': 'متوقع پک اپ تاریخ',
@@ -68,8 +70,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Back to orders': 'آرڈرز پر واپس',
   'Go back to order': 'آرڈر پر واپس جائیں',
   'Tap Track order': '"آرڈر ٹریک کریں" پر ٹیپ کریں',
-  'Track, change or fix an order.':
-      'آرڈر ٹریک کریں، تبدیل کریں یا درست کریں۔',
+  'Track, change or fix an order.': 'آرڈر ٹریک کریں، تبدیل کریں یا درست کریں۔',
   'Report a delay and get help': 'تاخیر رپورٹ کریں اور مدد حاصل کریں',
   'Report the delay': 'تاخیر رپورٹ کریں',
   'Enter OTP': 'OTP درج کریں',
@@ -96,8 +97,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Edit the stock': 'اسٹاک میں ترمیم کریں',
   'Update the details': 'تفصیلات اپ ڈیٹ کریں',
   'Tell us about your product': 'اپنی مصنوعات کے بارے میں بتائیں',
-  'Add clear photos of your product':
-      'اپنی مصنوعات کی واضح تصاویر شامل کریں',
+  'Add clear photos of your product': 'اپنی مصنوعات کی واضح تصاویر شامل کریں',
   'Product added successfully!': 'مصنوعات کامیابی سے شامل ہو گئیں!',
   'Product deleted': 'مصنوعات حذف ہو گئیں',
   'No products yet': 'ابھی کوئی مصنوعات نہیں',
@@ -111,6 +111,8 @@ const Map<String, String> urTranslations = <String, String>{
   'Transactions': 'لین دین',
   'Withdraw': 'نکالیں',
   'Add another bank account': 'ایک اور بینک اکاؤنٹ شامل کریں',
+  'Enter the account details below to receive payouts.':
+      '????????? ???? ???? ?? ??? ???? ???? ?????? ?? ??????? ??? ?????',
   'Primary': 'بنیادی',
   'Start a withdrawal': 'نکاسی شروع کریں',
   'Move earnings to your bank': 'کمائی اپنے بینک میں منتقل کریں',
@@ -217,6 +219,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Cancelled': 'منسوخ',
   'Pending': 'زیر التواء',
   'Completed': 'مکمل',
+  'Closed': '???',
   'New request': 'نئی درخواست',
   'Request submitted': 'درخواست جمع ہو گئی',
   'Welcome': 'خوش آمدید',
@@ -257,9 +260,9 @@ const Map<String, String> urTranslations = <String, String>{
   'Business Location': 'کاروباری مقام',
   'Buyer see a green tick on your profile':
       'خریدار آپ کی پروفائل پر سبز ٹک دیکھے گا',
-  'Buyer will pick up the order  from your\nlocation':
+  'Buyer will pick up the order from your\nlocation':
       'خریدار آرڈر آپ کے\nمقام سے لے جائے گا',
-  'Buyers can noww see it and place orders.':
+  'Buyers can now see it and place orders.':
       'خریدار اب اسے دیکھ کر آرڈر کر سکتے ہیں۔',
   'Buyers collect from your location': 'خریدار آپ کے مقام سے وصول کرتے ہیں',
   'Choose your location': 'اپنا مقام منتخب کریں',
@@ -298,8 +301,7 @@ const Map<String, String> urTranslations = <String, String>{
   'Packing checklist': 'پیکنگ چیک لسٹ',
   'Pan Card': 'پان کارڈ',
   'Phone number': 'فون نمبر',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'براہ کرم تازہ معیار اور مناسب\nپیکنگ کو یقینی بنائیں۔ پک اپ کے لیے تیار ہونے سے پہلے مجھے کال کریں۔',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'براہ کرم تازہ معیار اور مناسب\nپیکنگ کو یقینی بنائیں۔ پک اپ کے لیے تیار ہونے سے پہلے مجھے کال کریں۔',
   'Please enter a product name.': 'براہ کرم پروڈکٹ کا نام درج کریں۔',
   'Please enter a valid price greater than 0.':
       'براہ کرم 0 سے زیادہ درست قیمت درج کریں۔',
@@ -312,7 +314,8 @@ const Map<String, String> urTranslations = <String, String>{
       'اپنا کاروبار بڑھتا رکھنے کے لیے\nجائزہ لیں اور قبول کریں',
   'Rooted in Tamil Nadu.': 'تمل ناڈو میں جڑیں۔',
   'Set your location to help us\n': 'ہماری مدد کے لیے اپنا مقام مقرر کریں\n',
-  'Set your price and available quantity': 'اپنی قیمت اور دستیاب مقدار مقرر کریں',
+  'Set your price and available quantity':
+      'اپنی قیمت اور دستیاب مقدار مقرر کریں',
   'Since 2022, Premium Organic': '2022 سے، پریمیم آرگینک',
   'Start selling today': 'آج ہی بیچنا شروع کریں',
   'STEP 01': 'مرحلہ 01',
@@ -322,8 +325,10 @@ const Map<String, String> urTranslations = <String, String>{
   'Tell us the issue': 'ہمیں مسئلہ بتائیں',
   'Tell us what happened': 'ہمیں بتائیں کیا ہوا',
   'This Month': 'اس ماہ',
-  'This sample product cannot be deleted.': 'یہ نمونہ پروڈکٹ حذف نہیں کی جا سکتی۔',
-  'This sample product cannot be shared.': 'یہ نمونہ پروڈکٹ شیئر نہیں کی جا سکتی۔',
+  'This sample product cannot be deleted.':
+      'یہ نمونہ پروڈکٹ حذف نہیں کی جا سکتی۔',
+  'This sample product cannot be shared.':
+      'یہ نمونہ پروڈکٹ شیئر نہیں کی جا سکتی۔',
   'To receive your earnings': 'اپنی کمائی وصول کرنے کے لیے',
   'to your Table.': 'آپ کے دسترخوان تک۔',
   'UPI': 'یو پی آئی',
@@ -335,11 +340,11 @@ const Map<String, String> urTranslations = <String, String>{
   'Waiting for the buyer to arrive at your':
       'خریدار کے آپ کے مقام پر پہنچنے کا انتظار',
   'Waiting for your response': 'آپ کے جواب کا انتظار',
-  'We follow sustainable farming practices to grow nutritious,\n':
-      'ہم غذائیت سے بھرپور خوراک اگانے کے لیے پائیدار کاشتکاری کے طریقے اپناتے ہیں،\n',
+  'We follow sustainable farming practices to grow nutritious,\n': 'ہم غذائیت سے بھرپور خوراک اگانے کے لیے پائیدار کاشتکاری کے طریقے اپناتے ہیں،\n',
   'We use bank-grade security to protect your details.':
       'ہم آپ کی تفصیلات کی حفاظت کے لیے بینک سطح کی سیکیورٹی استعمال کرتے ہیں۔',
-  'We\u2019ll look into it and get back to you': 'ہم اسے دیکھیں گے اور آپ کو جواب دیں گے',
+  'We\u2019ll look into it and get back to you':
+      'ہم اسے دیکھیں گے اور آپ کو جواب دیں گے',
   'What best': 'کیا بہتر ہے',
   'What is this about?': 'یہ کس بارے میں ہے؟',
   'What you grow': 'آپ کیا اگاتے ہیں',

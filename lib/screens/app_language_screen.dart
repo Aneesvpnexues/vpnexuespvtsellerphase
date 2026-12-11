@@ -8,6 +8,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/label_text.dart';
+import '../widgets/page_header.dart';
 
 /// Language — static replica of Zeplin "Android Compact - 197"
 /// (project 6a8d49709e27bd8b35213d35, screen 6adb2ec73352937a6e2a0a2e).
@@ -254,14 +255,24 @@ class _AppLanguageScreenState extends State<AppLanguageScreen> {
               ),
               Positioned(
                 left: 25,
-                top: 850,
-                child: _ApplyButton(
-                  onTap: () {
-                    // Switches MaterialApp's locale first, then leaves the
-                    // screen; the settings subtitle follows automatically.
-                    LocaleService.instance.apply(_selected);
-                    Navigator.of(context).maybePop();
-                  },
+                right: 25,
+                top: 840,
+                child: SafeArea(
+                  top: false,
+                  child: _ApplyButton(
+                    onTap: () {
+                      if (_selected == 'ar' || _selected == 'ur') {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(AppStrings.trOf(context, 'This language will be available soon.'))),
+                        );
+                        return;
+                      }
+                      // Switches MaterialApp's locale first, then leaves the
+                      // screen; the settings subtitle follows automatically.
+                      LocaleService.instance.apply(_selected);
+                      Navigator.of(context).maybePop();
+                    },
+                  ),
                 ),
               ),
             ],
@@ -334,41 +345,7 @@ class _BackCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).maybePop(),
-      child: Container(
-        width: 25,
-        height: 25,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: Color(0x1A000000), blurRadius: 1),
-            BoxShadow(
-              color: Color(0x17000000),
-              offset: Offset(0, 1),
-              blurRadius: 1,
-            ),
-            BoxShadow(
-              color: Color(0x0D000000),
-              offset: Offset(1, 2),
-              blurRadius: 1,
-            ),
-            BoxShadow(
-              color: Color(0x03000000),
-              offset: Offset(1, 3),
-              blurRadius: 1,
-            ),
-          ],
-        ),
-        child: const Image(
-          image: AssetImage('assets/order/ic_back.png'),
-          width: 15,
-          height: 15,
-        ),
-      ),
-    );
+    return const BackCircleButton();
   }
 }
 
@@ -469,14 +446,27 @@ class _ApplyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Apply language'),
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.limeAccent,
+      ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: HoverPress.button(
         child: Container(
           key: const ValueKey('apply-language'),
-          width: 362,
+          width: double.infinity,
           height: 53,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: AppColors.orderDark,
@@ -504,14 +494,7 @@ class _ApplyButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
-            AppStrings.trOf(context, 'Apply language'),
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.limeAccent,
-            ),
-          ),
+          child: isSi ? FittedBox(fit: BoxFit.scaleDown, child: text) : text,
         ),
       ),
     );

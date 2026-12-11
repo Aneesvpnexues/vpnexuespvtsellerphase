@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'app_storage.dart';
+import '../services/app_environment.dart';
 
 enum ProductStatus { active, outOfStock, draft }
 
@@ -412,7 +413,17 @@ class ProductStore extends ChangeNotifier {
     _products
       ..clear()
       ..addAll(products);
-    _nextId = _products.length + 1;
+
+    // Fix ID generation: Find the highest ID among products
+    int maxId = 0;
+    for (final product in _products) {
+      if (product.id.startsWith('P')) {
+        final idNum = int.tryParse(product.id.substring(1)) ?? 0;
+        if (idNum > maxId) maxId = idNum;
+      }
+    }
+    _nextId = maxId + 1;
+
     notifyListeners();
     _persist();
   }
@@ -507,6 +518,7 @@ class ProductStore extends ChangeNotifier {
 /// the same [ProductPhoto] model the add-product flow produces. Does nothing
 /// when the store already has products.
 Future<void> seedDemoProducts() async {
+  if (!AppEnvironment.testOrderReadsEnabled) return;
   final ProductStore store = ProductStore.instance;
   if (store.count > 0) return;
 

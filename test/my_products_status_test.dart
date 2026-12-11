@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/data/order_store.dart';
+import 'package:seller_app/data/product_store.dart';
+import 'package:seller_app/screens/my_products_screen.dart';
+import 'package:seller_app/screens/seller_home_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await OrderStore.instance.clear();
+    OrderStore.instance.exitSampleMode();
+    ProductStore.instance.clear();
+  });
+
+  Product _product(String id, String name, ProductStatus status,
+      {int quantity = 5}) {
+    return Product(
+      id: id,
+      userId: 'seller-1',
+      name: name,
+      category: 'Fruit',
+      price: 10,
+      unit: 'kg',
+      quantity: quantity,
+      description: '',
+      status: status,
+      photos: const <ProductPhoto>[],
+    );
+  }
+
+  testWidgets('filter tabs show counts for each status', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    ProductStore.instance.replaceAll(<Product>[
+      _product('1', 'Apples', ProductStatus.active),
+      _product('2', 'Milk', ProductStatus.outOfStock, quantity: 0),
+      _product('3', 'Bread', ProductStatus.draft),
+    ]);
+
+    await tester.pumpWidget(const MaterialApp(home: MyProductsScreen()));
+    await tester.pump();
+
+    expect(find.text('All (3)'), findsOneWidget);
+    expect(find.text('Active (1)'), findsOneWidget);
+    expect(find.text('Out of Stock (1)'), findsOneWidget);
+    expect(find.text('Draft (1)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('product rows show name, id, quantity, status tag and total sold', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    ProductStore.instance.replaceAll(<Product>[
+      _product('100', 'Test apples', ProductStatus.active),
+      _product('101', 'Draft item', ProductStatus.draft),
+      _product('102', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
+    ]);
+
+    await tester.pumpWidget(const MaterialApp(home: MyProductsScreen()));
+    await tester.pump();
+
+    expect(find.text('Test apples'), findsWidgets);
+    expect(find.text('ID: 100'), findsOneWidget);
+    expect(find.text('ID: 101'), findsOneWidget);
+    expect(find.text('ID: 102'), findsOneWidget);
+    expect(find.text('Active'), findsWidgets);
+    expect(find.text('Draft'), findsWidgets);
+    expect(find.text('Out of Stock'), findsWidgets);
+    expect(find.text('Total sold'), findsWidgets);
+    // Draft rows offer a Publish action.
+    expect(find.text('Publish'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home only shows active products', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    ProductStore.instance.replaceAll(<Product>[
+      _product('1', 'Apples', ProductStatus.active),
+      _product('2', 'Draft item', ProductStatus.draft),
+      _product('3', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
+    ]);
+
+    await tester.pumpWidget(const MaterialApp(home: SellerHomeScreen()));
+    await tester.pump();
+
+    expect(find.text('Apples'), findsOneWidget);
+    expect(find.text('Draft item'), findsNothing);
+    expect(find.text('Out of stock item'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

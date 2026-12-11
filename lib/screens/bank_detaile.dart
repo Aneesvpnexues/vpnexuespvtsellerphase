@@ -11,6 +11,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
 import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
+import '../widgets/page_header.dart';
 import 'seller_home_screen.dart';
 
 /// "Add your bank details" — editable replica of Zeplin "Android Compact - 106"
@@ -626,16 +627,7 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).maybePop(),
-      child: HoverPress.icon(
-        child: const Icon(
-          Icons.arrow_back,
-          size: 22,
-          color: AppColors.textPrimary,
-        ),
-      ),
-    );
+    return const BackCircleButton();
   }
 }
 
@@ -689,7 +681,14 @@ class _TitleLead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Add your'), style: AppTextStyles.headingLarge);
+    return SizedBox(
+      width: 320,
+      child: FittedBox(
+        alignment: Alignment.centerLeft,
+        fit: BoxFit.scaleDown,
+        child: Text(AppStrings.trOf(context, 'Add your'), style: AppTextStyles.headingLarge),
+      ),
+    );
   }
 }
 
@@ -700,14 +699,21 @@ class _TitleAccent extends StatelessWidget {
   Widget build(BuildContext context) {
     // "bank details" filled with a horizontal green gradient
     // (#00B013 -> #02590B) measured across the design's heading ink.
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          AppColors.bankHeadingGreenStart,
-          AppColors.bankHeadingGreenEnd,
-        ],
-      ).createShader(bounds),
-      child: Text(AppStrings.trOf(context, 'bank details'), style: AppTextStyles.headingLarge),
+    return SizedBox(
+      width: 320,
+      child: FittedBox(
+        alignment: Alignment.centerLeft,
+        fit: BoxFit.scaleDown,
+        child: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              AppColors.bankHeadingGreenStart,
+              AppColors.bankHeadingGreenEnd,
+            ],
+          ).createShader(bounds),
+          child: Text(AppStrings.trOf(context, 'bank details'), style: AppTextStyles.headingLarge),
+        ),
+      ),
     );
   }
 }
@@ -717,9 +723,19 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'To receive your earnings'),
       style: AppTextStyles.bankSubtitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 340,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -778,9 +794,19 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Fill Your Bank Details'),
       style: AppTextStyles.bankSectionTitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 210,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -1140,9 +1166,19 @@ class _LabelName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Account Holder Name'),
       style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -1154,9 +1190,19 @@ class _LabelBank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, manual ? 'Other Bank Name' : 'Bank Name'),
       style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -1166,7 +1212,20 @@ class _LabelAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Account Number'), style: AppTextStyles.bankFieldLabel);
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Account Number'),
+      style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
+    );
   }
 }
 
@@ -1175,7 +1234,20 @@ class _LabelIfsc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'IFSC Code'), style: AppTextStyles.bankFieldLabel);
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'IFSC Code'),
+      style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
+    );
   }
 }
 
@@ -1427,9 +1499,19 @@ class _BannerTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Your information is safe with us.'),
       style: AppTextStyles.bankBannerTitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 265,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -1439,9 +1521,19 @@ class _BannerBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'We use bank-grade security to protect your details.'),
       style: AppTextStyles.bankBannerBody,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 265,
+      child: isSi
+          ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+          : text,
     );
   }
 }
@@ -1477,14 +1569,17 @@ class _BankPickerSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text(
-                        AppStrings.trOf(context, 'Select bank'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          AppStrings.trOf(context, 'Select bank'),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          softWrap: true,
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         key: const ValueKey('bank-picker-close'),
                         onPressed: () => Navigator.of(context).pop(),

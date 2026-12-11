@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/order_filter.dart';
+import '../data/order_store.dart';
 import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
@@ -150,6 +152,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: AppStrings.trOf(context, 'Wallet & Transactions'),
               subtitle: AppStrings.trOf(context, 'Balance, withdrawals'),
               onTap: () => goToWallet(context),
+            ),
+            ProfileListRow(
+              icon: Icons.check_circle_outline,
+              title: AppStrings.trOf(context, 'Completed Orders'),
+              subtitle: AppStrings.trOf(
+                context,
+                '${OrderStore.instance.dashboardCounts.complete} orders completed',
+              ),
+              onTap: () => goToOrders(context, initialFilter: OrderFilter.completed),
             ),
             ProfileListRow(
               icon: Icons.star_outline,

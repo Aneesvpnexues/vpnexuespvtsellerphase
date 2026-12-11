@@ -54,14 +54,14 @@ class HelpTopicScreen extends StatelessWidget {
                 delegate: SliverChildListDelegate(<Widget>[
                   Transform.translate(
                     offset: const Offset(-22, 0),
-                    child: PageHeader(title: header),
+                    child: PageHeader(title: AppStrings.trOf(context, header)),
                   ),
                   const SizedBox(height: 24),
                   HelpHero(
                     kicker: AppStrings.trOf(context, 'Help center'),
-                    title: heroTitle,
-                    titleSingleLine: true,
-                    subtitle: heroSubtitle,
+                    title: AppStrings.trOf(context, heroTitle),
+                    titleSingleLine: false,
+                    subtitle: AppStrings.trOf(context, heroSubtitle),
                   ),
                   const SizedBox(height: 22),
                   HelpSectionLabel(AppStrings.trOf(context, 'Articles')),
@@ -71,8 +71,8 @@ class HelpTopicScreen extends StatelessWidget {
                       for (final HelpTopicArticle article in articles)
                         HelpListRow(
                           icon: icon,
-                          title: article.title,
-                          subtitle: article.subtitle,
+                          title: AppStrings.trOf(context, article.title),
+                          subtitle: AppStrings.trOf(context, article.subtitle),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => article.page,

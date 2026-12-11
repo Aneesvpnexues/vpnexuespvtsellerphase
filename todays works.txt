@@ -1,0 +1,12 @@
+VP Nexues Seller App — 2026-12-08
+... [Previous content, truncated for brevity]
+
+VP Nexues Seller App — 2026-12-09
+
+Completed work
+- Fixed alignment issue in My Orders screen by respecting system bottom insets in `SafeArea`.
+- Added "Completed Orders" row in Profile page that indicates the count of completed orders and redirects to the "Completed" orders tab in My Orders.
+
+Deferred
+- Investigating the mismatch between active order count on the Home page vs My Orders.
+- Implementing revenue indication logic (Today -> Week -> Month -> Year hierarchy).

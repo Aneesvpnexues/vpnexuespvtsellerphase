@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'wallet_store.dart';
+
 /// Backend rows may carry either a legacy integer id or a UUID string. The
 /// app only uses [Order.id] for display/keys; `order_id` is the stable identity
 /// everywhere else, so an unconvertible id simply becomes 0 instead of
@@ -12,6 +14,69 @@ int _parseNumericId(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+/// Backend rows may send coordinates as a number or a numeric string. Missing
+/// values stay null so the Delivery Partner sync can report an explicit gap
+/// instead of inventing a location.
+double? _parseOptionalDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  if (value == null) return null;
+  return double.tryParse(value.toString().trim());
+}
+
+
+/// First non-empty text value from [keys]. Buyer orders and Seller orders use
+/// different column names for the same concept (`name` vs `product_name`,
+/// `customer_name` vs `buyer_name`), so every shared field is read through a
+/// small fallback list instead of assuming one producer's schema.
+String _firstText(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value == null) continue;
+    final String text = value.toString().trim();
+    if (text.isNotEmpty) return text;
+  }
+  return '';
+}
+
+String? _optionalText(Map<String, dynamic> json, List<String> keys) {
+  final String text = _firstText(json, keys);
+  return text.isEmpty ? null : text;
+}
+
+double? _firstDouble(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      final double? parsed = double.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+int? _firstInt(Map<String, dynamic> json, List<String> keys) {
+  for (final String key in keys) {
+    final Object? value = json[key];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      final int? parsed = int.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+  }
+  return null;
+}
+
+/// Buyer rows carry `pickup_type = buyer_pickup` from the shared schema's
+/// default even when `delivery_enabled` is true. The explicit delivery flag
+/// wins so those orders reach the delivery dispatch path.
+PickupType _pickupTypeFromJson(Map<String, dynamic> json) {
+  if (json['delivery_enabled'] == true) return PickupType.delivery;
+  final String raw = (json['pickup_type'] as String? ?? '').trim();
+  return raw == 'delivery' ? PickupType.delivery : PickupType.buyerPickup;
 }
 
 enum OrderStatus {
@@ -26,40 +91,100 @@ enum OrderStatus {
   final String value;
   final String label;
 
+  /// Parses the seller and customer app vocabularies into the six UI states.
+  ///
+  /// The customer app writes `placed` on creation and can write `preparing`
+  /// while the seller works the order, so those aliases must not fall through
+  /// to Pending. Case and surrounding whitespace are ignored because older
+  /// rows were not normalised. The DB constraint only permits known values;
+  /// anything unexpected still degrades to Pending instead of throwing.
   static OrderStatus parseStatus(String? value) {
-    switch (value) {
+    switch (value?.trim().toLowerCase()) {
+      case 'preparing':
       case 'accepted':
         return OrderStatus.accepted;
       case 'confirmed':
         return OrderStatus.confirmed;
+      case 'completed':
       case 'delivered':
         return OrderStatus.delivered;
       case 'rejected':
         return OrderStatus.rejected;
       case 'cancelled':
         return OrderStatus.cancelled;
+      case 'placed':
       case 'pending':
       default:
         return OrderStatus.pending;
     }
   }
 
-  static OrderStatus parseLabel(String? label) {
-    switch (label) {
-      case 'Accepted':
-        return OrderStatus.accepted;
-      case 'Confirmed':
-        return OrderStatus.confirmed;
-      case 'Delivered':
-        return OrderStatus.delivered;
-      case 'Rejected':
-        return OrderStatus.rejected;
-      case 'Cancelled':
-        return OrderStatus.cancelled;
-      case 'Pending':
-      default:
-        return OrderStatus.pending;
-    }
+  /// Label shown in the order list and status pills.
+  ///
+  /// The backend state is `delivered`, but sellers see the completed sale as
+  /// "Completed" everywhere so the list, details pill and progress strip agree.
+  String get displayLabel =>
+      this == OrderStatus.delivered ? 'Completed' : label;
+
+  static OrderStatus parseLabel(String? label) => parseStatus(label);
+}
+
+/// The seller-side lifecycle: pending → accepted → confirmed → delivered,
+/// with rejection/cancellation ending the order early.
+///
+/// Production writes go through `SellerOrderRepository`, which checks this
+/// before touching the store or the backend. `OrderStore.markOrder` stays a
+/// low-level state writer so timestamp/reconciliation code and sample orders
+/// can still record arbitrary snapshots.
+extension OrderStatusTransitions on OrderStatus {
+  bool get isTerminal =>
+      this == OrderStatus.delivered ||
+      this == OrderStatus.rejected ||
+      this == OrderStatus.cancelled;
+
+  /// How far through the happy path a status is; terminal statuses rank 0
+  /// because they are handled separately by [isTerminal].
+  int get progressRank => switch (this) {
+    OrderStatus.pending => 0,
+    OrderStatus.accepted => 1,
+    OrderStatus.confirmed => 2,
+    OrderStatus.delivered => 3,
+    OrderStatus.rejected || OrderStatus.cancelled => 0,
+  };
+
+  /// Whether the seller flow may move from this status to [next].
+  ///
+  /// Re-applying the current status is always allowed so callers are
+  /// idempotent; everything else must follow the lifecycle.
+  bool canTransitionTo(OrderStatus next) {
+    if (next == this) return true;
+    return switch (this) {
+      OrderStatus.pending =>
+        next == OrderStatus.accepted ||
+            next == OrderStatus.rejected ||
+            next == OrderStatus.cancelled,
+      OrderStatus.accepted =>
+        next == OrderStatus.confirmed ||
+            next == OrderStatus.rejected ||
+            next == OrderStatus.cancelled,
+      OrderStatus.confirmed => next == OrderStatus.delivered,
+      OrderStatus.delivered ||
+      OrderStatus.rejected ||
+      OrderStatus.cancelled => false,
+    };
+  }
+
+  /// Which status wins when a locally recorded status meets a freshly fetched
+  /// backend status.
+  ///
+  /// A terminal backend status always wins (another device finished the
+  /// order). A terminal local status survives a lagging backend row until the
+  /// write syncs. For two in-flight statuses the further one wins, so a
+  /// refresh can never move Confirmed back to Accepted.
+  OrderStatus preferRemote(OrderStatus remote) {
+    if (remote.isTerminal) return remote;
+    if (isTerminal) return this;
+    return remote.progressRank >= progressRank ? remote : this;
   }
 }
 
@@ -89,12 +214,16 @@ class OrderCounts {
     this.total = 0,
     this.complete = 0,
     this.progress = 0,
+    this.active = 0,
     this.other = 0,
   });
 
   final int total;
   final int complete;
   final int progress;
+
+  /// Accepted + Confirmed — the same grouping as the My Orders Active tab.
+  final int active;
   final int other;
 
   static const OrderCounts empty = OrderCounts();
@@ -156,10 +285,25 @@ class OrderItem {
   final String productName;
 
   /// Product photo for this line, stored next to [productName] on
-  /// `order_items.product_image` (same denormalisation, so one round trip
-  /// renders the whole card). Null for rows written before that column
-  /// existed — the UI then falls back to its placeholder tile.
+  /// `order_items.product_image` or `order_items.image_url` (same
+  /// denormalisation, so one round trip renders the whole card).
   final String? imageUrl;
+
+  /// Stored product photo, or a matching bundled produce photo for older
+  /// sample rows that have no image saved in the order item.
+  String? get displayImageUrl {
+    final String? stored = imageUrl?.trim();
+    if (stored != null && stored.isNotEmpty) return stored;
+
+    final String name = productName.toLowerCase();
+    if (name.contains('tomato')) return 'assets/order/tomatoes.png';
+    if (name.contains('chilli') || name.contains('chili')) {
+      return 'assets/order/chillies.png';
+    }
+    if (name.contains('carrot')) return 'assets/products/carrots.jpg';
+    if (name.contains('spinach')) return 'assets/products/spinach.jpg';
+    return null;
+  }
 
   /// What this line costs. `total_price` wins when the row carries one;
   /// quantity x rate is computed instead so a row whose total was never
@@ -170,19 +314,52 @@ class OrderItem {
   /// `"20 kg"` style quantity label used by the Order Items card.
   String get quantityLabel => unit.isEmpty ? '$quantity' : '$quantity $unit';
 
-  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
-    id: _parseNumericId(json['id']),
-    orderId: _parseNumericId(json['order_id']),
-    productId: _parseNumericId(json['product_id']),
-    quantity: json['quantity'] as int? ?? 0,
-    unit: json['unit'] as String? ?? 'kg',
-    rate: (json['rate'] as num?)?.toDouble() ?? 0.0,
-    totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
-    productName: json['product_name'] as String? ?? '',
-    imageUrl: (json['product_image'] as String?)?.trim().isEmpty ?? true
-        ? null
-        : (json['product_image'] as String).trim(),
-  );
+  factory OrderItem.fromJson(Map<String, dynamic> json) {
+    // The customer app writes `name`/`current_price`; earlier seller rows
+    // wrote `product_name`/`rate`. Read whichever pair is populated so Order
+    // Details always matches the database row instead of rendering "Item"
+    // at ₹0.
+    final int quantity = _firstInt(json, const <String>['quantity', 'qty']) ?? 0;
+    final double storedRate =
+        _firstDouble(json, const <String>['rate']) ?? 0.0;
+    // The live customer columns leave `rate` at 0 and carry the price in
+    // `current_price`, so a zero stored rate must fall through.
+    final double rate = storedRate > 0
+        ? storedRate
+        : _firstDouble(json, const <String>[
+                'current_price',
+                'price',
+              ]) ??
+              0.0;
+    double totalPrice =
+        _firstDouble(json, const <String>['total_price', 'line_total']) ?? 0.0;
+    // Buyer rows store only `current_price`; the seller UI (and the dispatch
+    // payload) needs a line total, so derive it when the producer left the
+    // seller-side column at its default 0.
+    if (totalPrice == 0 && rate != 0 && quantity != 0) {
+      totalPrice = rate * quantity;
+    }
+    final String unit = _firstText(json, const <String>['unit']);
+    return OrderItem(
+      id: _parseNumericId(json['id']),
+      orderId: _parseNumericId(json['order_id']),
+      productId: _parseNumericId(json['product_id']),
+      quantity: quantity,
+      unit: unit.isEmpty ? 'kg' : unit,
+      rate: rate,
+      totalPrice: totalPrice,
+      productName: _firstText(json, const <String>[
+        'product_name',
+        'name',
+        'title',
+      ]),
+      imageUrl: _optionalText(json, const <String>[
+        'product_image',
+        'image_url',
+        'imageUrl',
+      ]),
+    );
+  }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -195,6 +372,15 @@ class OrderItem {
     'product_name': productName,
     if (imageUrl != null) 'product_image': imageUrl,
   };
+}
+
+/// Whether [orderId] belongs to the demo/test catalog that the debug pickup
+/// RPC understands. Real buyer orders (`#ON…`) never match.
+bool isTestOrderId(String orderId) {
+  final String id = orderId.trim().toUpperCase();
+  return id.startsWith('#AN-TEST-') ||
+      id.startsWith('#DEMO-') ||
+      id.startsWith('#NX');
 }
 
 class Order {
@@ -215,11 +401,14 @@ class Order {
     this.items = const <OrderItem>[],
     this.createdAt,
     this.updatedAt,
+    this.statusChangedAt,
     this.deliveredAt,
     this.buyerName,
     this.buyerLocation,
     this.buyerPhone,
     this.buyerType,
+    this.buyerLatitude,
+    this.buyerLongitude,
   });
 
   final int id;
@@ -239,6 +428,11 @@ class Order {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// When the order entered its *current* status. Written by the backend
+  /// trigger on a real status change; the app records a local fallback while
+  /// offline. Pending orders keep displaying [createdAt] instead.
+  final DateTime? statusChangedAt;
+
   /// When the order actually moved to Delivered. Written by the backend
   /// trigger on the status transition; the app only falls back to a local
   /// timestamp while offline (BUG-002).
@@ -250,6 +444,18 @@ class Order {
   /// Buyer category badge ("Retailer", "Mess", …). Optional: the `orders`
   /// table does not carry it, so screens fall back to a neutral default.
   final String? buyerType;
+
+  /// Delivery coordinates for the buyer, when the order row carries them.
+  ///
+  /// The current Seller `orders` schema does not store these columns, so they
+  /// stay null for every live row until the agreed backend exposes them. They
+  /// are parsed here so the dispatch payload can send real coordinates the
+  /// moment they become available, without another model change.
+  final double? buyerLatitude;
+  final double? buyerLongitude;
+
+  bool get hasDeliveryCoordinates =>
+      buyerLatitude != null && buyerLongitude != null;
 
   double get subtotal => items.fold(0.0, (sum, item) => sum + item.lineTotal);
   double get finalTotal => subtotal + deliveryCharges;
@@ -268,20 +474,31 @@ class Order {
     buyerId: json['buyer_id'] as String? ?? '',
     sellerId: json['seller_id'] as String? ?? '',
     totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
-    deliveryCharges: (json['delivery_charges'] as num?)?.toDouble() ?? 0.0,
+    // Buyer rows keep the customer app's `delivery_fee`; Seller rows use
+    // `delivery_charges`. Read both so the same order totals render the same
+    // in either app.
+    deliveryCharges:
+        _firstDouble(json, const <String>[
+          'delivery_charges',
+          'delivery_fee',
+        ]) ??
+        0.0,
     status: OrderStatus.parseStatus(json['status'] as String?),
-    pickupType: PickupType.parsePickupType(json['pickup_type'] as String?),
+    pickupType: _pickupTypeFromJson(json),
     expectedPickupDate: json['expected_pickup_date'] != null
         ? DateTime.parse(json['expected_pickup_date'])
         : null,
     buyerNote: json['buyer_note'] as String?,
     sellerNote: json['seller_note'] as String?,
     buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? true,
-    deliveryEnabled: json['delivery_enabled'] as bool? ?? false,
+    deliveryEnabled:
+        json['delivery_enabled'] as bool? ??
+        (_pickupTypeFromJson(json) == PickupType.delivery),
     // Embedded `order_items(*)` rows — dropping these (as this parser used
     // to) is what made Order Details fall back to a fixed item list.
     items: <OrderItem>[
-      for (final Object? raw in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
+      for (final Object? raw
+          in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
         if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
     ],
     createdAt: json['created_at'] != null
@@ -290,13 +507,36 @@ class Order {
     updatedAt: json['updated_at'] != null
         ? DateTime.parse(json['updated_at'])
         : null,
+    statusChangedAt: json['status_changed_at'] != null
+        ? DateTime.parse(json['status_changed_at'] as String)
+        : null,
     deliveredAt: json['delivered_at'] != null
         ? DateTime.parse(json['delivered_at'] as String)
         : null,
-    buyerName: json['buyer_name'] as String?,
-    buyerLocation: json['buyer_location'] as String?,
-    buyerPhone: json['buyer_phone'] as String?,
-    buyerType: json['buyer_type'] as String?,
+    // The buyer app writes `customer_name` / `customer_phone` /
+    // `delivery_address`; the Seller app reads the denormalised `buyer_*`
+    // copies. Fall back so a buyer-created order is never blank in the
+    // Seller UI.
+    buyerName: _optionalText(json, const <String>[
+      'buyer_name',
+      'customer_name',
+    ]),
+    buyerLocation: _optionalText(json, const <String>[
+      'buyer_location',
+      'delivery_address',
+      'city',
+    ]),
+    buyerPhone: _optionalText(json, const <String>[
+      'buyer_phone',
+      'customer_phone',
+    ]),
+    buyerType: _optionalText(json, const <String>['buyer_type']),
+    buyerLatitude: _parseOptionalDouble(
+      json['buyer_latitude'] ?? json['delivery_latitude'],
+    ),
+    buyerLongitude: _parseOptionalDouble(
+      json['buyer_longitude'] ?? json['delivery_longitude'],
+    ),
   );
 
   Order copyWith({
@@ -316,11 +556,14 @@ class Order {
     List<OrderItem>? items,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? statusChangedAt,
     DateTime? deliveredAt,
     String? buyerName,
     String? buyerLocation,
     String? buyerPhone,
     String? buyerType,
+    double? buyerLatitude,
+    double? buyerLongitude,
   }) => Order(
     id: id ?? this.id,
     orderId: orderId ?? this.orderId,
@@ -338,11 +581,14 @@ class Order {
     items: items ?? this.items,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    statusChangedAt: statusChangedAt ?? this.statusChangedAt,
     deliveredAt: deliveredAt ?? this.deliveredAt,
     buyerName: buyerName ?? this.buyerName,
     buyerLocation: buyerLocation ?? this.buyerLocation,
     buyerPhone: buyerPhone ?? this.buyerPhone,
     buyerType: buyerType ?? this.buyerType,
+    buyerLatitude: buyerLatitude ?? this.buyerLatitude,
+    buyerLongitude: buyerLongitude ?? this.buyerLongitude,
   );
 }
 
@@ -368,19 +614,59 @@ class OrderStore extends ChangeNotifier {
   static const String _deliveryTimeStorageKey =
       'seller_order_delivery_times_v1';
 
+  /// Per-order instants of the last real status move. Kept apart from
+  /// statuses so a status-only write can never erase the time it happened.
+  static const String _statusTimeStorageKey = 'seller_order_status_times_v1';
+
   List<Order> _orders = <Order>[];
   bool _isLoading = false;
   String? _loadError;
   Map<String, OrderStatus> _localStatus = <String, OrderStatus>{};
   Map<String, DateTime> _deliveryTimes = <String, DateTime>{};
+  Map<String, DateTime> _statusTimes = <String, DateTime>{};
   late final Future<void> _ready;
+
+  /// Isolated sample-order mode for tests. Sample rows never touch the real
+  /// status maps or SharedPreferences.
+  bool _sampleMode = false;
+  List<Order> _sampleOrders = <Order>[];
+  final Map<String, OrderStatus> _sampleStatus = <String, OrderStatus>{};
+  final Map<String, DateTime> _sampleDeliveryTimes = <String, DateTime>{};
+  final Map<String, DateTime> _sampleStatusTimes = <String, DateTime>{};
+
+  bool get sampleMode => _sampleMode;
+
+  /// Returns the visible test code only for an order in the isolated local
+  /// sample catalog. Real seller orders never receive a client-side code.
+  String? samplePickupCodeFor(String orderId) {
+    if (!_sampleMode || orderById(orderId) == null) return null;
+    final String digits = orderId.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 4) return null;
+    return digits.substring(digits.length - 4);
+  }
+
+  List<Order> get orders =>
+      List.unmodifiable(_sampleMode ? _sampleOrders : _orders);
+
+  List<Order> get _activeOrders => _sampleMode ? _sampleOrders : _orders;
+  Map<String, OrderStatus> get _activeStatus =>
+      _sampleMode ? _sampleStatus : _localStatus;
+  Map<String, DateTime> get _activeDeliveryTimes =>
+      _sampleMode ? _sampleDeliveryTimes : _deliveryTimes;
+  Map<String, DateTime> get _activeStatusTimes =>
+      _sampleMode ? _sampleStatusTimes : _statusTimes;
+
+  /// Set once an authoritative fetch (or a logout clear) has replaced local
+  /// state. The saved-override load may still be in flight; this flag makes
+  /// its continuation a no-op so old SharedPreferences values cannot reappear
+  /// after the server has already answered.
+  bool _discardSavedOverrides = false;
 
   /// Order ids and statuses published by the visible order list. Both the
   /// dashboard and the notification list derive their numbers from here (or
   /// from loaded backend orders), so no UI literal can drift out of sync.
   final List<OrderSummary> _feed = <OrderSummary>[];
 
-  List<Order> get orders => List.unmodifiable(_orders);
   List<OrderSummary> get orderSummaries => List.unmodifiable(_feed);
   bool get isLoading => _isLoading;
 
@@ -393,37 +679,107 @@ class OrderStore extends ChangeNotifier {
   /// published My Orders feed and any loaded backend orders are included;
   /// persisted local status moves win, and a loaded [Order] wins over a feed
   /// row for the same id.
-  OrderCounts get dashboardCounts {
+  ///
+  /// Sales from delivered orders, optionally limited to [period]. Same
+  /// deduplication as [dashboardCountsForPeriod]: one order id counts once.
+  double deliveredSalesForPeriod(WalletPeriod? period) {
+    final Map<String, Order> byId = <String, Order>{};
+    for (final Order order in orders) {
+      if (order.orderId.isEmpty) continue;
+      byId[order.orderId] = order;
+    }
+    final DateTime now = DateTime.now();
+    double total = 0;
+    for (final Order order in byId.values) {
+      final OrderStatus status = _activeStatus[order.orderId] ?? order.status;
+      if (status != OrderStatus.delivered) continue;
+      final DateTime? when =
+          order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      if (period != null && when != null && !_inPeriod(when, period, now)) {
+        continue;
+      }
+      total += order.finalTotal;
+    }
+    return total;
+  }
+
+  /// Whether [when] falls inside [period]. Missing timestamps are treated as
+  /// "in period" so real orders are never dropped from a count.
+  bool _inPeriod(DateTime when, WalletPeriod period, DateTime now) {
+    final DateTime local = when.toLocal();
+    switch (period) {
+      case WalletPeriod.today:
+        return local.year == now.year &&
+            local.month == now.month &&
+            local.day == now.day;
+      case WalletPeriod.week:
+        final DateTime weekStart =
+            DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        return !local.isBefore(weekStart);
+      case WalletPeriod.month:
+        return local.year == now.year && local.month == now.month;
+      case WalletPeriod.year:
+        return local.year == now.year;
+    }
+  }
+
+  OrderCounts get dashboardCounts => dashboardCountsForPeriod(null);
+
+  /// Same as [dashboardCounts], but limited to orders created in [period].
+  /// When [period] is null, all orders are included.
+  OrderCounts dashboardCountsForPeriod(WalletPeriod? period) {
     final Map<String, OrderStatus> effective = <String, OrderStatus>{};
+    final Map<String, DateTime?> createdAtById = <String, DateTime?>{};
     for (final OrderSummary entry in _feed) {
       if (entry.orderId.isEmpty) continue;
       effective.putIfAbsent(
         entry.orderId,
-        () => _localStatus[entry.orderId] ?? entry.status,
+        () => _activeStatus[entry.orderId] ?? entry.status,
       );
+      createdAtById.putIfAbsent(entry.orderId, () => null);
     }
-    for (final Order order in _orders) {
+    for (final Order order in orders) {
       if (order.orderId.isEmpty) continue;
-      effective[order.orderId] = _localStatus[order.orderId] ?? order.status;
+      effective[order.orderId] = _activeStatus[order.orderId] ?? order.status;
+      createdAtById[order.orderId] =
+          order.createdAt ?? createdAtById[order.orderId];
+    }
+
+    final DateTime now = DateTime.now();
+    bool inPeriod(DateTime? createdAt) {
+      if (period == null) return true;
+      // If timestamp is missing, keep the order visible rather than dropping
+      // real orders from counts.
+      if (createdAt == null) return true;
+      return _inPeriod(createdAt, period, now);
     }
 
     int complete = 0;
     int progress = 0;
+    int active = 0;
     int other = 0;
-    for (final OrderStatus status in effective.values) {
-      switch (status.dashboardGroup) {
+    int total = 0;
+    for (final MapEntry<String, OrderStatus> entry in effective.entries) {
+      if (!inPeriod(createdAtById[entry.key])) continue;
+      total++;
+      switch (entry.value.dashboardGroup) {
         case OrderStatusGroup.complete:
           complete++;
         case OrderStatusGroup.progress:
           progress++;
+          if (entry.value == OrderStatus.accepted ||
+              entry.value == OrderStatus.confirmed) {
+            active++;
+          }
         case OrderStatusGroup.other:
           other++;
       }
     }
     return OrderCounts(
-      total: effective.length,
+      total: total,
       complete: complete,
       progress: progress,
+      active: active,
       other: other,
     );
   }
@@ -440,23 +796,23 @@ class OrderStore extends ChangeNotifier {
               entry.value.orderId == feed[entry.key].orderId &&
               entry.value.status == feed[entry.key].status,
         );
-    final bool hadError = _loadError != null;
-    if (unchanged) {
-      if (hadError) {
-        _loadError = null;
-        notifyListeners();
-      }
-      return;
-    }
-    _loadError = null;
+    if (unchanged) return;
     _feed
       ..clear()
       ..addAll(feed);
     notifyListeners();
   }
 
-  /// Active orders are the ones the seller has accepted, not arbitrary UI
-  /// counters. Persisted local status moves win over the seeded status.
+  /// Orders the seller has accepted but not yet confirmed/completed.
+  ///
+  /// This is deliberately accepted-only. The My Orders "Active" tab also
+  /// groups Confirmed orders, but dashboard counters and notifications must
+  /// keep treating the two states separately.
+  int get acceptedOrdersCount => _countWithStatus(OrderStatus.accepted);
+
+  /// Accepted orders only — the dashboard's Active shortcut and the
+  /// notification summary use this narrower definition. My Orders' "Active"
+  /// tab additionally groups Confirmed orders.
   int get activeOrdersCount => _countWithStatus(OrderStatus.accepted);
 
   /// "New orders" are the pending orders waiting for the seller's decision.
@@ -470,12 +826,12 @@ class OrderStore extends ChangeNotifier {
   List<String> _idsWithStatus(OrderStatus status) {
     final Set<String> ids = <String>{};
     for (final OrderSummary entry in _feed) {
-      if ((_localStatus[entry.orderId] ?? entry.status) == status) {
+      if ((_activeStatus[entry.orderId] ?? entry.status) == status) {
         ids.add(entry.orderId);
       }
     }
-    for (final Order order in _orders) {
-      if ((_localStatus[order.orderId] ?? order.status) == status) {
+    for (final Order order in orders) {
+      if ((_activeStatus[order.orderId] ?? order.status) == status) {
         ids.add(order.orderId);
       }
     }
@@ -485,7 +841,7 @@ class OrderStore extends ChangeNotifier {
   /// The loaded order with this exact id, used by Order Details for the
   /// buyer's real name, location and phone. Never an index into the list.
   Order? orderForId(String orderId) {
-    for (final Order order in _orders) {
+    for (final Order order in orders) {
       if (order.orderId == orderId) return order;
     }
     return null;
@@ -495,53 +851,68 @@ class OrderStore extends ChangeNotifier {
   Order? orderById(String orderId) => orderForId(orderId);
 
   /// Whether anything has been loaded yet.
-  bool get hasOrders => _orders.isNotEmpty;
+  bool get hasOrders => orders.isNotEmpty;
 
-  OrderStatus? statusFor(String orderId) => _localStatus[orderId];
+  OrderStatus? statusFor(String orderId) => _activeStatus[orderId];
   OrderStatus statusOf(
     String orderId, {
     OrderStatus fallback = OrderStatus.pending,
-  }) => _localStatus[orderId] ?? fallback;
+  }) => _activeStatus[orderId] ?? fallback;
 
   /// Completion time captured for [orderId], when one has been recorded.
-  DateTime? deliveredAtOf(String orderId) => _deliveryTimes[orderId];
+  DateTime? deliveredAtOf(String orderId) => _activeDeliveryTimes[orderId];
+
+  /// Local instant captured for the current status of [orderId], when known.
+  DateTime? statusChangedAtOf(String orderId) => _activeStatusTimes[orderId];
 
   /// The single timestamp every order screen renders for [order], so My
   /// Orders and Order Details can never disagree (BUG-019, extending BUG-002).
   ///
-  /// Completed (delivered) orders show *when the order was completed* — the
-  /// authoritative backend `delivered_at`, then the locally captured
-  /// completion time, then last update, then creation. Every other status
-  /// shows `createdAt`. [status] lets callers pass the effective status they
-  /// already resolved; otherwise the local override, then [Order.status], is
-  /// used.
+  /// - Pending keeps the original `createdAt` — the order has not moved yet.
+  /// - Delivered shows *when the order was completed*: authoritative backend
+  ///   `delivered_at`, then the locally captured completion time, then the
+  ///   status instant, last update, creation.
+  /// - Every other status shows when it was entered: backend
+  ///   `status_changed_at`, then the local status instant, then creation.
+  ///
+  /// [status] lets callers pass the effective status they already resolved;
+  /// otherwise the local override, then [Order.status], is used.
   ///
   /// The returned [DateTime] is handed back untouched — no UTC/local
   /// conversion happens here. Rendering converts exactly once with
-  /// `DemoOrders.formatDateTime`, which uses the device's local timezone.
+  /// `OrderDateFormat.formatDateTime`, which uses the device's local timezone.
   DateTime? displayTimestampFor(Order order, {OrderStatus? status}) {
     final OrderStatus effective =
-        status ?? _localStatus[order.orderId] ?? order.status;
+        status ?? _activeStatus[order.orderId] ?? order.status;
+    final DateTime? statusTime =
+        order.statusChangedAt ?? _activeStatusTimes[order.orderId];
+    if (effective == OrderStatus.pending) {
+      return order.createdAt ?? statusTime;
+    }
     if (effective == OrderStatus.delivered) {
       return order.deliveredAt ??
-          _deliveryTimes[order.orderId] ??
+          _activeDeliveryTimes[order.orderId] ??
+          statusTime ??
           order.updatedAt ??
           order.createdAt;
     }
-    return order.createdAt;
+    return statusTime ?? order.createdAt;
   }
 
   Future<void> _loadSavedOverrides() async {
     await _loadSavedStatuses();
     await _loadSavedDeliveryTimes();
+    await _loadSavedStatusTimes();
   }
 
   Future<void> _loadSavedStatuses() async {
+    if (_discardSavedOverrides) return;
     // Never let a missing/broken prefs store poison `_ready`: every writer
     // awaits it, and a rejected future here would surface as an unhandled
     // async error (notably under `flutter test`, where no plugin exists).
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
       final saved = prefs.getString(_statusStorageKey);
       if (saved == null || saved.isEmpty) return;
 
@@ -550,7 +921,8 @@ class OrderStore extends ChangeNotifier {
         jsonDecode(saved) as Map,
       );
       final Map<String, OrderStatus> loaded = decoded.map(
-        (key, value) => MapEntry(key, OrderStatus.parseStatus(value as String?)),
+        (key, value) =>
+            MapEntry(key, OrderStatus.parseStatus(value as String?)),
       );
       // Statuses marked in this session — possibly before storage became
       // readable — are newer than the snapshot on disk, so they win.
@@ -564,8 +936,10 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> _loadSavedDeliveryTimes() async {
+    if (_discardSavedOverrides) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
       final saved = prefs.getString(_deliveryTimeStorageKey);
       if (saved == null || saved.isEmpty) return;
 
@@ -578,6 +952,30 @@ class OrderStore extends ChangeNotifier {
       // Times stamped in this session are newer than the disk snapshot.
       loaded.addAll(_deliveryTimes);
       _deliveryTimes = loaded;
+      _applyStatusesToOrders();
+      notifyListeners();
+    } catch (_) {
+      // Unreadable storage — keep the in-memory timestamps.
+    }
+  }
+
+  Future<void> _loadSavedStatusTimes() async {
+    if (_discardSavedOverrides) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_discardSavedOverrides) return;
+      final saved = prefs.getString(_statusTimeStorageKey);
+      if (saved == null || saved.isEmpty) return;
+
+      final decoded = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+      final Map<String, DateTime> loaded = <String, DateTime>{};
+      decoded.forEach((String key, dynamic value) {
+        final DateTime? parsed = DateTime.tryParse(value as String? ?? '');
+        if (parsed != null) loaded[key] = parsed.toUtc();
+      });
+      // Times stamped in this session are newer than the disk snapshot.
+      loaded.addAll(_statusTimes);
+      _statusTimes = loaded;
       _applyStatusesToOrders();
       notifyListeners();
     } catch (_) {
@@ -605,45 +1003,117 @@ class OrderStore extends ChangeNotifier {
         _deliveryTimeStorageKey,
         jsonEncode(serializedTimes),
       );
+      final serializedStatusTimes = _statusTimes.map(
+        (key, value) => MapEntry(key, value.toIso8601String()),
+      );
+      await prefs.setString(
+        _statusTimeStorageKey,
+        jsonEncode(serializedStatusTimes),
+      );
     } catch (_) {
       // Nothing to persist to — the in-memory override still applies.
     }
   }
 
+  /// Picks the status instant when a local move and a server row disagree.
+  ///
+  /// A saved status that differs from the incoming row means the local move
+  /// has not reached Supabase yet, so its newer stamp must survive the
+  /// refresh. Otherwise the backend value is authoritative.
+  DateTime? _mergedStatusTime(
+    Order order,
+    OrderStatus? savedStatus,
+    DateTime? savedStatusTime,
+  ) {
+    final bool localMovePending =
+        savedStatus != null && savedStatus != order.status;
+    if (localMovePending) {
+      return savedStatusTime ?? order.statusChangedAt;
+    }
+    return order.statusChangedAt ?? savedStatusTime;
+  }
+
   void _applyStatusesToOrders() {
     if (_orders.isEmpty ||
-        (_localStatus.isEmpty && _deliveryTimes.isEmpty)) {
+        (_localStatus.isEmpty &&
+            _deliveryTimes.isEmpty &&
+            _statusTimes.isEmpty)) {
       return;
     }
     _orders = List<Order>.unmodifiable(
       _orders.map((order) {
         final savedStatus = _localStatus[order.orderId];
         final savedTime = _deliveryTimes[order.orderId];
-        if (savedStatus == null && savedTime == null) return order;
+        final savedStatusTime = _statusTimes[order.orderId];
+        if (savedStatus == null &&
+            savedTime == null &&
+            savedStatusTime == null) {
+          return order;
+        }
+        final OrderStatus effective = savedStatus == null
+            ? order.status
+            : savedStatus.preferRemote(order.status);
+        // Keep the override map in step with what the row actually shows, so
+        // statusOf() and the rendered card cannot disagree after a refresh.
+        if (savedStatus != null) _localStatus[order.orderId] = effective;
         return order.copyWith(
-          status: savedStatus ?? order.status,
-          // A backend timestamp wins; the local one is the offline fallback.
+          status: effective,
+          // Backend timestamps win; the local ones are offline fallbacks.
+          statusChangedAt: _mergedStatusTime(
+            order,
+            savedStatus,
+            savedStatusTime,
+          ),
           deliveredAt: order.deliveredAt ?? savedTime,
         );
       }),
     );
   }
 
-  Future<void> markOrder(String orderId, OrderStatus status) async {
+  /// Moves [orderId] to [status] and records when the move happened.
+  ///
+  /// The instant is stored in UTC and persisted alongside the status. A call
+  /// that would not change the effective status is ignored, so the original
+  /// timestamp of a status is never overwritten. [at] exists for tests.
+  Future<void> markOrder(
+    String orderId,
+    OrderStatus status, {
+    DateTime? at,
+  }) async {
     if (orderId.isEmpty) return;
-    if (_localStatus[orderId] == status) return;
+
+    final int index = _activeOrders.indexWhere(
+      (order) => order.orderId == orderId,
+    );
+    final OrderStatus? current =
+        _activeStatus[orderId] ??
+        (index != -1 ? _activeOrders[index].status : null);
+    if (current == status) return;
+
+    final DateTime utc = (at ?? DateTime.now()).toUtc();
 
     // In-memory move first: the UI listens for this, and it must never wait
     // on a prefs store that may be slow or unavailable (BUG-015 fix — the
     // order screens drive their status straight off this store).
-    _localStatus[orderId] = status;
-    final index = _orders.indexWhere((order) => order.orderId == orderId);
+    _activeStatus[orderId] = status;
+    _activeStatusTimes[orderId] = utc;
     if (index != -1) {
-      final updated = List<Order>.of(_orders);
-      updated[index] = updated[index].copyWith(status: status);
-      _orders = List<Order>.unmodifiable(updated);
+      final updated = List<Order>.of(_activeOrders);
+      updated[index] = updated[index].copyWith(
+        status: status,
+        statusChangedAt: utc,
+      );
+      if (_sampleMode) {
+        _sampleOrders = List<Order>.unmodifiable(updated);
+      } else {
+        _orders = List<Order>.unmodifiable(updated);
+      }
     }
     notifyListeners();
+
+    // Sample moves are intentionally ephemeral: they must never leak into the
+    // real seller's saved statuses.
+    if (_sampleMode) return;
 
     // Persistence is best-effort; `_saveStatuses` waits for the disk
     // snapshot to load first so this write cannot drop saved values.
@@ -657,33 +1127,41 @@ class OrderStore extends ChangeNotifier {
   /// overwrites the first completion time.
   Future<void> markDelivered(String orderId, DateTime timestamp) async {
     if (orderId.isEmpty) return;
-    if (_localStatus[orderId] == OrderStatus.delivered &&
-        _deliveryTimes[orderId] != null) {
+    if (_activeStatus[orderId] == OrderStatus.delivered &&
+        _activeDeliveryTimes[orderId] != null) {
       return;
     }
 
     final DateTime utc = timestamp.toUtc();
-    _localStatus[orderId] = OrderStatus.delivered;
-    _deliveryTimes.putIfAbsent(orderId, () => utc);
-    final DateTime completion = _deliveryTimes[orderId]!;
+    _activeStatus[orderId] = OrderStatus.delivered;
+    _activeDeliveryTimes.putIfAbsent(orderId, () => utc);
+    _activeStatusTimes[orderId] = utc;
+    final DateTime completion = _activeDeliveryTimes[orderId]!;
 
-    final index = _orders.indexWhere((order) => order.orderId == orderId);
+    final index = _activeOrders.indexWhere((order) => order.orderId == orderId);
     if (index != -1) {
-      final updated = List<Order>.of(_orders);
+      final updated = List<Order>.of(_activeOrders);
       updated[index] = updated[index].copyWith(
         status: OrderStatus.delivered,
+        statusChangedAt: utc,
         deliveredAt: completion,
         updatedAt: completion,
       );
-      _orders = List<Order>.unmodifiable(updated);
+      if (_sampleMode) {
+        _sampleOrders = List<Order>.unmodifiable(updated);
+      } else {
+        _orders = List<Order>.unmodifiable(updated);
+      }
     }
     notifyListeners();
+    if (_sampleMode) return;
     await _saveStatuses();
   }
 
   /// Replaces a loaded order with the row returned by the backend, keeping
   /// the server-generated delivery time as the display source of truth.
   Future<void> applyRemoteOrder(Order remote) async {
+    if (_sampleMode) return;
     final String id = remote.orderId;
     final int index = _orders.indexWhere(
       (Order order) => id.isNotEmpty
@@ -698,11 +1176,26 @@ class OrderStore extends ChangeNotifier {
     } else {
       completion = _deliveryTimes[id];
     }
+
+    // The backend's own status instant wins; the local stamp is the offline
+    // fallback when the response predates migration 029.
+    DateTime? statusTime = remote.statusChangedAt?.toUtc();
+    if (statusTime != null) {
+      _statusTimes[id] = statusTime;
+    } else {
+      statusTime = _statusTimes[id];
+    }
     _localStatus[id] = remote.status;
 
     final List<Order> updated = List<Order>.of(_orders);
+    final Order local = _orders[index];
+    // Status PATCH / RPC responses carry the row but not its embedded
+    // `order_items`, so an empty list means "not returned", not "no items".
+    // Keep the loaded lines or the order would suddenly count zero items.
     updated[index] = remote.copyWith(
+      items: remote.hasItems ? remote.items : local.items,
       status: _localStatus[id],
+      statusChangedAt: statusTime,
       deliveredAt: completion,
     );
     _orders = List<Order>.unmodifiable(updated);
@@ -710,33 +1203,116 @@ class OrderStore extends ChangeNotifier {
     await _saveStatuses();
   }
 
-  /// Replaces the order list. Applies whatever statuses and delivery times
-  /// are known so far; values still loading from disk are applied by
-  /// [_loadSavedOverrides] via [_applyStatusesToOrders] when they arrive.
-  Future<void> setOrders(List<Order> orders) async {
+  /// Replaces the order list.
+  ///
+  /// [authoritative] is set by a successful Supabase fetch: the server rows
+  /// are then the single source of truth, so persisted local moves and cached
+  /// timestamps are discarded. That is what lets a customer cancellation or
+  /// an update from another device reach this app instead of being hidden by
+  /// an old SharedPreferences override forever.
+  ///
+  /// Without [authoritative], known local statuses and delivery times are
+  /// merged onto the rows. A saved-override load still in flight is discarded
+  /// once an authoritative response arrives, so a slow disk read cannot
+  /// resurrect a status the server just corrected.
+  Future<void> setOrders(
+    List<Order> orders, {
+    bool authoritative = false,
+  }) async {
+    if (_sampleMode) return;
     _loadError = null;
-    _orders = List<Order>.unmodifiable(
-      orders.map((Order order) {
-        final savedStatus = _localStatus[order.orderId];
-        final savedTime = _deliveryTimes[order.orderId];
-        if (savedStatus == null && savedTime == null) return order;
-        return order.copyWith(
-          status: savedStatus ?? order.status,
-          deliveredAt: order.deliveredAt ?? savedTime,
-        );
-      }),
-    );
+    if (authoritative) {
+      // A full seller-scoped fetch is authoritative even when it returns an
+      // empty list: stale local moves must not outlive it.
+      _discardSavedOverrides = true;
+      _localStatus.clear();
+      _deliveryTimes.clear();
+      _statusTimes.clear();
+      _orders = List<Order>.unmodifiable(orders);
+    } else {
+      _orders = List<Order>.unmodifiable(
+        orders.map((Order order) {
+          final savedStatus = _localStatus[order.orderId];
+          final savedTime = _deliveryTimes[order.orderId];
+          final savedStatusTime = _statusTimes[order.orderId];
+          if (savedStatus == null &&
+              savedTime == null &&
+              savedStatusTime == null) {
+            return order;
+          }
+          final OrderStatus effective = savedStatus == null
+              ? order.status
+              : savedStatus.preferRemote(order.status);
+          if (savedStatus != null) _localStatus[order.orderId] = effective;
+          return order.copyWith(
+            status: effective,
+            statusChangedAt: _mergedStatusTime(
+              order,
+              savedStatus,
+              savedStatusTime,
+            ),
+            deliveredAt: order.deliveredAt ?? savedTime,
+          );
+        }),
+      );
+    }
+    notifyListeners();
+    if (authoritative) {
+      // Persist the cleared overrides so the next cold start cannot show a
+      // status the server already corrected. Fire-and-forget: the in-memory
+      // list is already authoritative and must not wait on disk.
+      unawaited(_saveStatuses());
+    }
+  }
+
+  /// Enters the explicitly labelled sample-order mode.
+  ///
+  /// The rows and every status move live in a separate in-memory state. Real
+  /// orders, saved overrides and notifications are untouched, and no sample
+  /// code can reach Supabase.
+  void enterSampleMode(List<Order> orders) {
+    _sampleMode = true;
+    _isLoading = false;
+    _loadError = null;
+    _sampleOrders = List<Order>.unmodifiable(orders);
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
+    _feed.clear();
+    notifyListeners();
+  }
+
+  /// Leaves sample mode and drops its in-memory moves. The caller should
+  /// refresh the real seller orders afterwards.
+  void exitSampleMode() {
+    if (!_sampleMode) return;
+    _sampleMode = false;
+    _sampleOrders = const <Order>[];
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
+    _feed.clear();
     notifyListeners();
   }
 
   Future<void> addOrder(Order order) async {
+    if (_sampleMode) return;
     _loadError = null;
     final savedStatus = _localStatus[order.orderId];
     final savedTime = _deliveryTimes[order.orderId];
-    final Order orderToAdd = savedStatus == null && savedTime == null
+    final savedStatusTime = _statusTimes[order.orderId];
+    final OrderStatus? effective = savedStatus?.preferRemote(order.status);
+    if (effective != null) _localStatus[order.orderId] = effective;
+    final Order orderToAdd =
+        savedStatus == null && savedTime == null && savedStatusTime == null
         ? order
         : order.copyWith(
-            status: savedStatus ?? order.status,
+            status: effective ?? order.status,
+            statusChangedAt: _mergedStatusTime(
+              order,
+              savedStatus,
+              savedStatusTime,
+            ),
             deliveredAt: order.deliveredAt ?? savedTime,
           );
     _orders = <Order>[orderToAdd, ..._orders];
@@ -745,10 +1321,20 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> clear() async {
+    // Stop an in-flight prefs read here, not just by clearing the maps: the
+    // read could otherwise finish after this method and repopulate the store
+    // for a signed-out user.
+    _discardSavedOverrides = true;
+    _sampleMode = false;
     _orders = <Order>[];
+    _sampleOrders = <Order>[];
     _feed.clear();
     _localStatus.clear();
     _deliveryTimes.clear();
+    _statusTimes.clear();
+    _sampleStatus.clear();
+    _sampleDeliveryTimes.clear();
+    _sampleStatusTimes.clear();
     _loadError = null;
     notifyListeners();
     // Best-effort erase: the in-memory state is already cleared even when
@@ -757,6 +1343,7 @@ class OrderStore extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_statusStorageKey);
       await prefs.remove(_deliveryTimeStorageKey);
+      await prefs.remove(_statusTimeStorageKey);
     } catch (_) {
       // Nothing to erase.
     }
@@ -771,7 +1358,7 @@ class OrderStore extends ChangeNotifier {
 
   /// Reports a failed load so count surfaces can show an unavailable state
   /// instead of inventing numbers. A later successful [setOrders] or
-  /// [setFeed] clears it.
+  /// [addOrder] clears it, as does an explicit retry.
   void setLoadError(String? message) {
     final String? normalized = message?.trim().isEmpty ?? true
         ? null

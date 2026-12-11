@@ -10,6 +10,8 @@ const Map<String, String> mlTranslations = <String, String>{
   'Log out': 'ലോഗ് ഔട്ട്',
   'Profile': 'പ്രൊഫൈൽ',
   'My Orders': 'എന്റെ ഓർഡറുകൾ',
+  'Track and manage your orders':
+      '????????? ??????? ???????? ?????? ??????????????',
   'My Products': 'എന്റെ ഉൽപ്പന്നങ്ങൾ',
   'Wallet': 'വാലറ്റ്',
   'Help & Support': 'സഹായവും പിന്തുണയും',
@@ -21,8 +23,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'version 1.0': 'പതിപ്പ് 1.0',
   'Language, notifications': 'ഭാഷ, അറിയിപ്പുകൾ',
   'Account & verification': 'അക്കൗണ്ടും പരിശോധനയും',
-  'KYC, documents and business details.':
-      'KYC, രേഖകൾ, ബിസിനസ് വിവരങ്ങൾ.',
+  'KYC, documents and business details.': 'KYC, രേഖകൾ, ബിസിനസ് വിവരങ്ങൾ.',
   'Address & Location': 'വിലാസവും സ്ഥലവും',
   'Personal Details': 'വ്യക്തിഗത വിവരങ്ങൾ',
   'Business & Farm': 'ബിസിനസും ഫാമും',
@@ -52,6 +53,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'Total Amount': 'ആകെ തുക',
   'Total Order': 'ആകെ ഓർഡർ',
   'Items': 'ഇനങ്ങൾ',
+  'items': '??????',
   'Pickup location': 'പിക്കപ്പ് സ്ഥലം',
   'Delivery': 'ഡെലിവറി',
   'Expected Pickup Date': 'പ്രതീക്ഷിത പിക്കപ്പ് തീയതി',
@@ -111,6 +113,8 @@ const Map<String, String> mlTranslations = <String, String>{
   'Transactions': 'ഇടപാടുകൾ',
   'Withdraw': 'പിൻവലിക്കുക',
   'Add another bank account': 'മറ്റൊരു ബാങ്ക് അക്കൗണ്ട് ചേർക്കുക',
+  'Enter the account details below to receive payouts.':
+      '??????????? ???????? ???? ?????? ????????? ??????????? ?????.',
   'Primary': 'പ്രാഥമികം',
   'Start a withdrawal': 'പിൻവലിക്കൽ ആരംഭിക്കുക',
   'Move earnings to your bank': 'വരുമാനം നിങ്ങളുടെ ബാങ്കിലേക്ക് മാറ്റുക',
@@ -208,8 +212,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'Still pending?': 'ഇപ്പോഴും തീർപ്പാക്കാത്തതോ?',
   'Still rejected?': 'ഇപ്പോഴും നിരസിച്ചതോ?',
   'Enter mobile number': 'മൊബൈൽ നമ്പർ നൽകുക',
-  'Enter your phone number to proceed':
-      'തുടരാൻ നിങ്ങളുടെ ഫോൺ നമ്പർ നൽകുക',
+  'Enter your phone number to proceed': 'തുടരാൻ നിങ്ങളുടെ ഫോൺ നമ്പർ നൽകുക',
   'We’ve sent a 6-digit code to': '6 അക്ക കോഡ് അയച്ചിട്ടുണ്ട്',
   'New code sent.': 'പുതിയ കോഡ് അയച്ചു.',
   'Order': 'ഓർഡർ',
@@ -219,6 +222,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'Cancelled': 'റദ്ദാക്കി',
   'Pending': 'തീർപ്പാക്കാത്തത്',
   'Completed': 'പൂർത്തിയായി',
+  'Closed': '??????',
   'New request': 'പുതിയ അഭ്യർത്ഥന',
   'Request submitted': 'അഭ്യർത്ഥന സമർപ്പിച്ചു',
   'Welcome': 'സ്വാഗതം',
@@ -260,15 +264,14 @@ const Map<String, String> mlTranslations = <String, String>{
   'Business Location': 'ബിസിനസ് സ്ഥലം',
   'Buyer see a green tick on your profile':
       'വാങ്ങുന്നയാൾ നിങ്ങളുടെ പ്രൊഫൈലിൽ പച്ച ടിക്ക് കാണും',
-  'Buyer will pick up the order  from your\nlocation':
+  'Buyer will pick up the order from your\nlocation':
       'വാങ്ങുന്നയാൾ ഓർഡർ നിങ്ങളുടെ\nസ്ഥലത്തുനിന്ന് എടുക്കും',
-  'Buyers can noww see it and place orders.':
+  'Buyers can now see it and place orders.':
       'വാങ്ങുന്നവർക്ക് ഇപ്പോൾ ഇത് കാണാനും ഓർഡർ ചെയ്യാനും കഴിയും.',
   'Buyers collect from your location':
       'വാങ്ങുന്നവർ നിങ്ങളുടെ സ്ഥലത്തുനിന്ന് ശേഖരിക്കുന്നു',
   'Choose your location': 'നിങ്ങളുടെ സ്ഥലം തിരഞ്ഞെടുക്കുക',
-  'Choose your seller type\n':
-      'നിങ്ങളുടെ വിൽപ്പനക്കാരൻ തരം തിരഞ്ഞെടുക്കുക\n',
+  'Choose your seller type\n': 'നിങ്ങളുടെ വിൽപ്പനക്കാരൻ തരം തിരഞ്ഞെടുക്കുക\n',
   'Connected to the world.': 'ലോകവുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു.',
   'Control whether buyers can see this product.':
       'വാങ്ങുന്നവർക്ക് ഈ ഉൽപ്പന്നം കാണാമോ എന്ന് നിയന്ത്രിക്കുക.',
@@ -303,8 +306,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'Packing checklist': 'പാക്കിംഗ് ചെക്ക്ലിസ്റ്റ്',
   'Pan Card': 'പാൻ കാർഡ്',
   'Phone number': 'ഫോൺ നമ്പർ',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'പുതിയ ഗുണനിലവാരവും ശരിയായ\nപാക്കിംഗും ഉറപ്പാക്കുക. പിക്കപ്പിന് തയ്യാറാകുന്നതിന് മുമ്പ് എന്നെ വിളിക്കുക.',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'പുതിയ ഗുണനിലവാരവും ശരിയായ\nപാക്കിംഗും ഉറപ്പാക്കുക. പിക്കപ്പിന് തയ്യാറാകുന്നതിന് മുമ്പ് എന്നെ വിളിക്കുക.',
   'Please enter a product name.': 'ഉൽപ്പന്നത്തിന്റെ പേര് നൽകുക.',
   'Please enter a valid price greater than 0.':
       '0-ൽ കൂടുതലുള്ള സാധുവായ വില നൽകുക.',
@@ -329,7 +331,8 @@ const Map<String, String> mlTranslations = <String, String>{
   'Tell us the issue': 'പ്രശ്നം ഞങ്ങളോട് പറയുക',
   'Tell us what happened': 'എന്ത് സംഭവിച്ചു എന്ന് പറയുക',
   'This Month': 'ഈ മാസം',
-  'This sample product cannot be deleted.': 'ഈ മാതൃക ഉൽപ്പന്നം ഇല്ലാതാക്കാനാകില്ല.',
+  'This sample product cannot be deleted.':
+      'ഈ മാതൃക ഉൽപ്പന്നം ഇല്ലാതാക്കാനാകില്ല.',
   'This sample product cannot be shared.': 'ഈ മാതൃക ഉൽപ്പന്നം പങ്കിടാനാകില്ല.',
   'To receive your earnings': 'നിങ്ങളുടെ വരുമാനം സ്വീകരിക്കാൻ',
   'to your Table.': 'നിങ്ങളുടെ മേശയിലേക്ക്.',
@@ -344,8 +347,7 @@ const Map<String, String> mlTranslations = <String, String>{
   'Waiting for your response': 'നിങ്ങളുടെ മറുപടിക്കായി കാത്തിരിക്കുന്നു',
   'We follow sustainable farming practices to grow nutritious,\n':
       'പോഷകസമൃദ്ധമായ ഭക്ഷണം വളർത്താൻ ഞങ്ങൾ സുസ്ഥിര കൃഷിരീതികൾ പിന്തുടരുന്നു,\n',
-  'We use bank-grade security to protect your details.':
-      'നിങ്ങളുടെ വിവരങ്ങൾ സംരക്ഷിക്കാൻ ഞങ്ങൾ ബാങ്ക് നിലവാര സുരക്ഷ ഉപയോഗിക്കുന്നു.',
+  'We use bank-grade security to protect your details.': 'നിങ്ങളുടെ വിവരങ്ങൾ സംരക്ഷിക്കാൻ ഞങ്ങൾ ബാങ്ക് നിലവാര സുരക്ഷ ഉപയോഗിക്കുന്നു.',
   'We\u2019ll look into it and get back to you':
       'ഞങ്ങൾ ഇത് പരിശോധിച്ച് നിങ്ങളെ അറിയിക്കും',
   'What best': 'എന്താണ് മികച്ചത്',

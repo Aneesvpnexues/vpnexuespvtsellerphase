@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_order_repository.dart';
@@ -101,9 +102,17 @@ void goToProducts(BuildContext context) {
   switchTab(context, const MyProductsScreen(), AppRoutes.products);
 }
 
-/// Opens the My Orders tab.
-void goToOrders(BuildContext context) {
-  switchTab(context, const MyOrdersScreen(), AppRoutes.orders);
+/// Opens the My Orders tab, optionally preselecting a status category.
+void goToOrders(
+  BuildContext context, {
+  OrderStatus? initialStatus,
+  OrderFilter? initialFilter,
+}) {
+  switchTab(
+    context,
+    MyOrdersScreen(initialStatus: initialStatus, initialFilter: initialFilter),
+    AppRoutes.orders,
+  );
 }
 
 /// Returns to the My Orders tab after the order flow finishes, dropping the
@@ -111,7 +120,11 @@ void goToOrders(BuildContext context) {
 ///
 /// Pass [completedOrderId] to move that order to delivered — the
 /// confirmation screen is the "order completed / collected" state.
-void goToOrdersRoot(BuildContext context, {String? completedOrderId}) {
+void goToOrdersRoot(
+  BuildContext context, {
+  OrderFilter initialFilter = OrderFilter.all,
+  String? completedOrderId,
+}) {
   if (completedOrderId != null) {
     // The confirmation screen may be the first place the seller actually
     // completes the order; stamp it before dropping back to the list.
@@ -123,7 +136,7 @@ void goToOrdersRoot(BuildContext context, {String? completedOrderId}) {
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orders),
-      builder: (_) => const MyOrdersScreen(),
+      builder: (_) => MyOrdersScreen(initialFilter: initialFilter),
     ),
     (Route<dynamic> route) => false,
   );

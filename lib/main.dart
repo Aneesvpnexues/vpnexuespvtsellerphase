@@ -19,6 +19,7 @@ import 'l10n/locale_service.dart';
 import 'services/cold_start_router.dart';
 import 'services/geo_service.dart';
 import 'services/network_service.dart';
+import 'services/app_environment.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -34,7 +35,9 @@ Future<void> main() async {
       statusBarBrightness: Brightness.light,
     ),
   );
-  await seedDemoProducts();
+  if (AppEnvironment.testOrderReadsEnabled) {
+    await seedDemoProducts();
+  }
   runApp(const SellerApp());
   // After the first frame the notification permission dialog (Android 13+)
   // and the FCM token request can show over real UI instead of a blank

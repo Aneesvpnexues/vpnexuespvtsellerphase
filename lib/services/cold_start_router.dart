@@ -15,6 +15,7 @@ import '../screens/location_confirm_screen.dart';
 import '../screens/seller_home_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/welcome_seller_screen.dart';
+import 'app_environment.dart';
 import 'auth_flow.dart';
 import 'onboarding_flow.dart';
 import 'session_guard.dart';
@@ -109,9 +110,7 @@ class ColdStartRouter {
       case ColdStart.home:
         return const SellerHomeScreen();
       case ColdStart.onboardingStep:
-        return OnboardingFlow.firstIncompleteStep(
-          SellerProfileStore.instance,
-        );
+        return OnboardingFlow.firstIncompleteStep(SellerProfileStore.instance);
     }
   }
 
@@ -161,7 +160,16 @@ class ColdStartRouter {
       }
 
       final SellerProfileStore store = SellerProfileStore.instance;
-      ProductStore.instance.userId = uid;
+      // A no-SMS test login deliberately has no Firebase UID. Its persisted
+      // server owner is resolved from the phone-matched profile and used only
+      // while the explicit debug test-data guard is active; other local
+      // sessions remain offline-only for products and orders.
+      final String testDataOwner =
+          AppEnvironment.testOrderReadsEnabled && session.isTestSession
+          ? session.serverDataOwnerId
+          : '';
+      final String dataOwner = uid.isNotEmpty ? uid : testDataOwner;
+      ProductStore.instance.userId = dataOwner;
       if (uid.isNotEmpty) store.userId = uid;
 
       // --- is the session still real? ------------------------------------
@@ -177,7 +185,7 @@ class ColdStartRouter {
       // and there is no Firebase identity to query anything with. Wiring the
       // registration id above is all that is needed — a phone-only match
       // could land on somebody else's row.
-      if (uid.isEmpty) return;
+      if (dataOwner.isEmpty) return;
 
       // --- refresh this seller's data ------------------------------------
       // No pre-clear: `refresh` replaces the remote rows and keeps the
@@ -187,7 +195,9 @@ class ColdStartRouter {
       // still costs the seller nothing.
       WalletStore.instance.reset();
 
-      LocationConfirmScreen.retryPendingLocation(uid: uid, phone: phone);
+      if (uid.isNotEmpty) {
+        LocationConfirmScreen.retryPendingLocation(uid: uid, phone: phone);
+      }
 
       try {
         await SellerProductRepository().refresh(ProductStore.instance);
@@ -205,6 +215,10 @@ class ColdStartRouter {
 
       // Pull the wallet ledger in the background — Profile reads it later.
       unawaited(WalletStore.instance.refresh());
+
+      // A test-data session has no Firebase identity and must not run the
+      // authenticated profile/bank/KYC merge below.
+      if (uid.isEmpty) return;
 
       if (phone.trim().isNotEmpty) {
         await _mergeServerCompletion(uid: uid, phone: phone, store: store);
@@ -233,11 +247,14 @@ class ColdStartRouter {
     try {
       final SupabaseProductApi api = SupabaseProductApi();
       api.userId = uid;
-      final Map<String, dynamic>? profile =
-          await api.getProfileByPhone(phone, userId: uid);
+      final Map<String, dynamic>? profile = await api.getProfileByPhone(
+        phone,
+        userId: uid,
+      );
 
-      final String profileUserId =
-          (profile?['user_id'] ?? '').toString().trim();
+      final String profileUserId = (profile?['user_id'] ?? '')
+          .toString()
+          .trim();
 
       // Products live under the Firebase UID; profile/bank/KYC rows may also
       // carry a legacy backend id, so check both.
@@ -249,8 +266,8 @@ class ColdStartRouter {
       Map<String, dynamic>? bankDetails;
       Map<String, dynamic>? verificationDetails;
       if (candidateIds.isNotEmpty) {
-        final List<Map<String, dynamic>> accounts =
-            await api.getBankDetailsForUsers(candidateIds);
+        final List<Map<String, dynamic>> accounts = await api
+            .getBankDetailsForUsers(candidateIds);
         // Most complete row, never `first`: older builds saved a half-filled
         // row per attempt, and the oldest one wrongly kept bankComplete false
         // — sending sellers back to the bank page even when a complete row
@@ -270,15 +287,20 @@ class ColdStartRouter {
 
       if (profile != null) _populateProfileStore(profile);
 
-      final bool locationComplete = store.locationComplete ||
+      final bool locationComplete =
+          store.locationComplete ||
           (profile != null && _isLocationComplete(profile));
-      final bool profileComplete = store.profileComplete ||
+      final bool profileComplete =
+          store.profileComplete ||
           (profile != null && _isProfileComplete(profile));
-      final bool personalComplete = store.personalComplete ||
+      final bool personalComplete =
+          store.personalComplete ||
           (profile != null && _isPersonalComplete(profile));
       final bool bankComplete =
-          store.bankComplete || (bankDetails != null && _isBankComplete(bankDetails));
-      final bool verificationComplete = store.verificationComplete ||
+          store.bankComplete ||
+          (bankDetails != null && _isBankComplete(bankDetails));
+      final bool verificationComplete =
+          store.verificationComplete ||
           (verificationDetails != null &&
               _isVerificationComplete(verificationDetails));
 
@@ -312,9 +334,9 @@ class ColdStartRouter {
   static Future<User?> _firebaseUser() async {
     try {
       await FirebaseAuth.instance.authStateChanges().first.timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => null,
-          );
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
       return FirebaseAuth.instance.currentUser;
     } catch (_) {
       return null;
@@ -385,12 +407,14 @@ class ColdStartRouter {
     // Location/address live on the profile row too — without them every
     // home/profile/order screen shows the hardcoded placeholder forever.
     final String location = (profile['location'] ?? '').toString().trim();
-    final String address =
-        (profile['business_address'] ?? '').toString().trim();
-    final String business =
-        (profile['business_name'] ?? '').toString().trim();
-    final String sellerTypeStr =
-        (profile['seller_type'] ?? '').toString().trim().toLowerCase();
+    final String address = (profile['business_address'] ?? '')
+        .toString()
+        .trim();
+    final String business = (profile['business_name'] ?? '').toString().trim();
+    final String sellerTypeStr = (profile['seller_type'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
 
     SellerProfileStore.instance.setBusinessLocation(
       location: location,

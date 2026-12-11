@@ -10,12 +10,14 @@ const Map<String, String> taTranslations = <String, String>{
   'Log out': 'வெளியேறு',
   'Profile': 'சுயவிவரம்',
   'My Orders': 'எனது ஆர்டர்கள்',
+  'Track and manage your orders': '?????? ????????? ??????????? ??????????????',
   'My Products': 'எனது பொருட்கள்',
   'Wallet': 'பணப்பெட்டி',
   'Help & Support': 'உதவி & ஆதரவு',
   'New orders': 'புதிய ஆர்டர்கள்',
   'Stock alerts': 'இருப்பு எச்சரிக்கைகள்',
-  'Alert me the moment an order arrives': 'ஆர்டர் வந்தவுடன் எனக்கு அறிவிப்பு அனுப்பு',
+  'Alert me the moment an order arrives':
+      'ஆர்டர் வந்தவுடன் எனக்கு அறிவிப்பு அனுப்பு',
   'When a product is running low': 'பொருள் குறைந்துவரும் போது',
   'About VP NEXUES': 'VP NEXUES பற்றி',
   'version 1.0': 'பதிப்பு 1.0',
@@ -52,6 +54,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Total Amount': 'மொத்த தொகை',
   'Total Order': 'மொத்த ஆர்டர்',
   'Items': 'பொருட்கள்',
+  'items': '?????????',
   'Pickup location': 'பிக்கப் இருப்பிடம்',
   'Delivery': 'டெலிவரி',
   'Expected Pickup Date': 'எதிர்பார்க்கப்படும் பிக்கப் தேதி',
@@ -73,7 +76,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Report a delay and get help': 'தாமதத்தைப் புகாரளித்து உதவி பெறுங்கள்',
   'Report the delay': 'தாமதத்தைப் புகாரளிக்கவும்',
   'Enter OTP': 'OTP உள்ளிடவும்',
-  'Enter 11-digit code': '11 இலக்க குறியீட்டை உள்ளிடவும்',
+  'Enter 11-digit code': '11 ?????????? ????? IFSC ????????',
   'Add Products': 'பொருட்களைச் சேர்',
   'Add product': 'பொருளைச் சேர்',
   'Add Product Photo': 'பொருள் புகைப்படத்தைச் சேர்',
@@ -110,7 +113,9 @@ const Map<String, String> taTranslations = <String, String>{
   'This week': 'இந்த வாரம்',
   'Transactions': 'பரிவர்த்தனைகள்',
   'Withdraw': 'எடு',
-  'Add another bank account': 'மற்றொரு வங்கிக் கணக்கைச் சேர்',
+  'Add another bank account': '??????? ??????? ???????? ???????????',
+  'Enter the account details below to receive payouts.':
+      '???? ??? ??????? ?????? ????????? ??????????.',
   'Primary': 'முதன்மை',
   'Start a withdrawal': 'பணம் எடுப்பதைத் தொடங்கு',
   'Move earnings to your bank': 'வருமானத்தை உங்கள் வங்கிக்கு மாற்று',
@@ -122,8 +127,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Check the balance': 'இருப்பைச் சரிபார்க்கவும்',
   'When will I get paid?': 'எனக்கு எப்போது பணம் கிடைக்கும்?',
   'When will i get my money?': 'எனக்கு எப்போது பணம் கிடைக்கும்?',
-  'Why is my withdrawal pending?':
-      'என் பணம் எடுப்பது ஏன் நிலுவையில் உள்ளது?',
+  'Why is my withdrawal pending?': 'என் பணம் எடுப்பது ஏன் நிலுவையில் உள்ளது?',
   'Refund timeline': 'பணத்திருப்பத் திட்டம்',
   'Full Name': 'முழுப் பெயர்',
   'Phone Number': 'தொலைபேசி எண்',
@@ -154,7 +158,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Welcome back': 'மீண்டும் வரவேற்கிறோம்',
   'Mobile Number': 'மொபைல் எண்',
   'Send OTP': 'OTP அனுப்பு',
-  'Continue': 'தொடரவும்',
+  'Continue': '????????',
   'Retailer': 'சில்லறை விற்பனையாளர்',
   'Import & Export': 'இறக்குமதி & ஏற்றுமதி',
   'B2B & B2C Supply': 'B2B & B2C விநியோகம்',
@@ -162,7 +166,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Farm / Business Name': 'பண்ணை / வணிக பெயர்',
   'Add the details': 'விவரங்களைச் சேர்',
   'Complete KYC in a few steps': 'சில படிகளில் KYC முடிக்கவும்',
-  'Verify': 'சரிபார்',
+  'Verify': '???????',
   'Hello,': 'வணக்கம்,',
   'View all': 'அனைத்தையும் பார்',
   'View orders': 'ஆர்டர்களைப் பார்',
@@ -209,8 +213,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Still pending?': 'இன்னும் நிலுவையில் உள்ளதா?',
   'Still rejected?': 'இன்னும் நிராகரிக்கப்பட்டதா?',
   'Enter mobile number': 'மொபைல் எண்ணை உள்ளிடவும்',
-  'Enter your phone number to proceed':
-      'தொடர உங்கள் தொலைபேசி எண்ணை உள்ளிடவும்',
+  'Enter your phone number to proceed': 'தொடர உங்கள் தொலைபேசி எண்ணை உள்ளிடவும்',
   'We’ve sent a 6-digit code to': '6 இலக்க குறியீட்டை அனுப்பியுள்ளோம்',
   'New code sent.': 'புதிய குறியீடு அனுப்பப்பட்டது.',
   'Order': 'ஆர்டர்',
@@ -220,6 +223,7 @@ const Map<String, String> taTranslations = <String, String>{
   'Cancelled': 'ரத்து செய்யப்பட்டது',
   'Pending': 'நிலுவையில்',
   'Completed': 'முடிந்தது',
+  'Closed': '???????????',
   'New request': 'புதிய கோரிக்கை',
   'Request submitted': 'கோரிக்கை சமர்ப்பிக்கப்பட்டது',
   'Welcome': 'வரவேற்கிறோம்',
@@ -256,15 +260,15 @@ const Map<String, String> taTranslations = <String, String>{
   'Add a photo': 'புகைப்படம் சேர்க்கவும்',
   'Add another product': 'மற்றொரு பொருளைச் சேர்க்கவும்',
   'Add your': 'உங்கள்',
-  'All fields are required': 'அனைத்து புலங்களும் தேவை',
+  'All fields are required': '????????? ?????????? ????????',
   'bank details': 'வங்கி விவரங்கள்',
   'business': 'வணிகம்',
   'Business Location': 'வணிக இருப்பிடம்',
   'Buyer see a green tick on your profile':
       'வாங்குபவர் உங்கள் சுயவிவரத்தில் பச்சை டிக்கைக் காண்பார்',
-  'Buyer will pick up the order  from your\nlocation':
+  'Buyer will pick up the order from your\nlocation':
       'வாங்குபவர் ஆர்டரை உங்கள்\nஇருப்பிடத்திலிருந்து எடுத்துச் செல்வார்',
-  'Buyers can noww see it and place orders.':
+  'Buyers can now see it and place orders.':
       'வாங்குபவர்கள் இப்போது இதைப் பார்த்து ஆர்டர் செய்யலாம்.',
   'Buyers collect from your location':
       'வாங்குபவர்கள் உங்கள் இருப்பிடத்திலிருந்து சேகரிக்கிறார்கள்',
@@ -272,10 +276,8 @@ const Map<String, String> taTranslations = <String, String>{
   'Choose your seller type\n':
       'உங்கள் விற்பனையாளர் வகையைத் தேர்ந்தெடுக்கவும்\n',
   'Connected to the world.': 'உலகுடன் இணைக்கப்பட்டது.',
-  'Control whether buyers can see this product.':
-      'வாங்குபவர்கள் இந்தப் பொருளைப் பார்க்க முடியுமா என்பதைக் கட்டுப்படுத்தவும்.',
-  'Could not open the file picker.':
-      'கோப்புத் தேர்வியைத் திறக்க முடியவில்லை.',
+  'Control whether buyers can see this product.': 'வாங்குபவர்கள் இந்தப் பொருளைப் பார்க்க முடியுமா என்பதைக் கட்டுப்படுத்தவும்.',
+  'Could not open the file picker.': 'கோப்புத் தேர்வியைத் திறக்க முடியவில்லை.',
   'Could not open the photo picker.':
       'புகைப்படத் தேர்வியைத் திறக்க முடியவில்லை.',
   'Could not save business profile. Please try again.':
@@ -307,16 +309,14 @@ const Map<String, String> taTranslations = <String, String>{
   'Packing checklist': 'பேக்கிங் சரிபார்ப்பு பட்டியல்',
   'Pan Card': 'பான் அட்டை',
   'Phone number': 'தொலைபேசி எண்',
-  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
-      'புதிய தரம் மற்றும் சரியான\nபேக்கிங்கை உறுதிப்படுத்தவும். பிக்கப் தயாராகும் முன் என்னை அழைக்கவும்.',
+  'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'புதிய தரம் மற்றும் சரியான\nபேக்கிங்கை உறுதிப்படுத்தவும். பிக்கப் தயாராகும் முன் என்னை அழைக்கவும்.',
   'Please enter a product name.': 'பொருளின் பெயரை உள்ளிடவும்.',
   'Please enter a valid price greater than 0.':
       '0 ஐ விட அதிகமான சரியான விலையை உள்ளிடவும்.',
   'Please select a product category.': 'பொருள் வகையைத் தேர்ந்தெடுக்கவும்.',
   'Quantity must be greater than 0 for Active products.':
       'செயலில் உள்ள பொருட்களுக்கு அளவு 0 ஐ விட அதிகமாக இருக்க வேண்டும்.',
-  'Reach more customers and \ngrow your farm business.':
-      'மேலும் வாடிக்கையாளர்களை அணுகி \nஉங்கள் பண்ணை வணிகத்தை வளர்த்துக் கொள்ளுங்கள்.',
+  'Reach more customers and \ngrow your farm business.': 'மேலும் வாடிக்கையாளர்களை அணுகி \nஉங்கள் பண்ணை வணிகத்தை வளர்த்துக் கொள்ளுங்கள்.',
   'Review and accept to keep\nyour business growing':
       'உங்கள் வணிகம் வளர \nமதிப்பாய்வு செய்து ஏற்கவும்',
   'Rooted in Tamil Nadu.': 'தமிழ்நாட்டில் வேருன்றியது.',
@@ -348,10 +348,8 @@ const Map<String, String> taTranslations = <String, String>{
   'Waiting for the buyer to arrive at your':
       'வாங்குபவர் உங்கள் இருப்பிடத்திற்கு வருவதற்காகக் காத்திருக்கிறது',
   'Waiting for your response': 'உங்கள் பதிலுக்காகக் காத்திருக்கிறது',
-  'We follow sustainable farming practices to grow nutritious,\n':
-      'ஊட்டச்சத்துமிக்க உணவை வளர்க்க நிலையான வேளாண் முறைகளைப் பின்பற்றுகிறோம்,\n',
-  'We use bank-grade security to protect your details.':
-      'உங்கள் விவரங்களைப் பாதுகாக்க வங்கி அளவிலான பாதுகாப்பைப் பயன்படுத்துகிறோம்.',
+  'We follow sustainable farming practices to grow nutritious,\n': 'ஊட்டச்சத்துமிக்க உணவை வளர்க்க நிலையான வேளாண் முறைகளைப் பின்பற்றுகிறோம்,\n',
+  'We use bank-grade security to protect your details.': 'உங்கள் விவரங்களைப் பாதுகாக்க வங்கி அளவிலான பாதுகாப்பைப் பயன்படுத்துகிறோம்.',
   'We\u2019ll look into it and get back to you':
       'நாங்கள் இதைப் பரிசீலித்து உங்களுக்குத் தெரிவிப்போம்',
   'What best': 'எது சிறந்தது',

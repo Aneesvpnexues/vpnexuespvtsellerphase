@@ -61,9 +61,13 @@ app.*.map.json
 # Local runtime config (use assets/config/*.example.json)
 assets/config/supabase.json
 assets/config/cloudinary.json
+assets/config/delivery_partner.json
 
 # Local env file containing real API/secret keys (never commit)
 env.example.txt
+
+# Local delivery-partner dart-defines (contains the shared ingest key)
+dart_defines.delivery.*.json
 
 # Local-only folders (not pushed)
 .kilo/
@@ -76,3 +80,7 @@ target/
 /android/build/
 
 supabase/.temp/
+
+# Local delivery configuration secrets
+dart_defines.delivery.device.json
+dart_defines.delivery.emulator.json

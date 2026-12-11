@@ -504,7 +504,7 @@ class _SearchField extends StatelessWidget {
               cursorColor: const Color(0xFFC6E96D),
               style: _textStyle,
               decoration: InputDecoration.collapsed(
-                hintText: 'Search for help',
+                hintText: AppStrings.trOf(context, 'Search for help'),
                 hintStyle: _textStyle.copyWith(color: Colors.white70),
               ),
             ),
