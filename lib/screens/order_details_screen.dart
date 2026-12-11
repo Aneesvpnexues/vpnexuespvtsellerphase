@@ -1822,182 +1822,232 @@ class _DeliveryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 16,
-            top: 16,
-            child: Container(
-              alignment: Alignment.center,
-              width: 30,
-              height: 30,
-              decoration: const BoxDecoration(
-                color: AppColors.orderTile,
-                borderRadius: BorderRadius.all(Radius.circular(10)),
-              ),
-              child: const Image(
-                image: AssetImage('assets/order/ic_tile_truck.png'),
-                width: 16,
-                height: 16,
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 54,
+                  height: 30,
+                  child: Center(
+                    child: Container(
+                      key: const Key('delivery-details-icon'),
+                      alignment: Alignment.center,
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(
+                        color: AppColors.orderTile,
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                      ),
+                      child: const Image(
+                        image: AssetImage('assets/order/ic_tile_truck.png'),
+                        width: 16,
+                        height: 16,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    AppStrings.trOf(context, 'Delivery Details'),
+                    key: const Key('delivery-details-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.orderCardTitle.copyWith(
+                      height: 24 / 16,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          Positioned(
-            left: 56,
-            top: 19,
-            child: _Label(
-              AppStrings.trOf(context, 'Delivery Details'),
-              AppTextStyles.orderCardTitle,
-              width: 220,
-              height: 24,
-            ),
-          ),
-          Positioned(
-            left: 16,
-            top: 60,
-            child: Container(
+            const SizedBox(height: 14),
+            Container(
               width: 336,
               height: 134,
               decoration: const BoxDecoration(
                 color: AppColors.orderPale,
                 borderRadius: BorderRadius.all(Radius.circular(18)),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 14,
-                    top: 14,
-                    child: Container(
-                      alignment: Alignment.center,
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFFF0C8),
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
-                      ),
-                      child: const Image(
-                        image: AssetImage('assets/order/ic_box.png'),
-                        width: 20,
-                        height: 20,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 64,
-                    top: 12,
-                    child: _Label(
-                      AppStrings.trOf(
-                        context,
-                        isDelivery ? 'Home Delivery' : 'Buyer Pickup',
-                      ),
-                      AppTextStyles.orderSubTitle,
-                      width: 256,
-                      height: 20,
-                    ),
-                  ),
-                  Positioned(
-                    left: 64,
-                    top: 34,
-                    child: SizedBox(
-                      width: 256,
-                      height: 32,
-                      child: Text(
-                        AppStrings.trOf(
-                          context,
-                          isDelivery
-                              ? 'Delivery partner will drop the order at\nyour delivery address'
-                              : 'Buyer will pick up the order from your\nlocation',
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          key: const Key('delivery-mode-icon'),
+                          alignment: Alignment.center,
+                          width: 38,
+                          height: 38,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFFF0C8),
+                            borderRadius: BorderRadius.all(Radius.circular(10)),
+                          ),
+                          child: const Image(
+                            image: AssetImage('assets/order/ic_box.png'),
+                            width: 20,
+                            height: 20,
+                          ),
                         ),
-                        style: AppTextStyles.orderSubText,
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.trOf(
+                                  context,
+                                  isDelivery ? 'Home Delivery' : 'Buyer Pickup',
+                                ),
+                                key: const Key('delivery-mode-title'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.orderSubTitle.copyWith(
+                                  height: 20 / 16,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                AppStrings.trOf(
+                                  context,
+                                  isDelivery
+                                      ? 'Delivery partner will drop the order at\nyour delivery address'
+                                      : 'Buyer will pick up the order from your\nlocation',
+                                ),
+                                key: const Key('delivery-details-description'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.orderSubText,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Positioned(
-                    left: 14,
-                    top: 80,
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          key: const Key('delivery-pickup-date-icon'),
+                          alignment: Alignment.center,
+                          width: 38,
+                          height: 38,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.all(Radius.circular(10)),
+                          ),
+                          child: const Image(
+                            image: AssetImage('assets/order/ic_calendar.png'),
+                            width: 20,
+                            height: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.trOf(
+                                  context,
+                                  'Expected Pickup Date',
+                                ),
+                                key: const Key('delivery-pickup-date-label'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.orderSubText.copyWith(
+                                  height: 16 / 12,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                dateLabel,
+                                key: const Key('delivery-pickup-date-value'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.orderDate.copyWith(
+                                  height: 18 / 12,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 54,
+                  height: 30,
+                  child: Center(
                     child: Container(
+                      key: const Key('buyer-note-icon'),
                       alignment: Alignment.center,
-                      width: 38,
-                      height: 38,
+                      width: 30,
+                      height: 30,
                       decoration: const BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.orderTile,
                         borderRadius: BorderRadius.all(Radius.circular(10)),
                       ),
                       child: const Image(
-                        image: AssetImage('assets/order/ic_calendar.png'),
-                        width: 20,
-                        height: 20,
+                        image: AssetImage('assets/order/ic_tile_notes.png'),
+                        width: 16,
+                        height: 16,
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 64,
-                    top: 79,
-                    child: _Label(
-                      AppStrings.trOf(context, 'Expected Pickup Date'),
-                      AppTextStyles.orderSubText,
-                      width: 256,
-                      height: 16,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    AppStrings.trOf(context, 'Buyer Note'),
+                    key: const Key('buyer-note-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.orderCardTitle.copyWith(
+                      height: 24 / 16,
+                      leadingDistribution: TextLeadingDistribution.even,
                     ),
                   ),
-                  Positioned(
-                    left: 64,
-                    top: 98,
-                    child: _Label(
-                      dateLabel,
-                      AppTextStyles.orderDate,
-                      width: 256,
-                      height: 18,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-          Positioned(
-            left: 16,
-            top: 210,
-            child: Container(
-              alignment: Alignment.center,
-              width: 30,
-              height: 30,
-              decoration: const BoxDecoration(
-                color: AppColors.orderTile,
-                borderRadius: BorderRadius.all(Radius.circular(10)),
-              ),
-              child: const Image(
-                image: AssetImage('assets/order/ic_tile_notes.png'),
-                width: 16,
-                height: 16,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 56,
-            top: 213,
-            child: _Label(
-              AppStrings.trOf(context, 'Buyer Note'),
-              AppTextStyles.orderCardTitle,
-              width: 220,
-              height: 24,
-            ),
-          ),
-          Positioned(
-            left: 16,
-            top: 252,
-            child: Container(
+            const SizedBox(height: 12),
+            Container(
               width: 336,
               height: 68,
               decoration: const BoxDecoration(
                 color: AppColors.orderNoteBg,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 14,
-                    top: 15,
-                    child: Container(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      key: const Key('buyer-note-panel-icon'),
                       alignment: Alignment.center,
                       width: 38,
                       height: 38,
@@ -2011,29 +2061,22 @@ class _DeliveryCard extends StatelessWidget {
                         height: 21,
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 64,
-                    top: 15,
-                    child: SizedBox(
-                      width: 256,
-                      height: 38,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          note,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.orderNoteText,
-                        ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        note,
+                        key: const Key('buyer-note-text'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.orderNoteText,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

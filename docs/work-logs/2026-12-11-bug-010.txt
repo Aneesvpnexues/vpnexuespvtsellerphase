@@ -149,3 +149,95 @@ of the BUG-010 commits:
   test/my_products_status_test.dart
   nul
   seller_home_dashboard (2).html
+
+BUG-012: Delivery Details elements not properly aligned (Buyer Pickup)
+--------------------------------------------------------------------
+STATUS
+------
+Fixed in source. Both Delivery Details cards now lay their heading,
+description, icons and Expected Pickup Date out in aligned rows instead of
+absolutely positioned text boxes, so every text block shares one left edge.
+
+ROOT CAUSE
+----------
+The QA screenshot is from a stale pre-fix APK (hardcoded
+'Expected Pickup Date: 24 Mar 2024' fallback and the 112px-wide clipped
+'Delivery Detail' heading; the fallback and the 260px heading width were
+already fixed on 3 December). At current HEAD a real minor misalignment
+remained in _DeliveryCard on both screens:
+
+  - Pickup screen: heading/description started at x=86, but the pickup
+    date label/value started at x=70 (16px out of line).
+  - Order Details: heading started at x=56, but the fulfilment mode,
+    description and date text started at x=80 (24px out of line).
+  - Every text was placed with absolute Positioned offsets and fixed
+    heights, which could clip longer Tamil/Sinhala strings.
+
+FIX
+---
+lib/screens/order_pickup_code_screen.dart (_DeliveryCard):
+  Replaced the Stack of Positioned boxes with Padding + Column. The bag
+  icon and the calendar now sit in the same 54px icon slot, so the title,
+  description, date label and date value all start at the same x. Rows are
+  centre-aligned, the dashed divider keeps its place, and texts use
+  maxLines/ellipsis instead of fixed clipped boxes. Card size, colours and
+  shadows are unchanged. Added keys: delivery-details-title,
+  delivery-details-description, delivery-details-icon,
+  delivery-pickup-date-label, delivery-pickup-date-value,
+  delivery-pickup-date-icon.
+
+lib/screens/order_details_screen.dart (_DeliveryCard):
+  Same cleanup mirrored: the Delivery Details and Buyer Note headings now
+  sit in a 54px icon slot followed by the heading, aligning them with the
+  fulfilment-mode, description, date and note text column inside the
+  panels. Added matching keys (delivery-mode-title/icon, buyer-note-*).
+
+TESTS
+-----
+New test/order_pickup_delivery_card_test.dart (5 tests):
+  - Pickup screen at 412x1098 and 360x800: title, description, date label
+    and date share one left edge (within 1px); bag and calendar icon
+    centres match; the live expected pickup date is shown; no overflow.
+  - Same alignment under Tamil (ta) and Sinhala (si) AppStrings scopes.
+  - Order Details screen: heading, Buyer Pickup title, description, date
+    label and date share one text column; mode/calendar icon centres match.
+
+Commands run:
+  flutter test test/order_pickup_delivery_card_test.dart
+  Result: all 5 passed (written first; failed before the fix).
+
+  flutter test test/order_pickup_delivery_card_test.dart
+  test/order_details_buyer_test.dart
+  test/order_details_screen_test.dart
+  test/order_pickup_sample_code_test.dart
+  test/test_order_creation_test.dart
+  Result: all passed except test/order_details_screen_test.dart, which
+  fails at its precondition (#NX4582 not in the My Orders list). Verified
+  identical on the pre-change tree (stashed the fix and re-ran), so it is
+  a pre-existing failure unrelated to BUG-012.
+
+  flutter analyze (the two screens + the new test)
+  Result: no issues found.
+
+BUILD
+-----
+  flutter build apk --release --dart-define=APP_DEMO_BUILD=true
+  -> build/app/outputs/flutter-apk/app-release.apk (67.6 MB), built with
+     the BUG-012 fix included.
+
+DEVICE VERIFICATION
+-------------------
+Emulator (Pixel_4a, Android 17) with the rebuilt APK installed:
+  1. Logged-in home -> View orders -> "+ Test order" created #NXT828409.
+  2. Order Details scrolled to Delivery Details: the heading, Home
+     Delivery title, description, Expected Pickup Date label/value and
+     Buyer Note heading/text now share one left text edge (screenshot
+     bug012_details_scrolled.png).
+  3. "Slide to accept order" opened the pickup-code screen (the screen in
+     the QA screenshot). Its Delivery Details card shows the bag icon,
+     heading and description in one column, the dashed divider, and the
+     calendar icon centred in the same slot with Expected Pickup Date and
+     its value aligned under the heading (screenshot bug012_pickup1.png).
+     The test order is a delivery order with no expected date ('—'); the
+     Buyer Pickup variant is covered by the widget tests above using the
+     #NX4582 sample with a live expected date.

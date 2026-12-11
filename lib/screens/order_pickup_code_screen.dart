@@ -1222,103 +1222,130 @@ class _DeliveryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 18,
-            top: 18,
-            child: Container(
-              alignment: Alignment.center,
-              width: 54,
-              height: 54,
-              decoration: const BoxDecoration(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.orderDeliveryTileStart,
-                    AppColors.orderDeliveryTileEnd,
-                  ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  key: const Key('delivery-details-icon'),
+                  alignment: Alignment.center,
+                  width: 54,
+                  height: 54,
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.orderDeliveryTileStart,
+                        AppColors.orderDeliveryTileEnd,
+                      ],
+                    ),
+                  ),
+                  child: const CustomPaint(
+                    size: Size(26, 26),
+                    painter: _BagPainter(),
+                  ),
                 ),
-              ),
-              child: const CustomPaint(
-                size: Size(26, 26),
-                painter: _BagPainter(),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 86,
-            top: 16,
-            child: _Label(
-              AppStrings.trOf(context, 'Delivery Details'),
-              AppTextStyles.orderCardTitle.copyWith(fontSize: 15),
-              width: 260,
-              height: 24,
-            ),
-          ),
-          Positioned(
-            left: 86,
-            top: 42,
-            child: SizedBox(
-              width: 260,
-              height: 36,
-              child: Text(
-                AppStrings.trOf(
-                  context,
-                  isDelivery
-                      ? 'Waiting for the delivery partner to arrive\nat your location'
-                      : 'Waiting for the buyer to arrive at your\nlocation',
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.trOf(context, 'Delivery Details'),
+                        key: const Key('delivery-details-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.orderCardTitle.copyWith(
+                          fontSize: 15,
+                          height: 24 / 15,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppStrings.trOf(
+                          context,
+                          isDelivery
+                              ? 'Waiting for the delivery partner to arrive\nat your location'
+                              : 'Waiting for the buyer to arrive at your\nlocation',
+                        ),
+                        key: const Key('delivery-details-description'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.orderSubText,
+                      ),
+                    ],
+                  ),
                 ),
-                style: AppTextStyles.orderSubText,
-              ),
+              ],
             ),
-          ),
-          const Positioned(
-            left: 18,
-            top: 90,
-            child: CustomPaint(size: Size(332, 1), painter: _CardDashedLine()),
-          ),
-          Positioned(
-            left: 18,
-            top: 108,
-            child: Container(
-              alignment: Alignment.center,
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF3F6E6),
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
-              child: const Image(
-                image: AssetImage('assets/order/ic_calendar.png'),
-                width: 20,
-                height: 20,
-              ),
+            const SizedBox(height: 18),
+            const CustomPaint(size: Size(332, 1), painter: _CardDashedLine()),
+            const SizedBox(height: 17),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 54,
+                  height: 38,
+                  child: Center(
+                    child: Container(
+                      key: const Key('delivery-pickup-date-icon'),
+                      alignment: Alignment.center,
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF3F6E6),
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                      child: const Image(
+                        image: AssetImage('assets/order/ic_calendar.png'),
+                        width: 20,
+                        height: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.trOf(context, 'Expected Pickup Date'),
+                        key: const Key('delivery-pickup-date-label'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.orderItemMeta.copyWith(
+                          height: 18 / 12,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        dateLabel,
+                        key: const Key('delivery-pickup-date-value'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.orderDate.copyWith(
+                          fontSize: 14,
+                          height: 18 / 14,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          Positioned(
-            left: 70,
-            top: 106,
-            child: _Label(
-              AppStrings.trOf(context, 'Expected Pickup Date'),
-              AppTextStyles.orderItemMeta,
-              width: 260,
-              height: 18,
-            ),
-          ),
-          Positioned(
-            left: 70,
-            top: 127,
-            child: _Label(
-              dateLabel,
-              AppTextStyles.orderDate.copyWith(fontSize: 14),
-              width: 260,
-              height: 18,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
