@@ -472,11 +472,42 @@ class SupabaseProductApi {
 
   /// Inserts one ledger row (credit or withdrawal). Prepared for future
   /// writers (e.g. order pickup completing an earning) — not called yet.
+  Future<List<Map<String, dynamic>>> fetchReviews(String sellerId) async {
+    _ensureConfigured();
+    final String id = sellerId.trim();
+    if (id.isEmpty) return const <Map<String, dynamic>>[];
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_reviews').replace(
+      queryParameters: <String, String>{
+        'select': '*',
+        'seller_user_id': 'eq.$id',
+        'order': 'created_at.desc',
+      },
+    );
+    final http.Response response = await _client.get(uri, headers: _readHeaders);
+    if (response.statusCode == 404) return const <Map<String, dynamic>>[];
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _serverError(
+        response,
+        'Could not load reviews.',
+        migration: '018_seller_reviews.sql',
+      );
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is! List) {
+      throw const ApiException('The reviews response was invalid.');
+    }
+    return decoded
+        .whereType<Map>()
+        .map((Map row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
   Future<void> insertTransaction({
     required String type,
     required double amount,
     required String title,
     String? orderId,
+    DateTime? createdAt,
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
@@ -490,6 +521,7 @@ class SupabaseProductApi {
         'title': title,
         if (orderId != null && orderId.trim().isNotEmpty)
           'order_id': orderId.trim(),
+        if (createdAt != null) 'created_at': createdAt.toUtc().toIso8601String(),
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
