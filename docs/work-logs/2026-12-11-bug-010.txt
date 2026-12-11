@@ -1,0 +1,110 @@
+TODAY'S WORK - 11 December 2026
+================================
+
+BUG-010 / BUG-011: Buyer Details Call and Message buttons do nothing
+--------------------------------------------------------------------
+
+STATUS
+------
+Root cause confirmed. Source fix is already present at HEAD and is now locked
+by regression tests. The dead static buyer card has been removed. A fresh
+release APK is being built and will be verified on a physical Android phone.
+
+ROOT CAUSE
+----------
+The QA report was raised against an older demo APK, not current HEAD.
+
+The BUG-010 screenshot shows:
+  - Order #NX4582
+  - Date "12 Mar 2024, 10:30 AM"
+  - Heading "Order Accepte"
+
+Those values match commit cf88a02 (26 November 2026), which used
+OrderDetail.samples. In that build, _BuyerCard drew the Call and Message
+pills as plain Containers inside a Stack with no GestureDetector, InkWell,
+or onTap. Tapping a painted pill could not run any code.
+
+The functional fix landed in commit 955b505 (30 November 2026, "Show real
+order details and let sellers contact buyers"). Current HEAD (8545434)
+renders live order data and wires both buttons:
+
+  lib/screens/order_details_screen.dart
+    buyer-call-button    -> _contact(call: true)  -> tel:<buyerPhone>
+    buyer-message-button -> _contact(call: false) -> sms:<buyerPhone>
+
+  lib/screens/order_pickup_code_screen.dart
+    Same wiring for the pickup-code screen.
+
+  lib/services/buyer_contact_launcher.dart
+    normalizePhone() validates the number and open() launches the external
+    app. Failures return false or throw PlatformException.
+
+The old static card also survived as unused code in
+lib/widgets/order_buyer_card.dart; it has now been deleted.
+
+CHANGES COMMITTED
+-----------------
+999ff75  test: lock buyer call and message hand-off
+         - Added phone-viewport edge-tap coverage (360x800 logical).
+         - Added missing-phone coverage.
+         - Added launcher-failure SnackBar coverage (returns false, throws
+           PlatformException, no uncaught error).
+         - Updated the stale unknown-order test to expect "Order not found".
+         - Deleted the temporary reproduction test.
+
+526139a  chore: remove unused static buyer card
+         - Deleted lib/widgets/order_buyer_card.dart (214 lines). It had no
+           references and still contained the old non-interactive markup.
+
+8a8dfd5  docs: add BUG-010 buyer call implementation plan
+         - docs/superpowers/plans/2026-12-11-bug-010-buyer-call-button.md
+
+a4bd3de  docs: correct BUG-010 verification package id
+         - Corrected the adb launch command to com.example.seller_app.
+
+TESTS
+-----
+flutter test test/order_details_buyer_test.dart
+
+Result: 10 tests passed, including:
+  - Call opens a tel link and Message an sms link for the buyer
+  - Call and Message hit the full pill at a phone viewport
+  - failed Call and Message hand-offs are shown to the seller
+  - a launcher exception is shown without an uncaught error
+  - a missing buyer phone is reported without launching
+
+flutter analyze
+Result: no new issues (six pre-existing warnings/infos remain: clearAll
+visible-for-testing, and print calls in auth_flow.dart).
+
+DEVICE VERIFICATION
+-------------------
+Build in progress:
+  flutter build apk --release --dart-define=APP_DEMO_BUILD=true
+
+Connected physical device detected:
+  Redmi 2201116SG, Android 13
+
+Pending steps:
+  1. Install the new release APK on the phone.
+  2. Log in with 9876543210 / OTP 123123.
+  3. Open Orders -> an order with a buyer phone -> Buyer Details.
+  4. Tap Call: the dialer must open with that buyer's number.
+  5. Tap Message: the SMS composer must open with that buyer's number.
+  6. Capture logcat if either hand-off fails.
+
+ACCEPTANCE
+----------
+BUG-010 and BUG-011 close only after the new APK opens the dialer and SMS
+composer on the physical phone with the selected order's buyer number.
+
+NOTES
+-----
+These pre-existing working-tree changes were left untouched and are not part
+of the BUG-010 commits:
+  lib/data/supabase_kyc_storage.dart
+  lib/screens/product_details_screen.dart
+  lib/screens/verify_detaile.dart
+  test/my_products_status_test.dart
+  nul
+  seller_home_dashboard (2).html
