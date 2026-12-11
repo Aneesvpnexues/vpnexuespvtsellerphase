@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import 'account_help_article_screen.dart';
 import 'help_topic_screen.dart';
 
@@ -8,32 +9,33 @@ import 'help_topic_screen.dart';
 class AccountVerificationHelpScreen extends StatelessWidget {
   const AccountVerificationHelpScreen({super.key});
 
-  static const List<HelpTopicArticle> _articles = <HelpTopicArticle>[
-    HelpTopicArticle(
-      title: 'How do I verify my account?',
-      subtitle: 'Complete KYC in a few steps',
-      page: VerifyAccountHelpScreen(),
-    ),
-    HelpTopicArticle(
-      title: 'Why was my verification rejected?',
-      subtitle: 'Fix document issues',
-      page: VerificationRejectedHelpScreen(),
-    ),
-    HelpTopicArticle(
-      title: 'How do I update my business details?',
-      subtitle: 'Keep your profile current',
-      page: UpdateBusinessDetailsHelpScreen(),
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    return const HelpTopicScreen(
-      header: 'Account & verification',
-      heroTitle: 'Account help',
-      heroSubtitle: 'KYC, documents and business details.',
+    String t(String s) => AppStrings.trOf(context, s);
+    final List<HelpTopicArticle> articles = <HelpTopicArticle>[
+      HelpTopicArticle(
+        title: t('How do I verify my account?'),
+        subtitle: t('Complete KYC in a few steps'),
+        page: const VerifyAccountHelpScreen(),
+      ),
+      HelpTopicArticle(
+        title: t('Why was my verification rejected?'),
+        subtitle: t('Fix document issues'),
+        page: const VerificationRejectedHelpScreen(),
+      ),
+      HelpTopicArticle(
+        title: t('How do I update my business details?'),
+        subtitle: t('Keep your profile current'),
+        page: const UpdateBusinessDetailsHelpScreen(),
+      ),
+    ];
+
+    return HelpTopicScreen(
+      header: t('Account & verification'),
+      heroTitle: t('Account help'),
+      heroSubtitle: t('KYC, documents and business details.'),
       icon: 'assets/help/tile_account.png',
-      articles: _articles,
+      articles: articles,
     );
   }
 }

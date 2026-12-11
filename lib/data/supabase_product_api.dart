@@ -8,8 +8,6 @@ import 'api_config.dart';
 import 'api_error.dart';
 import 'product_store.dart';
 import 'seller_profile_store.dart';
-import 'session_store.dart';
-import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 
@@ -39,7 +37,7 @@ class SupabaseProductApi {
 
   Future<List<Product>> fetchProducts() async {
     _ensureConfigured();
-    _ensureProductReadAccess();
+    _ensureSignedIn();
     // Backend enforcement: only return rows owned by this Firebase UID.
     // RLS or API-level filtering guarantees User A never sees User B's rows.
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/sellers_products').replace(
@@ -85,7 +83,7 @@ class SupabaseProductApi {
     List<String> imageUrls = const <String>[],
   }) async {
     _ensureConfigured();
-    _ensureProductWriteAccess();
+    _ensureSignedIn();
     final http.Response response = await _client.post(
       Uri.parse('$_supabaseUrl/rest/v1/sellers_products'),
       headers: _writeHeaders,
@@ -118,15 +116,6 @@ class SupabaseProductApi {
   }) async {
     _ensureConfigured();
     _ensureSignedIn();
-    if (_demoDirectBankAccess) {
-      return _saveDemoBankRow(
-        holderName: holderName,
-        bankName: bankName,
-        accountNumber: accountNumber,
-        ifsc: ifsc,
-        updateId: updateId,
-      );
-    }
     try {
       return await EdgeApi.instance.bankUpsert(
         userId: _identityId,
@@ -164,101 +153,7 @@ class SupabaseProductApi {
     for (final Map<String, dynamic> row in rows) {
       final String id = (row['id'] ?? '').toString().trim();
       if (id.isEmpty) continue;
-      if (_demoDirectBankAccess) {
-        await _deleteDemoBankRow(id);
-      } else {
-        await EdgeApi.instance.bankDelete(id);
-      }
-    }
-  }
-
-  /// A demo/test session has no Firebase ID token, so the `seller-bank` Edge
-  /// Function cannot authenticate it. The test project allows the anon key to
-  /// use `seller_bank_details` directly, so an explicitly enabled test session
-  /// stays on PostgREST. Production sessions never take this path.
-  bool get _demoDirectBankAccess =>
-      AppEnvironment.testAuthBypassEnabled &&
-      SessionStore.instance.isTestSession &&
-      AppEnvironment.isTestDatabaseUrl(_supabaseUrl) &&
-      SessionStore.instance.serverDataOwnerId.trim().isNotEmpty;
-
-  Future<Map<String, dynamic>?> _saveDemoBankRow({
-    required String holderName,
-    required String bankName,
-    required String accountNumber,
-    required String ifsc,
-    String? updateId,
-  }) async {
-    if (!AppEnvironment.testDataWritesEnabled) {
-      throw const ApiException(
-        'Development test sessions are read-only. Enable test data writes to modify bank details.',
-      );
-    }
-    final String owner = SessionStore.instance.serverDataOwnerId.trim();
-    final Map<String, dynamic> row = <String, dynamic>{
-      'user_id': owner,
-      'account_houlder_name': holderName.trim(),
-      'bank_name': bankName.trim(),
-      'account_number': accountNumber.trim(),
-      'IFSC_code': ifsc.trim().toUpperCase(),
-    };
-
-    if (updateId != null && updateId.trim().isNotEmpty) {
-      final Uri updateUri =
-          Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details').replace(
-            queryParameters: <String, String>{
-              'id': 'eq.${updateId.trim()}',
-              'user_id': 'eq.$owner',
-              'select': '*',
-            },
-          );
-      final http.Response update = await _client.patch(
-        updateUri,
-        headers: _writeHeaders,
-        body: jsonEncode(row),
-      );
-      if (update.statusCode >= 200 && update.statusCode < 300) {
-        final Object? decoded = _decode(update.body);
-        if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
-          return Map<String, dynamic>.from(decoded.first as Map);
-        }
-      } else {
-        throw _serverError(update, 'Could not save bank details.');
-      }
-    }
-
-    final http.Response insert = await _client.post(
-      Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details'),
-      headers: _writeHeaders,
-      body: jsonEncode(row),
-    );
-    if (insert.statusCode < 200 || insert.statusCode >= 300) {
-      throw _serverError(insert, 'Could not save bank details.');
-    }
-    final Object? decoded = _decode(insert.body);
-    if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
-      return Map<String, dynamic>.from(decoded.first as Map);
-    }
-    return null;
-  }
-
-  Future<void> _deleteDemoBankRow(String id) async {
-    if (!AppEnvironment.testDataWritesEnabled) {
-      throw const ApiException(
-        'Development test sessions are read-only. Enable test data writes to modify bank details.',
-      );
-    }
-    final String owner = SessionStore.instance.serverDataOwnerId.trim();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details')
-        .replace(
-          queryParameters: <String, String>{
-            'id': 'eq.${id.trim()}',
-            'user_id': 'eq.$owner',
-          },
-        );
-    final http.Response response = await _client.delete(uri, headers: _headers);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw _serverError(response, 'Could not delete the bank account.');
+      await EdgeApi.instance.bankDelete(id);
     }
   }
 
@@ -277,13 +172,6 @@ class SupabaseProductApi {
     _ensureConfigured();
     _ensureSignedIn();
     const String migration = '012_seller_verify_your_details.sql';
-    // A debug login has no Firebase UID, but its KYC row is keyed by the
-    // matched profile's server owner. Write the same id the KYC viewer reads.
-    final String verifyOwnerId =
-        AppEnvironment.testAuthBypassEnabled &&
-            SessionStore.instance.isTestSession
-        ? SessionStore.instance.serverDataOwnerId
-        : _identityId;
     final Uri uri = Uri.parse(
       '$_supabaseUrl/rest/v1/seller_verify_your_details',
     ).replace(queryParameters: <String, String>{'on_conflict': 'user_id'});
@@ -294,7 +182,7 @@ class SupabaseProductApi {
         'Prefer': 'return=representation,resolution=merge-duplicates',
       },
       body: jsonEncode(<String, dynamic>{
-        'user_id': verifyOwnerId,
+        'user_id': _identityId,
         if (aadhaarUrl != null && aadhaarUrl.trim().isNotEmpty)
           'aadhaar_card': aadhaarUrl.trim(),
         if (panUrl != null && panUrl.trim().isNotEmpty)
@@ -522,21 +410,20 @@ class SupabaseProductApi {
 
   Future<Product> updateProduct(Product product) async {
     _ensureConfigured();
-    _ensureProductWriteAccess();
+    _ensureSignedIn();
     _ensureId(product.id, 'update');
-    // Always use the authenticated/test-scoped owner, rather than trusting a
-    // stale Product object to choose the row or to rewrite its owner column.
+    // Backend enforcement: only the owning Firebase UID can update.
     final http.Response response = await _client.patch(
-      _productUri(product.id, userId!),
+      _productUri(product.id, product.userId),
       headers: _writeHeaders,
-      body: jsonEncode(_rowFromProduct(product, userId: userId)),
+      body: jsonEncode(_rowFromProduct(product)),
     );
     return _productFromWriteResponse(response, 'Could not update the product.');
   }
 
   Future<void> deleteProduct(String id) async {
     _ensureConfigured();
-    _ensureProductWriteAccess();
+    _ensureSignedIn();
     _ensureId(id, 'delete');
     // Backend enforcement: only the owning Firebase UID can delete.
     final http.Response response = await _client.delete(
@@ -553,7 +440,7 @@ class SupabaseProductApi {
   /// Requires `017_seller_transactions.sql` to have been run in Supabase.
   Future<List<Map<String, dynamic>>> fetchTransactions() async {
     _ensureConfigured();
-    _ensureProductReadAccess();
+    _ensureSignedIn();
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_transactions')
         .replace(
           queryParameters: <String, String>{
@@ -583,83 +470,16 @@ class SupabaseProductApi {
         .toList(growable: false);
   }
 
-  /// Reads the reviews buyers left for [sellerId], newest first.
-  ///
-  /// Requires `018_seller_reviews.sql`. A missing table (404) yields an empty
-  /// list instead of an error so the Review & Ratings page keeps rendering
-  /// while the migration is being rolled out.
-  Future<List<Map<String, dynamic>>> fetchReviews(String sellerId) async {
-    _ensureConfigured();
-    final String id = sellerId.trim();
-    if (id.isEmpty) return const <Map<String, dynamic>>[];
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_reviews').replace(
-      queryParameters: <String, String>{
-        'select': '*',
-        'seller_user_id': 'eq.$id',
-        'order': 'created_at.desc',
-      },
-    );
-    final http.Response response = await _client.get(uri, headers: _readHeaders);
-    if (response.statusCode == 404) return const <Map<String, dynamic>>[];
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw _serverError(
-        response,
-        'Could not load reviews.',
-        migration: '018_seller_reviews.sql',
-      );
-    }
-    final Object? decoded = _decode(response.body);
-    if (decoded is! List) {
-      throw const ApiException('The reviews response was invalid.');
-    }
-    return decoded
-        .whereType<Map>()
-        .map((Map row) => Map<String, dynamic>.from(row))
-        .toList(growable: false);
-  }
-
-  /// Inserts one ledger row. Order credits are deduplicated by seller and
-  /// order so retrying a completion cannot credit it twice.
+  /// Inserts one ledger row (credit or withdrawal). Prepared for future
+  /// writers (e.g. order pickup completing an earning) — not called yet.
   Future<void> insertTransaction({
     required String type,
     required double amount,
     required String title,
     String? orderId,
-    DateTime? createdAt,
   }) async {
     _ensureConfigured();
-    _ensureProductWriteAccess();
-
-    final String normalizedOrderId = orderId?.trim() ?? '';
-    if (type == 'credit' && normalizedOrderId.isNotEmpty) {
-      final Uri existingUri =
-          Uri.parse('$_supabaseUrl/rest/v1/seller_transactions').replace(
-            queryParameters: <String, String>{
-              'select': 'id',
-              'user_id': 'eq.${userId!.trim()}',
-              'type': 'eq.credit',
-              'order_id': 'eq.$normalizedOrderId',
-              'limit': '1',
-            },
-          );
-      final http.Response existing = await _client.get(
-        existingUri,
-        headers: _readHeaders,
-      );
-      if (existing.statusCode < 200 || existing.statusCode >= 300) {
-        throw _serverError(
-          existing,
-          'Could not check the order revenue.',
-          migration: '017_seller_transactions.sql',
-        );
-      }
-      final Object? decoded = _decode(existing.body);
-      if (decoded is! List) {
-        throw const ApiException('The order revenue response was invalid.');
-      }
-      if (decoded.isNotEmpty) return;
-    }
-
+    _ensureSignedIn();
     final http.Response response = await _client.post(
       Uri.parse('$_supabaseUrl/rest/v1/seller_transactions'),
       headers: _writeHeaders,
@@ -668,35 +488,11 @@ class SupabaseProductApi {
         'type': type,
         'amount': amount,
         'title': title,
-        if (normalizedOrderId.isNotEmpty) 'order_id': normalizedOrderId,
-        if (createdAt != null)
-          'created_at': createdAt.toUtc().toIso8601String(),
+        if (orderId != null && orderId.trim().isNotEmpty)
+          'order_id': orderId.trim(),
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      if (response.statusCode == 409 &&
-          type == 'credit' &&
-          normalizedOrderId.isNotEmpty) {
-        final http.Response existing = await _client.get(
-          Uri.parse('$_supabaseUrl/rest/v1/seller_transactions').replace(
-            queryParameters: <String, String>{
-              'select': 'id',
-              'user_id': 'eq.${userId!.trim()}',
-              'type': 'eq.credit',
-              'order_id': 'eq.$normalizedOrderId',
-              'limit': '1',
-            },
-          ),
-          headers: _readHeaders,
-        );
-        final Object? decoded = _decode(existing.body);
-        if (existing.statusCode >= 200 &&
-            existing.statusCode < 300 &&
-            decoded is List &&
-            decoded.isNotEmpty) {
-          return;
-        }
-      }
       throw _serverError(
         response,
         'Could not save the transaction.',
@@ -759,17 +555,6 @@ class SupabaseProductApi {
       return;
     }
 
-    // Debug test-auth sessions have no Firebase UID but still need a local
-    // seller scope for onboarding writes. It remains a separate value so it
-    // can never be written into `firebase_uid` (see [_isRegistrationId]).
-    if (AppEnvironment.testAuthBypassEnabled) {
-      final String localUserId = SessionStore.instance.localUserId.trim();
-      if (localUserId.isNotEmpty) {
-        userId = localUserId;
-        return;
-      }
-    }
-
     final String registrationId = SellerProfileStore.instance.registrationId
         .trim();
     if (registrationId.isNotEmpty) {
@@ -783,57 +568,11 @@ class SupabaseProductApi {
     );
   }
 
-  /// Uses the owner resolved from the phone-matched seller profile for
-  /// product reads. Every registered seller may read only the rows that belong
-  /// to the profile they logged in with.
-  void _ensureProductReadAccess() {
-    if (!AppEnvironment.testAuthBypassEnabled) {
-      _ensureSignedIn();
-      return;
-    }
-
-    final String ownerId = SessionStore.instance.serverDataOwnerId;
-    if (!AppEnvironment.testOrderReadsEnabled ||
-        !SessionStore.instance.isTestSession ||
-        ownerId.isEmpty) {
-      throw const ApiException(
-        'Development test sessions cannot access this seller\'s products.',
-      );
-    }
-
-    if (userId?.trim().isNotEmpty == true && userId!.trim() != ownerId) {
-      throw const ApiException(
-        'Development test sessions cannot access this seller\'s products.',
-      );
-    }
-    userId = ownerId;
-  }
-
-  /// Product mutation requires the extra test-data-write opt-in. It remains
-  /// unavailable to a local OTP bypass unless all debug guards are active.
-  void _ensureProductWriteAccess() {
-    _ensureProductReadAccess();
-    if (AppEnvironment.testAuthBypassEnabled &&
-        !AppEnvironment.testDataWritesEnabled) {
-      throw const ApiException(
-        'Development test sessions are read-only. Enable test data writes to modify products.',
-      );
-    }
-  }
-
-  /// True when [id] is a local (non-Firebase) seller scope — the pending
-  /// registration uuid, or the local id of a debug test-auth session. Such a
-  /// value must never be written into `firebase_uid`.
-  static bool _isRegistrationId(String id) {
-    final String trimmed = id.trim();
-    if (trimmed.isEmpty) return false;
-    if (trimmed == SellerProfileStore.instance.registrationId.trim()) {
-      return true;
-    }
-    return AppEnvironment.testAuthBypassEnabled &&
-        SessionStore.instance.isTestSession &&
-        trimmed == SessionStore.instance.localUserId.trim();
-  }
+  /// True when [id] is the pending-registration uuid rather than a Firebase
+  /// Auth UID — such a value must never be written into `firebase_uid`.
+  static bool _isRegistrationId(String id) =>
+      id.trim() == SellerProfileStore.instance.registrationId.trim() &&
+      id.trim().isNotEmpty;
 
   /// The identity the seller's rows are keyed by, after [_ensureSignedIn].
   String get _identityId => userId!.trim();
@@ -1009,8 +748,7 @@ class SupabaseProductApi {
   /// The `seller_profiles` columns every lookup in this file selects.
   static const String _profileSelect =
       'user_id,display_name,phone_number,location,business_address,'
-      'business_name,seller_type,firebase_uid,latitude,longitude,created_at,'
-      'updated_at';
+      'business_name,seller_type,latitude,longitude,created_at,updated_at';
 
   /// [_profileSelect] without the STEP 01 coordinates. Used as a retry when a
   /// database that has not run `021_seller_registrations_setup.sql` answers
@@ -1018,18 +756,11 @@ class SupabaseProductApi {
   /// just because those two columns are missing.
   static const String _profileSelectBase =
       'user_id,display_name,phone_number,location,business_address,'
-      'business_name,seller_type,firebase_uid,created_at,updated_at';
-
-  /// Fallback for databases that have not yet added `firebase_uid`. The
-  /// current test-order bridge simply falls back to the legacy profile id.
-  static const String _profileSelectLegacy =
-      'user_id,display_name,phone_number,location,business_address,'
       'business_name,seller_type,created_at,updated_at';
 
   static const List<String> _profileSelectVariants = <String>[
     _profileSelect,
     _profileSelectBase,
-    _profileSelectLegacy,
   ];
 
   /// Fetches up to 10 `seller_profiles` rows whose `phone_number` ends with
@@ -1146,7 +877,7 @@ class SupabaseProductApi {
     final Set<String> wanted = <String>{
       for (final String id in userIds)
         if (id.trim().isNotEmpty) id.trim(),
-      ?presented,
+      if (presented != null) presented,
     };
     if (wanted.isEmpty) return const <Map<String, dynamic>>[];
     return EdgeApi.instance.bankRead(
@@ -1508,8 +1239,8 @@ class SupabaseProductApi {
       // (and linked to the Firebase UID) after the login verification.
       if (resolvedPhone.isNotEmpty) 'phone_number': resolvedPhone,
       if (knownName.isNotEmpty) 'display_name': knownName,
-      'latitude': ?latitude,
-      'longitude': ?longitude,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
 
     final String existing = await _existingProfileId(phone: resolvedPhone);
@@ -1687,13 +1418,7 @@ class SupabaseProductApi {
     };
   }
 
-  static Map<String, dynamic> _rowFromProduct(
-    Product product, {
-    String? userId,
-  }) {
-    // Image columns are part of the update payload too. Without them a photo
-    // added or removed in the edit form never reached the database, which made
-    // the listing fall back to its old picture after saving.
+  static Map<String, dynamic> _rowFromProduct(Product product) {
     final List<String> images = product.imageUrls
         .map((String value) => value.trim())
         .where((String value) => value.isNotEmpty)
@@ -1707,7 +1432,7 @@ class SupabaseProductApi {
       'unit': _unitValue(product.unit),
       'product_descrption': product.description,
       'product_avaliblit': product.status.apiValue,
-      'user_id': (userId ?? product.userId).trim(),
+      'user_id': product.userId.trim(),
       'product_img_1': images.isNotEmpty ? images[0] : null,
       'product_img_2': images.length > 1 ? images[1] : null,
       'product_img_3': images.length > 2 ? images[2] : null,

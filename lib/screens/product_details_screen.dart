@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/api_error.dart';
-import '../data/currency.dart';
-import '../data/order_store.dart';
 import '../data/product_image_url.dart';
 import '../data/product_store.dart';
 import '../data/seller_product_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
-import '../services/geo_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/design_canvas.dart';
@@ -240,8 +237,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     } on ApiException catch (error) {
       if (mounted) _showError(error.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showError('Could not delete the product. Please try again.');
+      }
     }
   }
 
@@ -294,35 +292,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         const SnackBar(content: Text('Could not share this product.')),
       );
     }
-  }
-
-  /// Delivered-order totals for one listing.
-  ///
-  /// Lines match by row id first and fall back to the product name, since
-  /// `order_items.product_id` is numeric while product ids can be strings
-  /// (and older rows only denormalised the name). Only delivered orders count
-  /// as sold — pending/accepted/confirmed lines are not revenue yet.
-  ({int orders, int units, double revenue}) _salesForProduct(Product product) {
-    final String id = product.id.trim();
-    final String name = product.name.trim().toLowerCase();
-    int orders = 0;
-    int units = 0;
-    double revenue = 0;
-    for (final Order order in OrderStore.instance.orders) {
-      if (order.status != OrderStatus.delivered) continue;
-      bool counted = false;
-      for (final OrderItem item in order.items) {
-        final bool sameId = id.isNotEmpty && item.productId.toString() == id;
-        final bool sameName =
-            name.isNotEmpty && item.productName.trim().toLowerCase() == name;
-        if (!sameId && !sameName) continue;
-        counted = true;
-        units += item.quantity;
-        revenue += item.lineTotal;
-      }
-      if (counted) orders++;
-    }
-    return (orders: orders, units: units, revenue: revenue);
   }
 
   @override
@@ -422,7 +391,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               debugPrint(
                                 '[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error',
                               );
-                              return _photoFallback(category);
+                              return _photoFallback(context, category);
                             },
                             loadingBuilder: (context, child, progress) {
                               if (progress == null) {
@@ -434,17 +403,31 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               debugPrint(
                                 '[product_details] Image.network loading index=$index loaded=${progress.cumulativeBytesLoaded}/${progress.expectedTotalBytes}',
                               );
-                              return _photoFallback(category);
+                              return _photoFallback(context, category);
                             },
                           ),
                         )
                       : Container(
                           color: _categoryColor(category),
                           alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.eco_outlined,
-                            size: 72,
-                            color: Color(0xCCFFFFFF),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 56,
+                                color: Color(0xCCFFFFFF),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                AppStrings.trOf(context, 'No image'),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xE6FFFFFF),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                 ),
@@ -799,111 +782,30 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 left: 44,
                 top: 802.2,
               ),
-              if (product == null) ...[
-                const Positioned(
-                  left: 137,
-                  top: 853,
-                  width: 122,
-                  height: 66,
-                  child: Image(
-                    image: AssetImage('assets/product_details/illus.png'),
-                  ),
+              const Positioned(
+                left: 137,
+                top: 853,
+                width: 122,
+                height: 66,
+                child: Image(
+                  image: AssetImage('assets/product_details/illus.png'),
                 ),
-                const _Text(
-                  'Your first buyers are on their way',
-                  _Styles.headline,
-                  left: 25.5,
-                  top: 925.8,
-                  width: 368,
-                ),
-                const _Text(
-                  'No views or orders yet. Share the listing to speed\n'
-                  'things up.',
-                  _Styles.perfBody,
-                  left: 25.5,
-                  top: 945.4,
-                  width: 368,
-                ),
-              ] else
-                Positioned(
-                  left: 25,
-                  top: 845,
-                  width: 362,
-                  child: ListenableBuilder(
-                    listenable: OrderStore.instance,
-                    builder: (context, _) {
-                      final ({int orders, int units, double revenue}) sales =
-                          _salesForProduct(product);
-                      if (sales.orders == 0) {
-                        return const Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              height: 74,
-                              child: Image(
-                                image: AssetImage(
-                                  'assets/product_details/illus.png',
-                                ),
-                              ),
-                            ),
-                            Text(
-                              'Your first buyers are on their way',
-                              style: _Styles.headline,
-                              textAlign: TextAlign.center,
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'No orders yet. Share the listing to speed\n'
-                              'things up.',
-                              style: _Styles.perfBody,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        );
-                      }
-                      return Column(
-                        key: const ValueKey('product-performance-sales'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _PerfStat(
-                                  value: '${sales.units}',
-                                  label: 'Units sold',
-                                ),
-                              ),
-                              const _PerfDivider(),
-                              Expanded(
-                                child: _PerfStat(
-                                  value: '${sales.orders}',
-                                  label: 'Orders',
-                                ),
-                              ),
-                              const _PerfDivider(),
-                              Expanded(
-                                child: _PerfStat(
-                                  value: formatCurrency(
-                                    sales.revenue,
-                                    countryCode:
-                                        GeoService.instance.countryCode,
-                                  ),
-                                  label: 'Revenue',
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Counted from delivered orders in My Orders',
-                            style: _Styles.perfBody,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+              ),
+              const _Text(
+                'Your first buyers are on their way',
+                _Styles.headline,
+                left: 25.5,
+                top: 925.8,
+                width: 368,
+              ),
+              const _Text(
+                'No views or orders yet. Share the listing to speed\n'
+                'things up.',
+                _Styles.perfBody,
+                left: 25.5,
+                top: 945.4,
+                width: 368,
+              ),
               Positioned(
                 left: 143,
                 top: 992,
@@ -1030,11 +932,29 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 }
 
-Widget _photoFallback(String category) {
+Widget _photoFallback(BuildContext context, String category) {
   return Container(
     color: _categoryColor(category),
     alignment: Alignment.center,
-    child: const Icon(Icons.eco_outlined, size: 72, color: Color(0xCCFFFFFF)),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.image_not_supported_outlined,
+          size: 56,
+          color: Color(0xCCFFFFFF),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          AppStrings.trOf(context, 'No image'),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xE6FFFFFF),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -1287,59 +1207,6 @@ class _Dot extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-  }
-}
-
-/// One figure in the product Performance card (units sold / orders / revenue).
-class _PerfStat extends StatelessWidget {
-  const _PerfStat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: 30,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F4324),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _Styles.perfBody,
-        ),
-      ],
-    );
-  }
-}
-
-class _PerfDivider extends StatelessWidget {
-  const _PerfDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 34,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
-      color: const Color(0xFFD1DEBC),
     );
   }
 }

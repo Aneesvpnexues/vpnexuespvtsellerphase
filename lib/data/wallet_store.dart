@@ -55,8 +55,8 @@ class WalletStore extends ChangeNotifier {
     if (_loading) return;
     _loading = true;
     try {
-      final List<Map<String, dynamic>> rows =
-          await SupabaseProductApi().fetchTransactions();
+      final List<Map<String, dynamic>> rows = await SupabaseProductApi()
+          .fetchTransactions();
       _txns = rows;
       _loaded = true;
     } catch (_) {
@@ -141,9 +141,9 @@ class WalletStore extends ChangeNotifier {
       case 1:
         return _txns.where(_isCredit).toList(growable: false);
       case 2:
-        return _txns.where((Map<String, dynamic> t) => !_isCredit(t)).toList(
-          growable: false,
-        );
+        return _txns
+            .where((Map<String, dynamic> t) => !_isCredit(t))
+            .toList(growable: false);
       default:
         return _txns;
     }
@@ -190,7 +190,9 @@ class WalletStore extends ChangeNotifier {
           now.day - (now.weekday - 1),
         );
         return _txns
-            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart))
+            .where(
+              (Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart),
+            )
             .toList(growable: false);
       case WalletPeriod.month:
         return _txns
@@ -207,8 +209,23 @@ class WalletStore extends ChangeNotifier {
     }
   }
 
-  static bool _isCredit(Map<String, dynamic> txn) =>
-      (txn['type'] ?? '').toString().trim() == 'credit';
+  static bool _isCredit(Map<String, dynamic> txn) {
+    final String type = (txn['type'] ?? '').toString().trim().toLowerCase();
+    if (type == 'credit' ||
+        type == 'credited' ||
+        type == 'earning' ||
+        type == 'earned') {
+      return true;
+    }
+    if (type == 'debit' ||
+        type == 'withdrawal' ||
+        type == 'withdrawn' ||
+        type == 'payout') {
+      return false;
+    }
+    // Fallback: positive credited semantics only when explicitly marked; unknown defaults to non-credit.
+    return type.contains('credit') || type.contains('earn');
+  }
 
   static double _amount(Map<String, dynamic> txn) {
     final Object? raw = txn['amount'];

@@ -251,20 +251,26 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
               Positioned(
                 left: 25,
                 top: 456 + extra,
-                child: _AddAccountRow(onTap: _addAccount),
-              ),
-              Positioned(
-                left: 87,
-                top: 523 + extra,
-                width: 238,
-                height: 40,
-                child: Text(
-                  AppStrings.trOf(
-                    context,
-                    'Withdrawals go to your primary account \nwithin 1 working day',
-                  ),
-                  style: AppTextStyles.bankNote,
-                  textAlign: TextAlign.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _AddAccountRow(onTap: _addAccount),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: 238,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 62),
+                        child: Text(
+                          AppStrings.trOf(
+                            context,
+                            'Withdrawals go to your primary account \nwithin 1 working day',
+                          ),
+                          style: AppTextStyles.bankNote,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

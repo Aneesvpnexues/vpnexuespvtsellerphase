@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import 'help_article_screen.dart';
 
 /// Article "When will I get paid?" - Zeplin "Android Compact - 214".
@@ -8,30 +9,35 @@ class PayoutTimingHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HelpArticleScreen(
-      header: 'Payments & wallet',
-      title: 'When will I get paid?',
-      intro:
-          'Payouts are released after an order is delivered and the return '
-          'window closes.',
+    String t(String s) => AppStrings.trOf(context, s);
+    return HelpArticleScreen(
+      header: t('Payments & wallet'),
+      title: t('When will I get paid?'),
+      intro: t(
+        'Payouts are released after an order is delivered and the return '
+        'window closes.',
+      ),
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: 'Payout schedule',
-          body:
-              'Delivered orders settle in 3 to 5 working days, excluding '
-              'Sundays and bank holidays.',
+          title: t('Payout schedule'),
+          body: t(
+            'Delivered orders settle in 3 to 5 working days, excluding '
+            'Sundays and bank holidays.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Check your balance',
-          body:
-              'Open Wallet & Transactions to see available and pending '
-              'amounts.',
+          title: t('Check your balance'),
+          body: t(
+            'Open Wallet & Transactions to see available and pending '
+            'amounts.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Payout on hold',
-          body:
-              'A hold clears automatically once the order is completed or a '
-              'dispute is resolved.',
+          title: t('Payout on hold'),
+          body: t(
+            'A hold clears automatically once the order is completed or a '
+            'dispute is resolved.',
+          ),
         ),
       ],
     );
@@ -44,28 +50,34 @@ class WithdrawMoneyHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HelpArticleScreen(
-      header: 'Payments & wallet',
-      title: 'How do I withdraw money?',
-      intro:
-          'Move your available balance to the bank account saved in your '
-          'profile.',
+    String t(String s) => AppStrings.trOf(context, s);
+    return HelpArticleScreen(
+      header: t('Payments & wallet'),
+      title: t('How do I withdraw money?'),
+      intro: t(
+        'Move your available balance to the bank account saved in your '
+        'profile.',
+      ),
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: 'Check the balance',
-          body:
-              'Open Wallet & Transactions. Only the available balance can be '
-              'withdrawn.',
+          title: t('Check the balance'),
+          body: t(
+            'Open Wallet & Transactions. Only the available balance can be '
+            'withdrawn.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Start a withdrawal',
-          body: 'Tap Withdraw, enter the amount and choose your bank account.',
+          title: t('Start a withdrawal'),
+          body: t(
+            'Tap Withdraw, enter the amount and choose your bank account.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Confirm the transfer',
-          body:
-              'Withdrawals usually reach your bank within 1 to 2 working '
-              'days.',
+          title: t('Confirm the transfer'),
+          body: t(
+            'Withdrawals usually reach your bank within 1 to 2 working '
+            'days.',
+          ),
         ),
       ],
     );
@@ -78,30 +90,35 @@ class WithdrawalPendingHelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HelpArticleScreen(
-      header: 'Payments & wallet',
-      title: 'Why is my withdrawal pending?',
-      intro:
-          'A withdrawal can stay pending if your bank details are incomplete '
-          'or the transfer is under review.',
+    String t(String s) => AppStrings.trOf(context, s);
+    return HelpArticleScreen(
+      header: t('Payments & wallet'),
+      title: t('Why is my withdrawal pending?'),
+      intro: t(
+        'A withdrawal can stay pending if your bank details are incomplete '
+        'or the transfer is under review.',
+      ),
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: 'Check your bank details',
-          body:
-              'Open Bank Details and make sure the account number and IFSC '
-              'are correct.',
+          title: t('Check your bank details'),
+          body: t(
+            'Open Bank Details and make sure the account number and IFSC '
+            'are correct.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Wait for the transfer',
-          body:
-              'Bank transfers can take 1 to 2 working days after the request '
-              'is approved.',
+          title: t('Wait for the transfer'),
+          body: t(
+            'Bank transfers can take 1 to 2 working days after the request '
+            'is approved.',
+          ),
         ),
         HelpArticleSection(
-          title: 'Still pending?',
-          body:
-              'Contact support with the withdrawal date and amount so we can '
-              'trace it.',
+          title: t('Still pending?'),
+          body: t(
+            'Contact support with the withdrawal date and amount so we can '
+            'trace it.',
+          ),
         ),
       ],
     );

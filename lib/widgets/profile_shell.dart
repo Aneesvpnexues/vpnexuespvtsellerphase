@@ -82,15 +82,8 @@ class _ProfileShellState extends State<ProfileShell> {
     if (!WalletStore.instance.loaded && !WalletStore.instance.loading) {
       WalletStore.instance.refresh();
     }
-    // Buyer rating shown on the Rating tile comes from Supabase
-    // `seller_reviews`; fetch it once per visit so it is never stale.
-    if (!ReviewStore.instance.loading) {
-      ReviewStore.instance.refresh();
-    }
-    // Refresh the order feed too, so the Orders stat matches My Orders
-    // instead of waiting for that screen to be opened.
     if (!OrderStore.instance.isLoading) {
-      SellerOrderRepository.instance.refresh(OrderStore.instance);
+      SellerOrderRepository().refresh(OrderStore.instance);
     }
   }
 
@@ -106,7 +99,10 @@ class _ProfileShellState extends State<ProfileShell> {
             Positioned.fill(
               child: Artboard(
                 designWidth: ProfileShell.designWidth,
-                designHeight: Localizations.localeOf(context).languageCode == 'ta' ? 960 : ProfileShell.designHeight,
+                designHeight:
+                    Localizations.localeOf(context).languageCode == 'ta'
+                    ? 960
+                    : ProfileShell.designHeight,
                 // Scale with the viewport width like the other screens;
                 // a short viewport scrolls instead of zooming the whole UI out.
                 scrollable: true,
@@ -129,10 +125,18 @@ class _ProfileShellState extends State<ProfileShell> {
                         onPersonalDetails: widget.onPersonalDetails,
                       ),
                     ),
-                    Positioned(left: 17, top: Localizations.localeOf(context).languageCode == 'ta' ? 475 : 427, child: const _StatsRow()),
                     Positioned(
                       left: 17,
-                      top: Localizations.localeOf(context).languageCode == 'ta' ? 550 : 502,
+                      top: Localizations.localeOf(context).languageCode == 'ta'
+                          ? 475
+                          : 427,
+                      child: const _StatsRow(),
+                    ),
+                    Positioned(
+                      left: 17,
+                      top: Localizations.localeOf(context).languageCode == 'ta'
+                          ? 550
+                          : 502,
                       child: _TabBar(
                         selectedTab: widget.selectedTab,
                         onAccountTab: widget.onAccountTab,
@@ -140,7 +144,13 @@ class _ProfileShellState extends State<ProfileShell> {
                         onAppTab: widget.onAppTab,
                       ),
                     ),
-                    Positioned(left: 17, top: Localizations.localeOf(context).languageCode == 'ta' ? 608 : 560, child: widget.listCard),
+                    Positioned(
+                      left: 17,
+                      top: Localizations.localeOf(context).languageCode == 'ta'
+                          ? 608
+                          : 560,
+                      child: widget.listCard,
+                    ),
                   ],
                 ),
               ),
@@ -159,10 +169,8 @@ class _ProfileShellState extends State<ProfileShell> {
                 onOrdersTap: () => goToOrders(context),
                 onProfileTap: () => goToProfile(context),
               ),
-
             ),
           ],
-
         ),
       ),
     );
@@ -261,10 +269,15 @@ class _BalanceCard extends StatelessWidget {
                             behavior: HitTestBehavior.opaque,
                             onTap: () => _showPeriodPicker(context),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.monthPillBorder),
+                                border: Border.all(
+                                  color: AppColors.monthPillBorder,
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -272,7 +285,10 @@ class _BalanceCard extends StatelessWidget {
                                   _Dot(color: AppColors.limeAccent, size: 7),
                                   SizedBox(width: 6),
                                   Text(
-                                    AppStrings.trOf(context, store.period.chipLabel),
+                                    AppStrings.trOf(
+                                      context,
+                                      store.period.chipLabel,
+                                    ),
                                     style: AppTextStyles.monthPill,
                                   ),
                                 ],
@@ -297,12 +313,17 @@ class _BalanceCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.monthPillBorder),
+                              border: Border.all(
+                                color: AppColors.monthPillBorder,
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const _Dot(color: AppColors.limeAccent, size: 7),
+                                const _Dot(
+                                  color: AppColors.limeAccent,
+                                  size: 7,
+                                ),
                                 const SizedBox(width: 6),
                                 Text(
                                   AppStrings.trOf(context, 'This year'),
@@ -317,49 +338,45 @@ class _BalanceCard extends StatelessWidget {
               Positioned(
                 left: 22,
                 top: 52 + dy,
-                child: Text(
-                  () {
-                    final double walletEarned = store.earnedIn(WalletPeriod.year);
-                    final double orderEarned = OrderStore.instance
-                        .deliveredSalesForPeriod(WalletPeriod.year);
-                    final double earned =
-                        walletEarned > 0 ? walletEarned : orderEarned;
-                    return formatCurrency(
-                      earned,
-                      countryCode: GeoService.instance.countryCode,
-                    );
-                  }(),
-                  style: AppTextStyles.balanceAmount,
-                ),
+                child: Text(() {
+                  final double walletEarned = store.earnedIn(WalletPeriod.year);
+                  final double orderEarned = OrderStore.instance
+                      .deliveredSalesForPeriod(WalletPeriod.year);
+                  final double earned = walletEarned > 0
+                      ? walletEarned
+                      : orderEarned;
+                  return formatCurrency(
+                    earned,
+                    countryCode: GeoService.instance.countryCode,
+                  );
+                }(), style: AppTextStyles.balanceAmount),
               ),
               Positioned(
                 left: 24,
                 top: 110 + dy,
-                child: Text(
-                  () {
-                    final double walletEarned = store.earnedIn(WalletPeriod.year);
-                    final double orderEarned = OrderStore.instance
-                        .deliveredSalesForPeriod(WalletPeriod.year);
-                    final double earned =
-                        walletEarned > 0 ? walletEarned : orderEarned;
-                    final int count = OrderStore.instance
-                        .dashboardCountsForPeriod(WalletPeriod.year)
-                        .complete;
-                    return AppStrings.trOf(
-                      context,
-                      '{amount} earned from {count} orders',
-                    )
-                        .replaceAll(
-                          '{amount}',
-                          formatCurrency(
-                            earned,
-                            countryCode: GeoService.instance.countryCode,
-                          ),
-                        )
-                        .replaceAll('{count}', '$count');
-                  }(),
-                  style: AppTextStyles.balanceSub,
-                ),
+                child: Text(() {
+                  final double walletEarned = store.earnedIn(WalletPeriod.year);
+                  final double orderEarned = OrderStore.instance
+                      .deliveredSalesForPeriod(WalletPeriod.year);
+                  final double earned = walletEarned > 0
+                      ? walletEarned
+                      : orderEarned;
+                  final int count = OrderStore.instance
+                      .dashboardCountsForPeriod(WalletPeriod.year)
+                      .complete;
+                  return AppStrings.trOf(
+                        context,
+                        '{amount} earned from {count} orders',
+                      )
+                      .replaceAll(
+                        '{amount}',
+                        formatCurrency(
+                          earned,
+                          countryCode: GeoService.instance.countryCode,
+                        ),
+                      )
+                      .replaceAll('{count}', '$count');
+                }(), style: AppTextStyles.balanceSub),
               ),
               Positioned(
                 left: 0,
@@ -376,8 +393,12 @@ class _BalanceCard extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => goToWallet(context),
                   child: Container(
-                    width: Localizations.localeOf(context).languageCode == 'ml' ? 160 : 152,
-                    height: Localizations.localeOf(context).languageCode == 'ml' ? 44 : 37,
+                    width: Localizations.localeOf(context).languageCode == 'ml'
+                        ? 160
+                        : 152,
+                    height: Localizations.localeOf(context).languageCode == 'ml'
+                        ? 44
+                        : 37,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
@@ -399,7 +420,11 @@ class _BalanceCard extends StatelessWidget {
                             AppStrings.trOf(context, 'Withdraw'),
                             style: AppTextStyles.withdrawBtn,
                             textAlign: TextAlign.center,
-                            maxLines: Localizations.localeOf(context).languageCode == 'ml' ? 2 : 1,
+                            maxLines:
+                                Localizations.localeOf(context).languageCode ==
+                                    'ml'
+                                ? 2
+                                : 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -409,14 +434,20 @@ class _BalanceCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: Localizations.localeOf(context).languageCode == 'ml' ? 194 : 191,
+                left: Localizations.localeOf(context).languageCode == 'ml'
+                    ? 194
+                    : 191,
                 top: 190 + dy,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => goToWallet(context),
                   child: Container(
-                    width: Localizations.localeOf(context).languageCode == 'ml' ? 160 : 151,
-                    height: Localizations.localeOf(context).languageCode == 'ml' ? 44 : 37,
+                    width: Localizations.localeOf(context).languageCode == 'ml'
+                        ? 160
+                        : 151,
+                    height: Localizations.localeOf(context).languageCode == 'ml'
+                        ? 44
+                        : 37,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
@@ -427,14 +458,22 @@ class _BalanceCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.north_east, size: 14, color: AppColors.surface),
+                        Icon(
+                          Icons.north_east,
+                          size: 14,
+                          color: AppColors.surface,
+                        ),
                         SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             AppStrings.trOf(context, 'Transactions'),
                             style: AppTextStyles.transactionsBtn,
                             textAlign: TextAlign.center,
-                            maxLines: Localizations.localeOf(context).languageCode == 'ml' ? 2 : 1,
+                            maxLines:
+                                Localizations.localeOf(context).languageCode ==
+                                    'ml'
+                                ? 2
+                                : 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -547,20 +586,11 @@ class _SellerCard extends StatelessWidget {
   ({Color bg, Color fg}) _sellerTypeStyle(SellerType type) {
     switch (type) {
       case SellerType.farmer:
-        return (
-          bg: const Color(0xFF78350F),
-          fg: const Color(0xFFFCD34D),
-        );
+        return (bg: const Color(0xFF78350F), fg: const Color(0xFFFCD34D));
       case SellerType.trader:
-        return (
-          bg: const Color(0xFF1E3A5F),
-          fg: const Color(0xFF93C5FD),
-        );
+        return (bg: const Color(0xFF1E3A5F), fg: const Color(0xFF93C5FD));
       case SellerType.fpo:
-        return (
-          bg: const Color(0xFF4C1D95),
-          fg: const Color(0xFFDDD6FE),
-        );
+        return (bg: const Color(0xFF4C1D95), fg: const Color(0xFFDDD6FE));
     }
   }
 
@@ -577,8 +607,9 @@ class _SellerCard extends StatelessWidget {
         builder: (context, _) {
           final SellerProfileStore store = SellerProfileStore.instance;
           final bool isVerified = KycStore.instance.isStoreVerified;
-          final ({Color bg, Color fg}) typeStyle =
-              _sellerTypeStyle(store.sellerType);
+          final ({Color bg, Color fg}) typeStyle = _sellerTypeStyle(
+            store.sellerType,
+          );
           final String location = store.locationDisplay;
 
           Widget badge(String label, Color bg, Color fg) {
@@ -593,11 +624,18 @@ class _SellerCard extends StatelessWidget {
                 children: [
                   _Dot(color: fg, size: 6),
                   const SizedBox(width: 4),
-                  Text(
-                    label,
-                    style: AppTextStyles.verifiedBadge.copyWith(
-                      color: fg == AppColors.sellerVerifiedText ? null : fg,
-                      height: 1.2,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: AppTextStyles.verifiedBadge.copyWith(
+                          color: fg == AppColors.sellerVerifiedText ? null : fg,
+                          height: 1.2,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -654,25 +692,26 @@ class _SellerCard extends StatelessWidget {
                             style: AppTextStyles.sellerSub,
                           ),
                         ],
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            if (isVerified)
-                              badge(
-                                AppStrings.trOf(context, 'Verified Seller'),
-                                AppColors.sellerVerifiedBg,
-                                AppColors.sellerVerifiedText,
-                              ),
-                            badge(
-                              AppStrings.trOf(context, store.sellerType.label),
-                              typeStyle.bg,
-                              typeStyle.fg,
-                            ),
-                          ],
-                        ),
+                        if (isVerified) ...[
+                          const SizedBox(height: 8),
+                          badge(
+                            AppStrings.trOf(context, 'Verified Seller'),
+                            AppColors.sellerVerifiedBg,
+                            AppColors.sellerVerifiedText,
+                          ),
+                        ],
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: badge(
+                        AppStrings.trOf(context, store.sellerType.label),
+                        typeStyle.bg,
+                        typeStyle.fg,
+                      ),
                     ),
                   ),
                 ],
@@ -738,6 +777,7 @@ class _SellerCard extends StatelessWidget {
                   right: 17,
                   top: 0,
                   bottom: 0,
+                  left: 230,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -758,14 +798,17 @@ class _SellerCard extends StatelessWidget {
                                 size: 6,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                AppStrings.trOf(context, 'Verified Seller'),
-                                style: AppTextStyles.verifiedBadge.copyWith(
-                                  height: 1.2,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    AppStrings.trOf(context, 'Verified Seller'),
+                                    style: AppTextStyles.verifiedBadge.copyWith(
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                  ),
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.visible,
-                                softWrap: false,
                               ),
                             ],
                           ),
@@ -784,18 +827,21 @@ class _SellerCard extends StatelessWidget {
                           children: [
                             _Dot(color: typeStyle.fg, size: 6),
                             const SizedBox(width: 4),
-                            Text(
-                              AppStrings.trOf(
-                                context,
-                                store.sellerType.label,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  AppStrings.trOf(
+                                    context,
+                                    store.sellerType.label,
+                                  ),
+                                  style: AppTextStyles.verifiedBadge.copyWith(
+                                    color: typeStyle.fg,
+                                    height: 1.2,
+                                  ),
+                                  maxLines: 1,
+                                ),
                               ),
-                              style: AppTextStyles.verifiedBadge.copyWith(
-                                color: typeStyle.fg,
-                                height: 1.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.visible,
-                              softWrap: false,
                             ),
                           ],
                         ),
@@ -831,21 +877,22 @@ class _StatsRow extends StatelessWidget {
               width: 104,
               value: '${OrderStore.instance.dashboardCounts.total}',
               label: AppStrings.trOf(context, 'Orders'),
-              onTap: () => goToOrders(context),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 127,
-              value: formatCurrency(store.periodEarned, countryCode: GeoService.instance.countryCode),
+              value: formatCurrency(
+                store.periodEarned,
+                countryCode: GeoService.instance.countryCode,
+              ),
               label: AppStrings.trOf(context, store.period.chipLabel),
-              onTap: () => goToWallet(context),
             ),
             SizedBox(width: 12),
             _StatCard(
               width: 104,
-              value: '${ReviewStore.instance.averageRating.toStringAsFixed(1)} ★',
+              value:
+                  '${ReviewStore.instance.averageRating.toStringAsFixed(1)} ★',
               label: AppStrings.trOf(context, 'Rating'),
-              onTap: () => goToReviewRatings(context),
             ),
           ],
         );
@@ -859,37 +906,29 @@ class _StatCard extends StatelessWidget {
     required this.width,
     required this.value,
     required this.label,
-    this.onTap,
   });
 
   final double width;
   final String value;
   final String label;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: HoverPress.control(
-        child: Container(
-          width: width,
-          height: 56,
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.statBorder),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(value, style: AppTextStyles.statValue),
-              const SizedBox(height: 3),
-              Text(label, style: AppTextStyles.statLabel),
-            ],
-          ),
-        ),
+    return Container(
+      width: width,
+      height: 56,
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.statBorder),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(value, style: AppTextStyles.statValue),
+          const SizedBox(height: 3),
+          Text(label, style: AppTextStyles.statLabel),
+        ],
       ),
     );
   }
@@ -1088,41 +1127,54 @@ class ProfileListRow extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: SizedBox(
-        height: 63,
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.listIconTile,
-                borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 63),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.listIconTile,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: AppColors.listIconInk),
               ),
-              child: Icon(icon, size: 20, color: AppColors.listIconInk),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppTextStyles.listTitle),
-                  const SizedBox(height: 3),
-                  Text(subtitle, style: AppTextStyles.listSubtitle),
-                ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.listTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.listSubtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-            const SizedBox(width: 12),
-            const Icon(
-              Icons.chevron_right,
-              size: 22,
-              color: AppColors.chevronGray,
-            ),
-            const SizedBox(width: 14),
-          ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+              const SizedBox(width: 12),
+              const Icon(
+                Icons.chevron_right,
+                size: 22,
+                color: AppColors.chevronGray,
+              ),
+              const SizedBox(width: 14),
+            ],
+          ),
         ),
       ),
     );

@@ -100,41 +100,24 @@ class SellerProductRepository {
       return product;
     }
 
-    // Identify and delete images that were removed in the edit
-    final oldProduct = ProductStore.instance.products.firstWhere(
-      (p) => p.id == product.id,
-      orElse: () => product,
-    );
-
-    final List<String> deletedUrls = oldProduct.imageUrls
-        .where((url) => !product.imageUrls.contains(url))
-        .toList();
-
-    if (deletedUrls.isNotEmpty) {
-      await _uploader.deleteImages(deletedUrls);
+    final List<String> imageUrls = <String>[
+      ...product.imageUrls
+          .map((String value) => value.trim())
+          .where((String value) => value.isNotEmpty),
+    ];
+    for (final ProductPhoto photo in product.photos.take(5)) {
+      imageUrls.add(await _uploader.upload(photo, userId: product.userId));
     }
+    final List<String> mergedUrls = imageUrls
+        .where((String value) => value.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
 
-    // Photos picked while editing are still in memory: upload each one first
-    // so the row receives its permanent Cloudinary URL. Existing remote photos
-    // the seller kept stay in front of the newly added ones, preserving the
-    // order shown in the edit carousel (first photo = cover).
-    List<String> imageUrls = product.imageUrls;
-    List<ProductPhoto> photos = product.photos;
-    if (photos.isNotEmpty) {
-      final String ownerId = product.userId.trim().isNotEmpty
-          ? product.userId.trim()
-          : ProductStore.instance.userId.trim();
-      final List<String> uploaded = <String>[];
-      for (final ProductPhoto photo in photos.take(5)) {
-        uploaded.add(await _uploader.upload(photo, userId: ownerId));
-      }
-      imageUrls = <String>[...imageUrls, ...uploaded].take(5).toList();
-      photos = const <ProductPhoto>[];
-    }
-
-    final Product updated = await _api.updateProduct(
-      product.copyWith(photos: photos, imageUrls: imageUrls),
+    final Product toSave = product.copyWith(
+      photos: const <ProductPhoto>[],
+      imageUrls: mergedUrls,
     );
+    final Product updated = await _api.updateProduct(toSave);
     ProductStore.instance.updateProduct(updated);
     return updated;
   }

@@ -2,9 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../data/order_store.dart';
 import '../data/product_store.dart';
-import '../data/seller_order_repository.dart';
 import '../data/seller_product_repository.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
@@ -50,35 +48,16 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
   /// keep whatever is already cached on this device.
   Future<void> _refreshFromSupabase() async {
     try {
-      await Future.wait<void>([
-        SellerProductRepository().refresh(ProductStore.instance),
-        SellerOrderRepository.instance.refresh(OrderStore.instance),
-      ]);
+      await SellerProductRepository().refresh(ProductStore.instance);
     } catch (_) {
       // Offline or backend unreachable — the list already holds whatever
       // hydrateFromStorage restored.
     }
   }
 
-  int _totalSoldForProduct(Product product) {
-    final String id = product.id.trim();
-    final String name = product.name.trim().toLowerCase();
-    int units = 0;
-    for (final Order order in OrderStore.instance.orders) {
-      if (order.status != OrderStatus.delivered) continue;
-      for (final OrderItem item in order.items) {
-        final bool sameId = id.isNotEmpty && item.productId.toString() == id;
-        final bool sameName =
-            name.isNotEmpty && item.productName.trim().toLowerCase() == name;
-        if (sameId || sameName) units += item.quantity;
-      }
-    }
-    return units;
-  }
-
   List<Product> _visibleProducts(List<Product> products) {
     final query = _query.trim().toLowerCase();
-    final List<Product> visible = [
+    return [
       for (final product in products)
         if (_filter.matches(product) &&
             (query.isEmpty ||
@@ -86,26 +65,18 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                 product.category.toLowerCase().contains(query)))
           product,
     ];
-    // Priority order: active, then out of stock, then draft.
-    visible.sort((Product a, Product b) {
-      final int pa = _statusPriority(a);
-      final int pb = _statusPriority(b);
-      if (pa != pb) return pa.compareTo(pb);
-      return a.id.compareTo(b.id);
-    });
-    return visible;
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([ProductStore.instance, OrderStore.instance]),
+      animation: ProductStore.instance,
       builder: (context, _) {
         final allProducts = ProductStore.instance.products;
         final products = _visibleProducts(allProducts);
         final double promoTop = products.isEmpty
             ? 430
-            : 247 + products.length * 129 + 2;
+            : 247 + products.length * 129 + 24;
         final double contentHeight = math.max(
           MyProductsScreen.designHeight,
           promoTop + 126 + 88 + 29,
@@ -147,12 +118,6 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                             selected: _filter,
                             onSelected: (filter) =>
                                 setState(() => _filter = filter),
-                            counts: {
-                              for (final filter in _ProductFilter.values)
-                                filter: allProducts
-                                    .where(filter.matches)
-                                    .length,
-                            },
                           ),
                         ),
                         if (products.isEmpty)
@@ -168,10 +133,7 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                             Positioned(
                               left: 22,
                               top: 247 + i * 129,
-                              child: _ProductRow(
-                                product: products[i],
-                                totalSold: _totalSoldForProduct(products[i]),
-                              ),
+                              child: _ProductRow(product: products[i]),
                             ),
                         Positioned(
                           left: 22,
@@ -234,7 +196,10 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final String countLabel = productCount == 1
         ? AppStrings.trOf(context, '1 Product')
-        : AppStrings.trOf(context, '{count} Products').replaceAll('{count}', '$productCount');
+        : AppStrings.trOf(
+            context,
+            '{count} Products',
+          ).replaceAll('{count}', '$productCount');
     return Container(
       width: 368,
       height: 45,
@@ -301,74 +266,190 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _FilterTabs extends StatelessWidget {
-  const _FilterTabs({
-    required this.selected,
-    required this.onSelected,
-    required this.counts,
-  });
+  const _FilterTabs({required this.selected, required this.onSelected});
 
   final _ProductFilter selected;
   final ValueChanged<_ProductFilter> onSelected;
-  final Map<_ProductFilter, int> counts;
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     TextStyle styleFor(_ProductFilter filter) => TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
       color: selected == filter ? AppColors.textPrimary : AppColors.tabGray,
     );
 
-    Widget tab(_ProductFilter filter, String key) {
-      final bool active = selected == filter;
-      return Expanded(
-        child: GestureDetector(
-          key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onSelected(filter),
-          child: HoverPress.chip(
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                decoration: BoxDecoration(
-                  color: active ? Colors.white : Colors.transparent,
-                  borderRadius: const BorderRadius.all(Radius.circular(23)),
-                ),
-                child: Center(
-                  child: Text(
-                    '${AppStrings.trOf(context, filter.label)} '
-                    '(${counts[filter]})',
-                    style: styleFor(filter),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+    if (isTa) {
+      Widget tab(_ProductFilter filter, String key) {
+        final bool active = selected == filter;
+        return Expanded(
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onSelected(filter),
+            child: HoverPress.chip(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active ? Colors.white : Colors.transparent,
+                    borderRadius: const BorderRadius.all(Radius.circular(23)),
+                  ),
+                  child: Center(
+                    child: Text(
+                      AppStrings.trOf(context, filter.label),
+                      style: styleFor(filter),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+        );
+      }
+
+      return Container(
+        width: 368,
+        height: 52,
+        decoration: const BoxDecoration(
+          color: Color(0xB8E3F1CC),
+          borderRadius: BorderRadius.all(Radius.circular(28)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tab(_ProductFilter.all, 'products-filter-all'),
+            tab(_ProductFilter.active, 'products-filter-active'),
+            tab(_ProductFilter.outOfStock, 'products-filter-out-of-stock'),
+            tab(_ProductFilter.draft, 'products-filter-draft'),
+          ],
         ),
       );
     }
 
+    final double pillLeft = switch (selected) {
+      _ProductFilter.all => 4,
+      _ProductFilter.active => 112,
+      _ProductFilter.outOfStock => 194,
+      _ProductFilter.draft => 298,
+    };
+    final double pillWidth = switch (selected) {
+      _ProductFilter.all => 99,
+      _ProductFilter.active => 60,
+      _ProductFilter.outOfStock => 95,
+      _ProductFilter.draft => 58,
+    };
+
     return Container(
       width: 368,
-      height: 52,
+      height: 45,
       decoration: const BoxDecoration(
         color: Color(0xB8E3F1CC),
         borderRadius: BorderRadius.all(Radius.circular(28)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          tab(_ProductFilter.all, 'products-filter-all'),
-          tab(_ProductFilter.active, 'products-filter-active'),
-          tab(_ProductFilter.outOfStock, 'products-filter-out-of-stock'),
-          tab(_ProductFilter.draft, 'products-filter-draft'),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            left: pillLeft,
+            top: 4,
+            width: pillWidth,
+            height: 37,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.all(Radius.circular(23)),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 4,
+            top: 0,
+            width: 99,
+            height: 45,
+            child: GestureDetector(
+              key: const ValueKey('products-filter-all'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(_ProductFilter.all),
+              child: HoverPress.chip(
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.all.label),
+                    style: styleFor(_ProductFilter.all),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 103,
+            top: 0,
+            width: 85,
+            height: 45,
+            child: GestureDetector(
+              key: const ValueKey('products-filter-active'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(_ProductFilter.active),
+              child: HoverPress.chip(
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.active.label),
+                    style: styleFor(_ProductFilter.active),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 188,
+            top: 0,
+            width: 106,
+            height: 45,
+            child: GestureDetector(
+              key: const ValueKey('products-filter-out-of-stock'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(_ProductFilter.outOfStock),
+              child: HoverPress.chip(
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.outOfStock.label),
+                    style: styleFor(_ProductFilter.outOfStock),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 294,
+            top: 0,
+            width: 70,
+            height: 45,
+            child: GestureDetector(
+              key: const ValueKey('products-filter-draft'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(_ProductFilter.draft),
+              child: HoverPress.chip(
+                child: Center(
+                  child: Text(
+                    AppStrings.trOf(context, _ProductFilter.draft.label),
+                    style: styleFor(_ProductFilter.draft),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -485,14 +566,29 @@ class _EmptyProductsState extends StatelessWidget {
 }
 
 class _ProductRow extends StatelessWidget {
-  const _ProductRow({required this.product, required this.totalSold});
+  const _ProductRow({required this.product});
 
   final Product product;
-  final int totalSold;
 
   /// Quick actions for the listing. Tapping the row opens the details page,
   /// so the ⋮ button is what offers Edit — kept as a bottom sheet so more
   /// actions can be added later without changing the row layout.
+  Future<void> _publishProduct(BuildContext context) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String successMessage = AppStrings.trOf(context, 'Product published');
+    final String errorMessage = AppStrings.trOf(
+      context,
+      'Could not publish product. Please try again.',
+    );
+    try {
+      final Product updated = product.copyWith(status: ProductStatus.active);
+      await SellerProductRepository().updateProduct(updated);
+      messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage)));
+    }
+  }
+
   void _showRowMenu(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -514,6 +610,21 @@ class _ProductRow extends StatelessWidget {
                 style: const TextStyle(fontSize: 12, color: Color(0x7A000000)),
               ),
               const SizedBox(height: 8),
+              if (product.status == ProductStatus.draft)
+                ListTile(
+                  key: ValueKey('my-product-publish-${product.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.publish_outlined,
+                    size: 20,
+                    color: AppColors.darkGreenInk,
+                  ),
+                  title: Text(AppStrings.trOf(context, 'Publish')),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _publishProduct(context);
+                  },
+                ),
               ListTile(
                 key: const ValueKey('my-product-edit'),
                 contentPadding: EdgeInsets.zero,
@@ -522,7 +633,7 @@ class _ProductRow extends StatelessWidget {
                   size: 20,
                   color: AppColors.darkGreenInk,
                 ),
-                title: const Text('Edit product'),
+                title: Text(AppStrings.trOf(context, 'Edit product')),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   goToEditProduct(context, product);
@@ -537,7 +648,7 @@ class _ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool showPublish = product.status == ProductStatus.draft;
+    // ✅ FIX for OBS-001: Removed `showPublish` variable to prevent inline button.
     return GestureDetector(
       key: ValueKey('my-product-${product.id}'),
       behavior: HitTestBehavior.opaque,
@@ -590,56 +701,67 @@ class _ProductRow extends StatelessWidget {
               right: 96,
               bottom: 6,
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     product.name,
                     style: AppTextStyles.productName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     product.quantityLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0x7A000000),
-                      height: 1.0,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'ID: ${product.id}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: Color(0x7A000000),
-                      height: 1.0,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   _StatusPill(status: product.status),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppStrings.trOf(context, 'Total sold'),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0x7A000000),
-                      height: 1.0,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$totalSold ${AppStrings.trOf(context, 'sold')}',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      height: 1.0,
-                    ),
+                  const Spacer(),
+                  // ✅ FIX for OBS-001: Always show the stats row, never the inline Publish button.
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.analytics_outlined,
+                        size: 22,
+                        color: Color(0xFF5A5A5A),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.trOf(context, 'This week'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Color(0x7A000000),
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppStrings.trOf(context, '0 sold'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -695,28 +817,6 @@ class _ProductRow extends StatelessWidget {
                 ),
               ),
             ),
-            if (showPublish)
-              Positioned(
-                left: 122,
-                bottom: 4,
-                child: Container(
-                  width: 150,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.darkCard,
-                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                  ),
-                  child: Text(
-                    AppStrings.trOf(context, 'Publish'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -736,16 +836,40 @@ class _ProductImage extends StatelessWidget {
       height: 102,
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(14)),
-        child: ProductImageView(
-          product: product,
-        ),
+        child: ProductImageView(product: product),
       ),
     );
   }
 }
 
-/// Status tag shown on each product row so the listing communicates the
-/// product's state (active / out of stock / draft).
+Color _statusAccent(ProductStatus status) {
+  switch (status) {
+    case ProductStatus.active:
+      return AppColors.limeCard;
+    case ProductStatus.outOfStock:
+      return AppColors.attentionRed;
+    case ProductStatus.draft:
+      return AppColors.tabGray;
+  }
+}
+
+class _DotsIcon extends StatelessWidget {
+  const _DotsIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 18,
+      height: 18,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(Icons.more_vert, size: 8, color: Colors.black),
+    );
+  }
+}
+
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.status});
 
@@ -792,55 +916,11 @@ class _StatusPill extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               AppStrings.trOf(context, label),
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Priority used to sort the product listing: active first, then out of
-/// stock, then draft.
-int _statusPriority(Product product) {
-  switch (product.status) {
-    case ProductStatus.active:
-      return 0;
-    case ProductStatus.outOfStock:
-      return 1;
-    case ProductStatus.draft:
-      return 2;
-  }
-}
-
-Color _statusAccent(ProductStatus status) {
-  switch (status) {
-    case ProductStatus.active:
-      return AppColors.limeCard;
-    case ProductStatus.outOfStock:
-      return AppColors.attentionRed;
-    case ProductStatus.draft:
-      return AppColors.tabGray;
-  }
-}
-
-class _DotsIcon extends StatelessWidget {
-  const _DotsIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 18,
-      height: 18,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(Icons.more_vert, size: 8, color: Colors.black),
     );
   }
 }
@@ -979,7 +1059,10 @@ class _PromoCard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: HoverPress.button(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xFF0D3B20),
                     borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -1001,7 +1084,8 @@ class _PromoCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Flexible(
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: Text(
                           AppStrings.trOf(context, 'Add product'),
                           style: const TextStyle(
@@ -1010,9 +1094,6 @@ class _PromoCard extends StatelessWidget {
                             color: Colors.white,
                             height: 1.2,
                           ),
-                          softWrap: true,
-                          maxLines: 2,
-                          overflow: TextOverflow.visible,
                         ),
                       ),
                     ],

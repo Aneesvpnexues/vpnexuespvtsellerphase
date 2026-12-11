@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../widgets/page_header.dart';
 import '../data/review_store.dart';
 import '../data/session_store.dart';
@@ -22,29 +22,24 @@ class ReviewRatingsPage extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               sliver: SliverList(
-                delegate: SliverChildListDelegate(
-                  [
-                    Transform.translate(
-  offset: const Offset(-22, 0),
-  child: PageHeader(
-    title: AppStrings.trOf(
-      context,
-      'Review & Ratings',
-    ),
-  ),
-),
+                delegate: SliverChildListDelegate([
+                  Transform.translate(
+                    offset: const Offset(-22, 0),
+                    child: PageHeader(
+                      title: AppStrings.trOf(context, 'Review & Ratings'),
+                    ),
+                  ),
 
-                    const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                    const _RatingSummaryCard(),
+                  const _RatingSummaryCard(),
 
-                    const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                    const _ReviewsCard(),
+                  const _ReviewsCard(),
 
-                    const SizedBox(height: 20),
-                  ],
-                ),
+                  const SizedBox(height: 20),
+                ]),
               ),
             ),
           ],
@@ -89,10 +84,7 @@ class _RatingSummaryCard extends StatelessWidget {
         final double average = store.averageRating;
         final List<int> starCounts = store.starCounts;
 
-        final int maxCount = starCounts.fold<int>(
-          0,
-          (a, b) => a > b ? a : b,
-        );
+        final int maxCount = starCounts.fold<int>(0, (a, b) => a > b ? a : b);
 
         return Container(
           width: double.infinity,
@@ -141,10 +133,7 @@ class _RatingSummaryCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          AppStrings.trOf(
-                            context,
-                            'Average rating',
-                          ),
+                          AppStrings.trOf(context, 'Average rating'),
                           style: _labelStyle,
                         ),
 
@@ -177,10 +166,7 @@ class _RatingSummaryCard extends StatelessWidget {
                         const SizedBox(height: 10),
 
                         Text(
-                          AppStrings.trOf(
-                            context,
-                            '$totalCount reviews',
-                          ),
+                          AppStrings.trOf(context, '$totalCount reviews'),
                           style: _labelStyle,
                         ),
                       ],
@@ -196,14 +182,10 @@ class _RatingSummaryCard extends StatelessWidget {
                       children: List.generate(5, (index) {
                         final count = starCounts[index];
 
-                        final progress = maxCount == 0
-                            ? 0.0
-                            : count / maxCount;
+                        final progress = maxCount == 0 ? 0.0 : count / maxCount;
 
                         return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             children: [
                               SizedBox(
@@ -224,8 +206,7 @@ class _RatingSummaryCard extends StatelessWidget {
 
                               Expanded(
                                 child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(10),
                                   child: Container(
                                     height: 7,
                                     color: AppColors.transactionsBtnSoft,
@@ -235,8 +216,9 @@ class _RatingSummaryCard extends StatelessWidget {
                                       child: Container(
                                         decoration: BoxDecoration(
                                           color: AppColors.limeAccent,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -302,10 +284,7 @@ class _ReviewsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AppStrings.trOf(context, 'Reviews'),
-            style: _titleStyle,
-          ),
+          Text(AppStrings.trOf(context, 'Reviews'), style: _titleStyle),
 
           const SizedBox(height: 12),
 
@@ -317,8 +296,9 @@ class _ReviewsCard extends StatelessWidget {
             ]),
             builder: (context, _) {
               // Only this account's submitted + placeholder reviews.
-              final List<_Review> all = ReviewStore.instance.allReviews
-                  .map((ReviewEntry r) {
+              final List<_Review> all = ReviewStore.instance.allReviews.map((
+                ReviewEntry r,
+              ) {
                 return _Review(
                   initials: r.initials,
                   name: r.name,
@@ -331,9 +311,7 @@ class _ReviewsCard extends StatelessWidget {
               if (all.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 30),
-                  child: Center(
-                    child: Text('No reviews yet'),
-                  ),
+                  child: Center(child: Text('No reviews yet')),
                 );
               }
 
@@ -387,9 +365,7 @@ class _Review {
 // --------------------------------------------------
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({
-    required this.review,
-  });
+  const _ReviewRow({required this.review});
 
   final _Review review;
 
@@ -427,10 +403,7 @@ class _ReviewRow extends StatelessWidget {
               color: AppColors.listIconTile,
               shape: BoxShape.circle,
             ),
-            child: Text(
-              review.initials,
-              style: _nameStyle,
-            ),
+            child: Text(review.initials, style: _nameStyle),
           ),
 
           const SizedBox(width: 12),
@@ -480,11 +453,7 @@ class _ReviewRow extends StatelessWidget {
 
                 const SizedBox(height: 7),
 
-                Text(
-                  review.comment,
-                  style: _commentStyle,
-                  softWrap: true,
-                ),
+                Text(review.comment, style: _commentStyle, softWrap: true),
               ],
             ),
           ),
