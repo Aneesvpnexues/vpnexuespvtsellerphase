@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/api_config.dart';
 import 'data/app_storage.dart';
+import 'data/kyc_store.dart';
 import 'data/notification_preferences_store.dart';
 import 'data/product_store.dart';
 import 'data/secure_session_store.dart';
@@ -48,7 +49,7 @@ Future<void> main() async {
   // The session restore runs in the same phase: the destination was already
   // chosen before the first frame (see [ColdStartRouter.resolve]), so this
   // only brings that seller's rows back, refreshes the token and re-merges
-  // the onboarding flags from Supabase — it never navigates, except when the
+  // the onboarding flags from Supabase â€” it never navigates, except when the
   // server proves the session itself is dead.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     NotificationService.instance.init();
@@ -74,7 +75,7 @@ Future<void> _initFirebase() async {
 /// one-time splash flag, the restored session (whether it was opened by login
 /// or sign-up), every registered sign-up account, the saved onboarding
 /// progress, the notification switches and the products saved on this device
-/// are all readable synchronously from the very first build — which is what
+/// are all readable synchronously from the very first build â€” which is what
 /// lets [ColdStartRouter.resolve] pick the opening screen without a spinner in
 /// between.
 ///
@@ -102,6 +103,11 @@ Future<void> _hydrateStorage() async {
     await SessionStore.instance.attachStorage(sessionStorage);
     await UserStore.instance.attachStorage(storage);
     await SellerProfileStore.instance.attachStorage(storage);
+    try {
+      await KycStore.instance.attachStorage(storage);
+    } catch (error) {
+      debugPrint('KYC store unavailable, using in-memory: $error');
+    }
     // Kept in its own guard: a malformed preferences record must not stop
     // the business stores below from hydrating.
     try {
@@ -149,7 +155,7 @@ class SellerApp extends StatelessWidget {
           theme: ThemeData(fontFamily: 'Inter'),
           // Decided before this build runs, from the stores hydrated in
           // `main()`: the splash artwork only on a fresh install, Welcome
-          // when there is no session, and Home for a signed-in seller — a
+          // when there is no session, and Home for a signed-in seller â€” a
           // Login (OTP) session always opens Home, while a Sign Up session
           // resumes its unfinished onboarding step. A logged-in relaunch
           // therefore opens on Home with no splash and no Welcome in between.
@@ -159,3 +165,6 @@ class SellerApp extends StatelessWidget {
     );
   }
 }
+
+
+

@@ -547,7 +547,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
               final bool isMl = langCode == 'ml';
               final double taShift = isTa ? 30.0 : 0.0;
               final double mlShift = isMl ? 44.0 : 0.0;
-              final double categoryWrapExtra = (isTa || isMl) ? 40.0 : 0.0;
+              final double categoryWrapExtra = isTa ? 96.0 : (isMl ? 56.0 : 0.0);
               return Stack(
                 children: [
                   Positioned.fill(
@@ -562,7 +562,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                           mlShift +
                           (isMl ? 24 : 0) +
                           (isMl ? 72 : 0) +
-                          categoryWrapExtra,
+                          categoryWrapExtra +
+                          140,
                       scrollable: true,
                       child: Stack(
                         children: [
@@ -645,125 +646,112 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                           // 2. Basic information card.
                           Positioned(
                             left: 24,
-                            top: 407 + taShift,
+                            top: 428 + taShift + mlShift,
                             child: SizedBox(
                               width: 364,
-                              height:
-                                  225 +
-                                  taShift +
-                                  24 +
-                                  mlShift +
-                                  categoryWrapExtra,
-                              child: Stack(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Positioned.fill(
-                                    child: _CardBackground(),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 20,
-                                    child: _SectionIcon(icon: Icons.subject),
-                                  ),
-                                  Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      AppStrings.trOf(
-                                        context,
-                                        'Basic Information',
+                                  Stack(
+                                    children: [
+                                      const Positioned.fill(
+                                        child: _CardBackground(),
                                       ),
-                                      style: AppTextStyles.sectionHeader,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 72,
-                                    top: 50,
-                                    right: 16,
-                                    child: Text(
-                                      AppStrings.trOf(
-                                        context,
-                                        'Tell us about your product',
-                                      ),
-                                      style: AppTextStyles.dashboardSubtitle
-                                          .copyWith(height: 1.3),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 88 + taShift,
-                                    child: Text(
-                                      AppStrings.trOf(context, 'Product Name'),
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 109 + taShift,
-                                    child: _InputField(
-                                      icon: Icons.sell_outlined,
-                                      hint: AppStrings.trOf(
-                                        context,
-                                        'e.g. Fresh Tomatoes',
-                                      ),
-                                      controller: _name,
-                                      focusNode: _nameFocus,
-                                      textInputAction: TextInputAction.next,
-                                      onSubmitted: (_) =>
-                                          _priceFocus.requestFocus(),
-                                      fieldKey: const ValueKey('product-name'),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 160 + taShift,
-                                    child: Text(
-                                      AppStrings.trOf(context, 'Category'),
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    right: 16,
-                                    top: 183 + taShift,
-                                    child: Wrap(
-                                      spacing: 10,
-                                      runSpacing: 10,
-                                      children: [
-                                        for (
-                                          var i = 0;
-                                          i < _categories.length;
-                                          i++
-                                        )
-                                          _Chip(
-                                            label: AppStrings.trOf(
-                                              context,
-                                              _categories[i],
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                const _SectionIcon(icon: Icons.subject),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        AppStrings.trOf(
+                                                          context,
+                                                          'Basic Information',
+                                                        ),
+                                                        style: AppTextStyles.sectionHeader,
+                                                      ),
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        AppStrings.trOf(
+                                                          context,
+                                                          'Tell us about your product',
+                                                        ),
+                                                        style: AppTextStyles.dashboardSubtitle
+                                                            .copyWith(height: 1.3),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            selected: _category == i,
-                                            onTap: () =>
-                                                setState(() => _category = i),
-                                          ),
-                                      ],
-                                    ),
+                                            SizedBox(height: 18 + taShift),
+                                            Text(
+                                              AppStrings.trOf(context, 'Product Name'),
+                                              style: AppTextStyles.fieldLabelSoft,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            _InputField(
+                                              icon: Icons.sell_outlined,
+                                              hint: AppStrings.trOf(
+                                                context,
+                                                'e.g. Fresh Tomatoes',
+                                              ),
+                                              controller: _name,
+                                              focusNode: _nameFocus,
+                                              textInputAction: TextInputAction.next,
+                                              onSubmitted: (_) =>
+                                                  _priceFocus.requestFocus(),
+                                              fieldKey: const ValueKey('product-name'),
+                                            ),
+                                            SizedBox(height: 16 + taShift),
+                                            Text(
+                                              AppStrings.trOf(context, 'Category'),
+                                              style: AppTextStyles.fieldLabelSoft,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                for (
+                                                  var i = 0;
+                                                  i < _categories.length;
+                                                  i++
+                                                )
+                                                  _Chip(
+                                                    label: AppStrings.trOf(
+                                                      context,
+                                                      _categories[i],
+                                                    ),
+                                                    selected: _category == i,
+                                                    onTap: () =>
+                                                        setState(() => _category = i),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
+                                  const SizedBox(height: 16),
                           // 3. Pricing & quantity card.
-                          Positioned(
-                            left: 24,
-                            top:
-                                638 +
-                                taShift * 2 +
-                                24 +
-                                mlShift +
-                                categoryWrapExtra,
-                            child: SizedBox(
-                              width: 364,
-                              height: 244,
-                              child: Stack(
-                                children: [
+                                  SizedBox(
+                                    width: 364,
+                                    height: 244,
+                                    child: Stack(
+                                      children: [
                                   const Positioned.fill(
                                     child: _CardBackground(),
                                   ),
@@ -901,11 +889,14 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                 ],
                               ),
                             ),
+                                ],
+                              ),
+                            ),
                           ),
                           // 4. Description card.
                           Positioned(
                             left: 24,
-                            top: 896 + taShift * 2 + 24,
+                            top: 976 + taShift * 2 + 24 + categoryWrapExtra,
                             child: SizedBox(
                               width: 364,
                               height: 234 + (isTa ? 24 : 0) + (isMl ? 24 : 0),
@@ -1021,12 +1012,13 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                           Positioned(
                             left: 24,
                             top:
-                                1144 +
+                                1224 +
                                 taShift * 2 +
                                 24 +
                                 (isTa ? 24 : 0) +
                                 mlShift +
-                                (isMl ? 24 : 0),
+                                (isMl ? 24 : 0) +
+                                categoryWrapExtra,
                             child: SizedBox(
                               width: 364,
                               height: 136 + (isTa ? 72 : 0) + (isMl ? 72 : 0),
@@ -1169,14 +1161,15 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                           Positioned(
                             left: 24,
                             top:
-                                1296 +
+                                1376 +
                                 taShift * 2 +
                                 24 +
                                 (isTa ? 24 : 0) +
                                 (isTa ? 72 : 0) +
                                 mlShift +
                                 (isMl ? 24 : 0) +
-                                (isMl ? 72 : 0),
+                                (isMl ? 72 : 0) +
+                                categoryWrapExtra,
                             child: SizedBox(
                               width: 364,
                               child: Container(
@@ -1279,26 +1272,32 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             );
                                       },
                                     ),
-                                    const SizedBox(height: 20),
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: 54,
-                                      child: _ContinueButton(
-                                        onTap: _saveProduct,
-                                        label: _isEditing
-                                            ? AppStrings.trOf(context, 'Save')
-                                            : AppStrings.trOf(
-                                                context,
-                                                'Continue',
-                                              ),
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                  // Pinned Continue/Save button (always visible, outside scroll content).
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: isKeyboardOpen
+                        ? 16
+                        : (BottomNavBar.defaultBarHeight * scale) + 12,
+                    child: SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: 54,
+                        child: _ContinueButton(
+                          onTap: _saveProduct,
+                          label: _isEditing
+                              ? AppStrings.trOf(context, 'Save')
+                              : AppStrings.trOf(context, 'Continue'),
+                        ),
                       ),
                     ),
                   ),

@@ -7,6 +7,7 @@ import 'package:seller_app/screens/notifications_screen.dart';
 import '../data/api_config.dart';
 import '../data/product_store.dart';
 import '../data/currency.dart';
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/notification_store.dart';
 import '../data/seller_order_repository.dart';
@@ -124,6 +125,7 @@ class _SellerHomeView extends StatelessWidget {
                                     _HeaderButton(
                                       key: const Key('home-notifications'),
                                       icon: Icons.notifications,
+                                      shakeOnTap: true,
                                       onTap: () => Navigator.of(context).push(
                                         MaterialPageRoute(
                                           builder: (_) =>
@@ -312,23 +314,90 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
+class _HeaderButton extends StatefulWidget {
   const _HeaderButton({
     super.key,
     required this.icon,
     this.onTap,
     this.badgeCount = 0,
+    this.shakeOnTap = false,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final int badgeCount;
+  final bool shakeOnTap;
+
+  @override
+  State<_HeaderButton> createState() => _HeaderButtonState();
+}
+
+class _HeaderButtonState extends State<_HeaderButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shakeController;
+  late final Animation<double> _shakeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _shakeAnimation = TweenSequence<double>([
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0, end: -0.18),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: -0.18, end: 0.16),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.16, end: -0.10),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: -0.10, end: 0.06),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.06, end: 0),
+        weight: 1,
+      ),
+    ]).animate(
+      CurvedAnimation(parent: _shakeController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeaderButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Shake when a new notification arrives (badge count increases).
+    if (widget.shakeOnTap && widget.badgeCount > oldWidget.badgeCount) {
+      _shakeController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleTap() async {
+    if (widget.shakeOnTap) {
+      await _shakeController.forward(from: 0);
+    }
+    if (!mounted) return;
+    widget.onTap?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: _handleTap,
       child: Container(
         width: 40,
         height: 40,
@@ -340,9 +409,18 @@ class _HeaderButton extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(icon, size: 21, color: AppColors.iconDark),
+            AnimatedBuilder(
+              animation: _shakeAnimation,
+              builder: (BuildContext context, Widget? child) {
+                return Transform.rotate(
+                  angle: _shakeAnimation.value,
+                  child: child,
+                );
+              },
+              child: Icon(widget.icon, size: 21, color: AppColors.iconDark),
+            ),
 
-            if (badgeCount > 0)
+            if (widget.badgeCount > 0)
               Positioned(
                 right: 2,
                 top: 1,
@@ -361,7 +439,7 @@ class _HeaderButton extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 9,
@@ -385,7 +463,10 @@ class _ActiveOrdersCard extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount = OrderStore.instance.dashboardCounts.progress;
+        final activeCount = OrderStore.instance.orders.where((Order o) {
+          final OrderStatus s = OrderStore.instance.statusOf(o.orderId, fallback: o.status);
+          return OrderFilter.active.matches(s);
+        }).length;
         final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
 
         return Container(
@@ -474,7 +555,7 @@ class _ActiveOrdersCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => goToOrders(context),
+                    onTap: () => goToOrders(context, initialFilter: OrderFilter.active),
                     child: Container(
                       padding: const EdgeInsets.only(
                         left: 12,

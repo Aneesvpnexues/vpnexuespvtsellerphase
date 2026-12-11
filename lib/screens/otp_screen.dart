@@ -527,9 +527,10 @@ class _OtpScreenState extends State<OtpScreen> {
             // Product/order reads use the matched profile's server owner so a
             // registered tester sees the rows already stored for their
             // account, not another seller's.
-            ProductStore.instance.userId = testOrderSellerId.isNotEmpty
+            final String resolvedOwnerId = testOrderSellerId.isNotEmpty
                 ? testOrderSellerId
                 : localUserId;
+            ProductStore.instance.userId = resolvedOwnerId;
             SessionStore.instance.startSession(
               phone: signedInPhone,
               userName: store.name,
@@ -537,7 +538,7 @@ class _OtpScreenState extends State<OtpScreen> {
               localUserId: localUserId,
               testOrderSellerId: testOrderSellerId,
             );
-            if (testOrderSellerId.isNotEmpty) {
+            if (resolvedOwnerId.isNotEmpty) {
               // The earlier refresh ran before a scope was known.
               try {
                 await SellerProductRepository().refresh(ProductStore.instance);
@@ -545,11 +546,9 @@ class _OtpScreenState extends State<OtpScreen> {
                 // Keep whatever products are already cached.
               }
             }
-            if (testOrderSellerId.isNotEmpty) {
+            if (resolvedOwnerId.isNotEmpty) {
               // The early refresh happens before the phone-matched profile is
-              // known. Retry only after the owner id has been resolved; the
-              // API permits this read solely in the explicitly enabled debug
-              // order-test mode.
+              // known. Retry after the owner id has been resolved.
               try {
                 await SellerOrderRepository().refresh(OrderStore.instance);
               } catch (_) {

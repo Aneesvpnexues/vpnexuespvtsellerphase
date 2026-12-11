@@ -7,6 +7,7 @@ import 'api_error.dart';
 import 'api_config.dart';
 import 'delivery_order_payload.dart';
 import 'delivery_order_sync_store.dart';
+import 'demo_orders.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
 import 'sales_store.dart';
@@ -93,11 +94,19 @@ class SellerOrderRepository {
     if (store.sampleMode) return;
 
     if (!ApiConfig.hasSupabaseCredentials) {
+      if (AppEnvironment.testOrderReadsEnabled) {
+        store.enterSampleMode(DemoOrders.catalog);
+        return;
+      }
       store.setLoadError('Could not reach the orders service.');
       return;
     }
     final String userId = _currentSellerId();
     if (userId.isEmpty) {
+      if (AppEnvironment.testOrderReadsEnabled) {
+        store.enterSampleMode(DemoOrders.catalog);
+        return;
+      }
       store.setLoadError('Please sign in again to view your orders.');
       return;
     }
@@ -107,9 +116,19 @@ class SellerOrderRepository {
       _api.setUserId(userId);
       final List<Order> remote = await _api.fetchOrders();
       await store.setOrders(remote, authoritative: true);
+      if (remote.isEmpty && AppEnvironment.testOrderReadsEnabled) {
+        // No backend rows for this test/demo seller �?" show the local demo
+        // catalog so the orders section is usable for testing. Real non-empty
+        // responses remain authoritative.
+        store.enterSampleMode(DemoOrders.catalog);
+      }
     } catch (error) {
       debugPrint('Could not refresh orders: $error');
-      store.setLoadError('Could not refresh orders.');
+      if (AppEnvironment.testOrderReadsEnabled && store.orders.isEmpty) {
+        store.enterSampleMode(DemoOrders.catalog);
+      } else {
+        store.setLoadError('Could not refresh orders.');
+      }
     } finally {
       store.setLoading(false);
     }

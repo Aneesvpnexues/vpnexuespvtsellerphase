@@ -1,4 +1,7 @@
+﻿
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/api_error.dart';
@@ -9,20 +12,20 @@ import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_navigation.dart';
-import '../widgets/design_canvas.dart';
 import '../widgets/hover_press.dart';
-import '../widgets/page_header.dart';
 
 typedef ProductShare = Future<void> Function(Product product);
 typedef ProductUpdater = Future<Product> Function(Product product);
 typedef ProductDeleter = Future<void> Function(String id);
 
-/// Product Details — replica of Zeplin "Android Compact - 171"
-/// (screen 6ad1b035a75614448d4a39f8).
+/// Product Details.
 ///
-/// Built against a 412x1564 artboard. Fit width, scroll vertically. When
-/// [product] is supplied its image and details are rendered; otherwise the
-/// original static design copy is kept.
+/// Flow layout (no fixed artboard): a full-width photo hero with floating
+/// back button, then the listing summary, details, performance, description,
+/// fulfilment toggles and actions. Everything scales with the screen width
+/// and grows with the content (long names, descriptions, larger fonts).
+///
+/// When [product] is null the original static sample copy is shown.
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({
     super.key,
@@ -37,9 +40,8 @@ class ProductDetailsScreen extends StatefulWidget {
   final ProductUpdater? productUpdater;
   final ProductDeleter? productDeleter;
 
+  // Legacy artboard constants, kept so existing references keep compiling.
   static const double designWidth = 412;
-
-  /// 1564 + 52 for the Edit product button added above Delete product.
   static const double designHeight = 1616;
   static const double trimTop = 49;
 
@@ -80,13 +82,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.product != widget.product) {
       _loadProduct(widget.product);
-      if (_photoController.hasClients) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _photoController.hasClients) {
-            _photoController.jumpToPage(0);
-          }
-        });
-      }
+      _resetPhotoPage();
     }
   }
 
@@ -96,12 +92,25 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     super.dispose();
   }
 
+  void _resetPhotoPage() {
+    if (!_photoController.hasClients) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _photoController.hasClients) {
+        _photoController.jumpToPage(0);
+      }
+    });
+  }
+
   void _loadProduct(Product? product) {
     _product = product;
     _buyerPickupEnabled = product?.buyerPickupEnabled ?? true;
     _deliveryEnabled = product?.deliveryEnabled ?? true;
     _photoIndex = 0;
   }
+
+  // ---------------------------------------------------------------------------
+  // Actions (unchanged behaviour)
+  // ---------------------------------------------------------------------------
 
   void _toggleBuyerPickup() {
     final Product? product = _product;
@@ -184,13 +193,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     if (found == null || identical(found, product)) return;
     final Product updated = found;
     setState(() => _loadProduct(updated));
-    if (_photoController.hasClients) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _photoController.hasClients) {
-          _photoController.jumpToPage(0);
-        }
-      });
-    }
+    _resetPhotoPage();
   }
 
   Future<void> _deleteProduct() async {
@@ -294,634 +297,133 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------------
+
+  static const double _toolbarHeight = 68;
+
   @override
   Widget build(BuildContext context) {
     final Product? product = _product;
     final List<ProductPhoto> photos = product?.photos ?? const <ProductPhoto>[];
     final List<String> imageUrls = product?.imageUrls ?? const <String>[];
-    debugPrint(
-      '[product_details] build imageUrls=${imageUrls.length} photos=${photos.length} productId=${product?.id ?? "null"}',
-    );
-    final int photoIndicatorCount = product == null
+
+    final int photoCount = product == null
         ? 3
         : photos.isNotEmpty
         ? photos.length
         : imageUrls.length;
-    final int activePhotoIndex = _photoIndex < photoIndicatorCount
-        ? _photoIndex
-        : 0;
+    final int activePhoto = _photoIndex < photoCount ? _photoIndex : 0;
+
     final String category = product?.category ?? 'Vegetables';
     final String unit = product?.unit ?? 'kg';
     final String unitLabel = product == null
         ? 'Kilogram (kg)'
         : 'Kilogram ($unit)';
+    final String name = product?.name ?? 'Fresh Tomatoes';
+    final String priceLabel = product?.priceLabel ?? '₹48';
     final String subtitle = product == null
         ? 'Vegetables, salem, Tamil Nadu'
         : '${product.category}, ${product.quantityLabel}';
+
     final String rawDescription = product?.description.trim() ?? '';
-    final String generatedSubtitle = product == null
-        ? ''
-        : '${product.category}, ${product.quantityLabel}';
     final bool descriptionLooksGenerated =
         rawDescription.isNotEmpty &&
-        (rawDescription == generatedSubtitle ||
+        (rawDescription == subtitle ||
             rawDescription == product?.quantityLabel);
+    final bool hasDescription =
+        product == null ||
+        (rawDescription.isNotEmpty && !descriptionLooksGenerated);
     final String description = product == null
-        ? 'Farm-fresh tomatoes, hand-picked every\n'
-              'morning from our fields in Salem, Firm, juicy\n'
-              'and packed with care.'
-        : rawDescription.isEmpty || descriptionLooksGenerated
-        ? 'No description added yet.'
-        : rawDescription;
+        ? 'Farm-fresh tomatoes, hand-picked every morning from our fields in '
+              'Salem. Firm, juicy and packed with care.'
+        : hasDescription
+        ? rawDescription
+        : 'No description added yet.';
+
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double contentWidth = screenWidth > 640 ? 640 : screenWidth;
+    final double expandedHeight = contentWidth / 1.08;
+    final double topInset = MediaQuery.paddingOf(context).top;
+
+    final Widget media = _buildMedia(
+      product: product,
+      photos: photos,
+      imageUrls: imageUrls,
+      category: category,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
-      body: SafeArea(
-        bottom: false,
-        child: DesignCanvas(
-          designWidth: ProductDetailsScreen.designWidth,
-          designHeight: ProductDetailsScreen.designHeight,
-          trimTop: ProductDetailsScreen.trimTop,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 22,
-                top: 137,
-                width: 363.5,
-                height: 251.5,
-                child: ClipRRect(
-                  key: const ValueKey('product-details-photo'),
-                  borderRadius: const BorderRadius.all(Radius.circular(25)),
-                  child: product == null
-                      ? const Image(
-                          image: AssetImage('assets/product_details/photo.png'),
-                          fit: BoxFit.cover,
-                        )
-                      : photos.isNotEmpty
-                      ? PageView.builder(
-                          key: const ValueKey('product-details-photo-carousel'),
-                          controller: _photoController,
-                          itemCount: photos.length,
-                          onPageChanged: (index) {
-                            setState(() => _photoIndex = index);
-                          },
-                          itemBuilder: (context, index) => Image.memory(
-                            photos[index].bytes,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : imageUrls.isNotEmpty
-                      ? PageView.builder(
-                          key: const ValueKey('product-details-photo-carousel'),
-                          controller: _photoController,
-                          itemCount: imageUrls.length,
-                          onPageChanged: (index) {
-                            setState(() => _photoIndex = index);
-                          },
-                          itemBuilder: (context, index) => Image.network(
-                            // Hero image: ~364 logical px wide, so ask the
-                            // CDN for a 1000px copy that stays sharp on
-                            // high-DPR screens without shipping the original.
-                            optimizeProductImageUrl(
-                              imageUrls[index],
-                              width: 1000,
-                            ),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              debugPrint(
-                                '[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error',
-                              );
-                              return _photoFallback(context, category);
-                            },
-                            loadingBuilder: (context, child, progress) {
-                              if (progress == null) {
-                                debugPrint(
-                                  '[product_details] Image.network loaded index=$index url=${imageUrls[index]}',
-                                );
-                                return child;
-                              }
-                              debugPrint(
-                                '[product_details] Image.network loading index=$index loaded=${progress.cumulativeBytesLoaded}/${progress.expectedTotalBytes}',
-                              );
-                              return _photoFallback(context, category);
-                            },
-                          ),
-                        )
-                      : Container(
-                          color: _categoryColor(category),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.image_not_supported_outlined,
-                                size: 56,
-                                color: Color(0xCCFFFFFF),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                AppStrings.trOf(context, 'No image'),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xE6FFFFFF),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                automaticallyImplyLeading: false,
+                toolbarHeight: _toolbarHeight,
+                expandedHeight: expandedHeight,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                flexibleSpace: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final double minH = topInset + _toolbarHeight;
+                    final double maxH = topInset + expandedHeight;
+                    final double t =
+                        ((constraints.maxHeight - minH) / (maxH - minH))
+                            .clamp(0.0, 1.0);
+                    return _buildCollapsingHeader(
+                      context,
+                      t: t,
+                      topInset: topInset,
+                      media: media,
+                      product: product,
+                      name: name,
+                      subtitle: subtitle,
+                      priceLabel: priceLabel,
+                      unit: unit,
+                      category: category,
+                      photoCount: photoCount,
+                      activePhoto: activePhoto,
+                    );
+                  },
                 ),
               ),
-              if (product == null) ...[
-                Positioned(
-                  left: 170,
-                  top: 405,
-                  width: 43.5,
-                  height: 10,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF2E8B4B),
-                      borderRadius: BorderRadius.all(Radius.circular(5)),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                      child: _TitleBlock(
+                        name: name,
+                        subtitle: subtitle,
+                        price: priceLabel,
+                        unit: unit,
+                      ),
                     ),
-                  ),
-                ),
-                const Positioned(
-                  left: 218,
-                  top: 405.25,
-                  child: _Dot(size: 9.5, color: Color(0xFFD5DDC8)),
-                ),
-                const Positioned(
-                  left: 232.5,
-                  top: 405.25,
-                  child: _Dot(size: 9.5, color: Color(0xFFD5DDC8)),
-                ),
-              ] else if (photoIndicatorCount > 0)
-                Positioned(
-                  left: 22,
-                  top: 405,
-                  width: 363.5,
-                  height: 10,
-                  child: Row(
-                    key: const ValueKey('product-photo-indicators'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 4.5,
-                    children: [
-                      for (int index = 0; index < photoIndicatorCount; index++)
-                        AnimatedContainer(
-                          key: ValueKey('product-photo-indicator-$index'),
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOut,
-                          width: index == activePhotoIndex ? 43.5 : 9.5,
-                          height: index == activePhotoIndex ? 10 : 9.5,
-                          decoration: BoxDecoration(
-                            color: index == activePhotoIndex
-                                ? const Color(0xFF2E8B4B)
-                                : const Color(0xFFD5DDC8),
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(5),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              Positioned(
-                left: 22,
-                top: 484,
-                width: 368,
-                height: 289,
-                child: _Card(
-                  radius: 18.5,
-                  shadow: const [
-                    BoxShadow(color: Color(0x2D000000), blurRadius: 8),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _buildBody(
+                        context,
+                        unit: unit,
+                        unitLabel: unitLabel,
+                        category: category,
+                        priceLabel: priceLabel,
+                        description: description,
+                        hasDescription: hasDescription,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 28 + MediaQuery.paddingOf(context).bottom,
+                    ),
                   ],
-                ),
-              ),
-              Positioned(
-                left: 22,
-                top: 787,
-                width: 368,
-                height: 256,
-                child: _Card(
-                  radius: 18,
-                  shadow: const [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 12),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: 25,
-                top: 1056,
-                width: 362,
-                height: 150,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE3F1CC),
-                    borderRadius: const BorderRadius.all(Radius.circular(16.5)),
-                    border: Border.all(color: const Color(0xFFD1DEBC)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0D000000),
-                        offset: Offset(0, 11),
-                        blurRadius: 28,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 25,
-                top: 1219,
-                width: 362,
-                height: 167,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEFEFE),
-                    borderRadius: const BorderRadius.all(Radius.circular(17)),
-                    border: Border.all(color: const Color(0xFFEAEAEA)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1C000000),
-                        offset: Offset(0, 1),
-                        blurRadius: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Edit product — same 362x53 pill as Delete, in green so the
-              // destructive action stays visually secondary.
-              Positioned(
-                left: 27,
-                top: 1404,
-                width: 362,
-                height: 53,
-                child: GestureDetector(
-                  key: const ValueKey('edit-product'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _openEditProduct,
-                  child: HoverPress.button(
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE3F1CC),
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(22.5),
-                        ),
-                        border: Border.all(color: const Color(0xFFD1DEBC)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.edit_outlined,
-                            size: 15,
-                            color: Color(0xFF0F4324),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            AppStrings.trOf(context, 'Edit product'),
-                            style: _Styles.editLabel,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 27,
-                top: 1475,
-                width: 362,
-                height: 53,
-                child: GestureDetector(
-                  key: const ValueKey('delete-product'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _deleteProduct,
-                  child: HoverPress.button(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFE1DA),
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(22.5),
-                              ),
-                              border: Border.all(
-                                color: const Color(0xFFEBCFC9),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const Positioned(
-                          left: 122,
-                          top: 21.7,
-                          width: 11,
-                          height: 12.5,
-                          child: Image(
-                            image: AssetImage(
-                              'assets/product_details/ic_trash.png',
-                            ),
-                          ),
-                        ),
-                        const Positioned(
-                          left: 140.5,
-                          top: 17.8,
-                          child: Text(
-                            'Delete product',
-                            style: _Styles.deleteLabel,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 25,
-                top: 1546,
-                width: 362,
-                height: 53,
-                child: GestureDetector(
-                  key: const ValueKey('product-details-back'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: HoverPress.button(
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(21),
-                        ),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0F4324), Color(0xFF28AA59)],
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x38000000),
-                            offset: Offset(0, 14),
-                            blurRadius: 28,
-                          ),
-                        ],
-                      ),
-                      child: const Text(
-                        'Go back to order',
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (product == null) ...[
-                const _Text(
-                  'Fresh Tomatoes',
-                  _Styles.productName,
-                  left: 27.5,
-                  top: 428.1,
-                ),
-                const _Text('₹48', _Styles.price, left: 325, top: 428.5),
-                const _Text('/kg', _Styles.perKg, left: 366.5, top: 439.1),
-                const _Text(
-                  'Vegetables, salem, Tamil Nadu',
-                  _Styles.subtitle,
-                  left: 28.5,
-                  top: 453.2,
-                ),
-              ] else ...[
-                _Text(
-                  product.name,
-                  _Styles.productName,
-                  left: 27.5,
-                  top: 428.1,
-                  width: 250,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                ),
-                _DynamicPrice(price: product.priceLabel, unit: product.unit),
-                _Text(
-                  subtitle,
-                  _Styles.subtitle,
-                  left: 28.5,
-                  top: 453.2,
-                  width: 340,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                ),
-              ],
-              const _Text('Details', _Styles.cardTitle, left: 44, top: 498.2),
-              const _Tile('tile_price', left: 44, top: 539),
-              const _Tile('tile_category', left: 44, top: 599),
-              const _Tile('tile_unit', left: 44, top: 658),
-              const _Tile('tile_location', left: 44, top: 717),
-              _Text(
-                'Price per $unit',
-                _Styles.rowLabel,
-                left: 88.5,
-                top: 540.7,
-              ),
-              _Text(
-                product?.priceLabel ?? '₹48',
-                _Styles.rowValue,
-                left: 89,
-                top: 554.8,
-                width: 220,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-              ),
-              const _Text('Category', _Styles.rowLabel, left: 88.5, top: 599.7),
-              _Text(
-                category,
-                _Styles.rowValueWide,
-                left: 89,
-                top: 614.2,
-                width: 240,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-              ),
-              const _Text('Unit', _Styles.rowLabel, left: 88.5, top: 658.7),
-              _Text(
-                unitLabel,
-                _Styles.rowValue,
-                left: 89,
-                top: 672.8,
-                width: 240,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-              ),
-              const _Text(
-                'Pickup location',
-                _Styles.rowLabel,
-                left: 88.5,
-                top: 717.7,
-              ),
-              _Text(
-                SellerProfileStore.instance.displayLocation,
-                _Styles.rowValue,
-                left: 89,
-                top: 731.8,
-                width: 240,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-              ),
-              const _Text(
-                'Performance',
-                _Styles.cardTitle,
-                left: 44,
-                top: 802.2,
-              ),
-              const Positioned(
-                left: 137,
-                top: 853,
-                width: 122,
-                height: 66,
-                child: Image(
-                  image: AssetImage('assets/product_details/illus.png'),
-                ),
-              ),
-              const _Text(
-                'Your first buyers are on their way',
-                _Styles.headline,
-                left: 25.5,
-                top: 925.8,
-                width: 368,
-              ),
-              const _Text(
-                'No views or orders yet. Share the listing to speed\n'
-                'things up.',
-                _Styles.perfBody,
-                left: 25.5,
-                top: 945.4,
-                width: 368,
-              ),
-              Positioned(
-                left: 143,
-                top: 992,
-                width: 127,
-                height: 28,
-                child: Builder(
-                  builder: (buttonContext) => GestureDetector(
-                    key: const ValueKey('share-product'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _shareProduct(buttonContext),
-                    child: HoverPress.button(
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFC6E96D),
-                          borderRadius: BorderRadius.all(Radius.circular(14)),
-                        ),
-                        child: const Text(
-                          'Share',
-                          style: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0,
-                            color: Color(0xFF0D3B25),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const _Text(
-                'About this product',
-                _Styles.cardTitle,
-                left: 46.5,
-                top: 1072.2,
-              ),
-              if (product == null)
-                const _Text(
-                  'Farm-fresh tomatoes, hand-picked every\n'
-                  'morning from our fields in Salem, Firm, juicy\n'
-                  'and packed with care.',
-                  _Styles.aboutBody,
-                  left: 46,
-                  top: 1110.3,
-                )
-              else
-                _Text(
-                  description,
-                  _Styles.aboutBody,
-                  left: 46,
-                  top: 1110.3,
-                  width: 316,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                ),
-              const _Text(
-                'How buyers get orders',
-                _Styles.cardTitle,
-                left: 47,
-                top: 1234.7,
-              ),
-              const _Tile('tile_pickup', left: 46, top: 1275),
-              const _Tile('tile_delivery', left: 46, top: 1333),
-              const _Text(
-                'Buyer Pickup',
-                _Styles.buyerTitle,
-                left: 91,
-                top: 1276.2,
-              ),
-              const _Text(
-                'Buyers collect from your location',
-                _Styles.buyerSub,
-                left: 91,
-                top: 1293.1,
-              ),
-              const _Text(
-                'Delivery',
-                _Styles.buyerTitle,
-                left: 91,
-                top: 1334.2,
-              ),
-              const _Text(
-                'You delivery to the buyer',
-                _Styles.buyerSub,
-                left: 90.5,
-                top: 1351.6,
-              ),
-              Positioned(
-                left: 47,
-                top: 1321,
-                width: 321.5,
-                height: 1,
-                child: Container(color: const Color(0xFFECECEC)),
-              ),
-              _Toggle(
-                key: const ValueKey('buyer-pickup-toggle'),
-                left: 329,
-                top: 1282,
-                isOn: _buyerPickupEnabled,
-                onTap: _toggleBuyerPickup,
-              ),
-              _Toggle(
-                key: const ValueKey('delivery-toggle'),
-                left: 329,
-                top: 1341,
-                isOn: _deliveryEnabled,
-                onTap: _toggleDelivery,
-              ),
-              Positioned(
-                left: 0,
-                top: 73,
-                child: PageHeader(
-                  title: AppStrings.trOf(context, 'Product Details'),
                 ),
               ),
             ],
@@ -930,31 +432,634 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       ),
     );
   }
-}
 
-Widget _photoFallback(BuildContext context, String category) {
-  return Container(
-    color: _categoryColor(category),
-    alignment: Alignment.center,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
+  Widget _buildBody(
+    BuildContext context, {
+    required String unit,
+    required String unitLabel,
+    required String category,
+    required String priceLabel,
+    required String description,
+    required bool hasDescription,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(
-          Icons.image_not_supported_outlined,
-          size: 56,
-          color: Color(0xCCFFFFFF),
+        _SectionCard(
+          title: AppStrings.trOf(context, 'Details'),
+          child: _DetailsGrid(
+            priceLabel: 'Price per $unit',
+            price: priceLabel,
+            category: category,
+            unitLabel: unitLabel,
+            location: SellerProfileStore.instance.displayLocation,
+          ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          AppStrings.trOf(context, 'No image'),
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xE6FFFFFF),
+        const SizedBox(height: 16),
+        _SectionCard(
+          title: AppStrings.trOf(context, 'Performance'),
+          child: _PerformanceBody(onShare: _shareProduct),
+        ),
+        const SizedBox(height: 16),
+        _SectionCard(
+          title: AppStrings.trOf(context, 'About this product'),
+          color: _C.softGreen,
+          borderColor: _C.softGreenBorder,
+          child: Text(
+            description,
+            style: hasDescription
+                ? _T.body
+                : _T.body.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: _C.muted,
+                  ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _SectionCard(
+          title: AppStrings.trOf(context, 'How buyers get orders'),
+          child: Column(
+            children: [
+              _FulfilmentRow(
+                toggleKey: const ValueKey('buyer-pickup-toggle'),
+                icon: Icons.storefront_outlined,
+                title: AppStrings.trOf(context, 'Buyer Pickup'),
+                subtitle: AppStrings.trOf(
+                  context,
+                  'Buyers collect from your location',
+                ),
+                isOn: _buyerPickupEnabled,
+                onTap: _toggleBuyerPickup,
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1, color: _C.divider),
+              ),
+              _FulfilmentRow(
+                toggleKey: const ValueKey('delivery-toggle'),
+                icon: Icons.local_shipping_outlined,
+                title: AppStrings.trOf(context, 'Delivery'),
+                subtitle: AppStrings.trOf(
+                  context,
+                  'You delivery to the buyer',
+                ),
+                isOn: _deliveryEnabled,
+                onTap: _toggleDelivery,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            Expanded(
+              child: _ActionButton(
+                key: const ValueKey('edit-product'),
+                icon: Icons.edit_outlined,
+                label: AppStrings.trOf(context, 'Edit product'),
+                background: _C.softGreen,
+                border: _C.softGreenBorder,
+                foreground: _C.deepGreen,
+                onTap: _openEditProduct,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ActionButton(
+                key: const ValueKey('delete-product'),
+                icon: Icons.delete_outline_rounded,
+                label: AppStrings.trOf(context, 'Delete product'),
+                background: _C.dangerBg,
+                border: _C.dangerBorder,
+                foreground: _C.danger,
+                onTap: _deleteProduct,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          key: const ValueKey('product-details-back'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).maybePop(),
+          child: HoverPress.button(
+            child: Container(
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  colors: [_C.deepGreen, Color(0xFF28AA59)],
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x330F4324),
+                    offset: Offset(0, 8),
+                    blurRadius: 20,
+                  ),
+                ],
+              ),
+              child: Text(
+                AppStrings.trOf(context, 'Go back to order'),
+                style: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
       ],
-    ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Collapsing header
+  //
+  // t = 1 -> fully expanded (big photo, floating back button + page title)
+  // t = 0 -> collapsed (solid bar: back, page label, thumbnail, name, price)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildMedia({
+    required Product? product,
+    required List<ProductPhoto> photos,
+    required List<String> imageUrls,
+    required String category,
+  }) {
+    if (product == null) {
+      return const Image(
+        image: AssetImage('assets/product_details/photo.png'),
+        fit: BoxFit.cover,
+      );
+    }
+    if (photos.isNotEmpty) {
+      return PageView.builder(
+        key: const ValueKey('product-details-photo-carousel'),
+        controller: _photoController,
+        itemCount: photos.length,
+        onPageChanged: (index) => setState(() => _photoIndex = index),
+        itemBuilder: (context, index) =>
+            Image.memory(photos[index].bytes, fit: BoxFit.cover),
+      );
+    }
+    if (imageUrls.isNotEmpty) {
+      return PageView.builder(
+        key: const ValueKey('product-details-photo-carousel'),
+        controller: _photoController,
+        itemCount: imageUrls.length,
+        onPageChanged: (index) => setState(() => _photoIndex = index),
+        itemBuilder: (context, index) => Image.network(
+          // Hero image is full-width, so ask the CDN for a 1000px copy that
+          // stays sharp on high-DPR screens without shipping the original.
+          optimizeProductImageUrl(imageUrls[index], width: 1000),
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            debugPrint(
+              '[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error',
+            );
+            return _photoFallback(context, category);
+          },
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            return _photoFallback(context, category, loading: true);
+          },
+        ),
+      );
+    }
+    return _photoFallback(context, category);
+  }
+
+  /// Small square thumbnail used in the collapsed bar.
+  Widget _buildThumb(
+    BuildContext context, {
+    required Product? product,
+    required String category,
+  }) {
+    Widget child;
+    if (product == null) {
+      child = const Image(
+        image: AssetImage('assets/product_details/photo.png'),
+        fit: BoxFit.cover,
+      );
+    } else if (product.photos.isNotEmpty) {
+      child = Image.memory(product.photos.first.bytes, fit: BoxFit.cover);
+    } else if (product.imageUrls.isNotEmpty) {
+      child = Image.network(
+        optimizeProductImageUrl(product.imageUrls.first, width: 160),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            ColoredBox(color: _categoryColor(category)),
+      );
+    } else {
+      child = ColoredBox(color: _categoryColor(category));
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(width: 42, height: 42, child: child),
+    );
+  }
+
+  Widget _buildCollapsingHeader(
+    BuildContext context, {
+    required double t,
+    required double topInset,
+    required Widget media,
+    required Product? product,
+    required String name,
+    required String subtitle,
+    required String priceLabel,
+    required String unit,
+    required String category,
+    required int photoCount,
+    required int activePhoto,
+  }) {
+    // Cross-fade windows.
+    final double collapsedOpacity = ((0.45 - t) / 0.3).clamp(0.0, 1.0);
+    final double expandedChromeOpacity = ((t - 0.35) / 0.4).clamp(0.0, 1.0);
+    final double indicatorOpacity = ((t - 0.5) / 0.3).clamp(0.0, 1.0);
+    final double radius = 32 * t;
+    final bool collapsed = t < 0.45;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: collapsed
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Photo hero.
+          ClipRRect(
+            key: const ValueKey('product-details-photo'),
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(radius),
+            ),
+            child: media,
+          ),
+          // Top scrim so the floating header stays legible on any photo.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: topInset + 96,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: expandedChromeOpacity,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.38),
+                        Colors.black.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Solid bar that takes over once the photo has collapsed.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: collapsedOpacity,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x1A000000),
+                        offset: Offset(0, 2),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Expanded: "Product Details" title pill.
+          Positioned(
+            left: 72,
+            top: topInset + (_toolbarHeight - 36) / 2,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: expandedChromeOpacity,
+                child: Container(
+                  height: 36,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Text(
+                    AppStrings.trOf(context, 'Product Details'),
+                    style: const TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: _C.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Collapsed: page label + thumbnail + name/category + price.
+          Positioned(
+            left: 68,
+            right: 16,
+            top: topInset,
+            height: _toolbarHeight,
+            child: IgnorePointer(
+              ignoring: collapsedOpacity < 0.5,
+              child: Opacity(
+                opacity: collapsedOpacity,
+                child: Row(
+                  children: [
+                    _buildThumb(context, product: product, category: category),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppStrings.trOf(context, 'Product Details'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 11.5,
+                              color: _C.muted,
+                            ),
+                          ),
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: _C.ink,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 11.5,
+                              color: _C.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _C.tileIcon,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: priceLabel,
+                              style: _T.price.copyWith(fontSize: 14),
+                            ),
+                            TextSpan(
+                              text: '/$unit',
+                              style: _T.unit.copyWith(fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Photo indicators (expanded only).
+          if (photoCount > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: indicatorOpacity,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        key: const ValueKey('product-photo-indicators'),
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 5,
+                        children: [
+                          for (int index = 0; index < photoCount; index++)
+                            AnimatedContainer(
+                              key: ValueKey('product-photo-indicator-$index'),
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOut,
+                              width: index == activePhoto ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: index == activePhoto
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          // Back button — always visible, restyles as the header collapses.
+          Positioned(
+            left: 16,
+            top: topInset + (_toolbarHeight - 26) / 2,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+              child: HoverPress.button(
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: Color.lerp(_C.tile, Colors.white, t),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color.fromRGBO(0, 0, 0, 0.15 * t),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    size: 14,
+                    color: _C.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Tokens
+// -----------------------------------------------------------------------------
+
+class _C {
+  static const Color ink = Color(0xFF0D3B20);
+  static const Color deepGreen = Color(0xFF0F4324);
+  static const Color green = Color(0xFF2E8B4B);
+  static const Color muted = Color(0xFF82837F);
+  static const Color label = Color(0xFF858585);
+  static const Color divider = Color(0xFFECECEC);
+  static const Color cardBorder = Color(0xFFEDEDED);
+  static const Color tile = Color(0xFFF5F9EE);
+  static const Color tileIcon = Color(0xFFE3F1CC);
+  static const Color softGreen = Color(0xFFEEF6DF);
+  static const Color softGreenBorder = Color(0xFFD1DEBC);
+  static const Color lime = Color(0xFFC6E96D);
+  static const Color danger = Color(0xFFD34B3D);
+  static const Color dangerBg = Color(0xFFFFE9E4);
+  static const Color dangerBorder = Color(0xFFEBCFC9);
+}
+
+class _T {
+  static const TextStyle name = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 24,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: _C.ink,
+  );
+  static const TextStyle price = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.5,
+    color: _C.ink,
+  );
+  static const TextStyle unit = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 13,
+    color: _C.muted,
+  );
+  static const TextStyle subtitle = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 14,
+    color: _C.muted,
+  );
+  static const TextStyle sectionTitle = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: Colors.black,
+  );
+  static const TextStyle rowLabel = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 12.5,
+    color: _C.label,
+  );
+  static const TextStyle rowValue = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 15,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+    color: _C.ink,
+  );
+  static const TextStyle body = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 14.5,
+    height: 1.5,
+    letterSpacing: 0.2,
+    color: Color(0xFF5E6653),
+  );
+  static const TextStyle headline = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    color: Color(0xFF0F2418),
+  );
+  static const TextStyle perfBody = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 13,
+    height: 1.45,
+    color: Color(0xFF8A9690),
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Pieces
+// -----------------------------------------------------------------------------
+
+Widget _photoFallback(
+  BuildContext context,
+  String category, {
+  bool loading = false,
+}) {
+  return Container(
+    color: _categoryColor(category),
+    alignment: Alignment.center,
+    child: loading
+        ? const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: Color(0xE6FFFFFF),
+            ),
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.image_not_supported_outlined,
+                size: 56,
+                color: Color(0xCCFFFFFF),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppStrings.trOf(context, 'No image'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xE6FFFFFF),
+                ),
+              ),
+            ],
+          ),
   );
 }
 
@@ -969,290 +1074,461 @@ Color _categoryColor(String category) {
   }
 }
 
-class _DynamicPrice extends StatelessWidget {
-  const _DynamicPrice({required this.price, required this.unit});
+class _TitleBlock extends StatelessWidget {
+  const _TitleBlock({
+    required this.name,
+    required this.subtitle,
+    required this.price,
+    required this.unit,
+  });
 
+  final String name;
+  final String subtitle;
   final String price;
   final String unit;
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: 283,
-      top: 428.5,
-      width: 103,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerRight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(price, style: _Styles.price),
-            const SizedBox(width: 2),
-            Text('/$unit', style: _Styles.perKg),
-          ],
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _T.name,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.inventory_2_outlined, size: 15, color: _C.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _T.subtitle,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: _C.tileIcon,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: price, style: _T.price.copyWith(fontSize: 20)),
+                TextSpan(text: ' /$unit', style: _T.unit),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.title,
+    required this.child,
+    this.color = Colors.white,
+    this.borderColor = _C.cardBorder,
+  });
+
+  final String title;
+  final Widget child;
+  final Color color;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            offset: Offset(0, 4),
+            blurRadius: 16,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: _T.sectionTitle),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailsGrid extends StatelessWidget {
+  const _DetailsGrid({
+    required this.priceLabel,
+    required this.price,
+    required this.category,
+    required this.unitLabel,
+    required this.location,
+  });
+
+  final String priceLabel;
+  final String price;
+  final String category;
+  final String unitLabel;
+  final String location;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.sell_outlined,
+                  label: priceLabel,
+                  value: price,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.eco_outlined,
+                  label: AppStrings.trOf(context, 'Category'),
+                  value: category,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.scale_outlined,
+                  label: AppStrings.trOf(context, 'Unit'),
+                  value: unitLabel,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.location_on_outlined,
+                  label: AppStrings.trOf(context, 'Pickup location'),
+                  value: location,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _C.tile,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: _C.tileIcon,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 18, color: _C.green),
+          ),
+          const SizedBox(height: 10),
+          Text(label, style: _T.rowLabel),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _T.rowValue,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PerformanceBody extends StatelessWidget {
+  const _PerformanceBody({required this.onShare});
+
+  final Future<void> Function(BuildContext buttonContext) onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const Image(
+          image: AssetImage('assets/product_details/illus.png'),
+          height: 84,
+        ),
+        const SizedBox(height: 14),
+        Text(
+          AppStrings.trOf(context, 'Your first buyers are on their way'),
+          textAlign: TextAlign.center,
+          style: _T.headline,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          AppStrings.trOf(
+            context,
+            'No views or orders yet. Share the listing to speed things up.',
+          ),
+          textAlign: TextAlign.center,
+          style: _T.perfBody,
+        ),
+        const SizedBox(height: 16),
+        Builder(
+          builder: (buttonContext) => GestureDetector(
+            key: const ValueKey('share-product'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onShare(buttonContext),
+            child: HoverPress.button(
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                decoration: BoxDecoration(
+                  color: _C.lime,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.ios_share_rounded,
+                      size: 18,
+                      color: Color(0xFF0D3B25),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppStrings.trOf(context, 'Share'),
+                      style: const TextStyle(
+                        fontFamily: 'Roboto',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0D3B25),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FulfilmentRow extends StatelessWidget {
+  const _FulfilmentRow({
+    required this.toggleKey,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.isOn,
+    required this.onTap,
+  });
+
+  final Key toggleKey;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool isOn;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: _C.tileIcon,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(icon, size: 21, color: _C.green),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 12,
+                  color: Color(0xFF848484),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        _Toggle(key: toggleKey, isOn: isOn, onTap: onTap),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.border,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color background;
+  final Color border;
+  final Color foreground;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: HoverPress.button(
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: foreground),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _Styles {
-  static const TextStyle productName = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 22,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: Color(0xFF0D3B20),
-  );
-
-  static const TextStyle price = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 21,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.5,
-    color: Color(0xFF0D3B20),
-  );
-
-  static const TextStyle perKg = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 10.5,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: Color(0xFF82837F),
-  );
-
-  static const TextStyle subtitle = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: Color(0xFF82837F),
-  );
-
-  static const TextStyle cardTitle = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: Color(0xFF000000),
-  );
-
-  static const TextStyle rowLabel = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: Color(0xFF858585),
-  );
-
-  static const TextStyle rowValue = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: Color(0xFF0D3B20),
-  );
-
-  static const TextStyle rowValueWide = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 15.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: Color(0xFF0D3B20),
-  );
-
-  static const TextStyle headline = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 12.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.5,
-    color: Color(0xFF0F2418),
-  );
-
-  static const TextStyle perfBody = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 11.5,
-    fontWeight: FontWeight.w400,
-    height: 1.43478,
-    letterSpacing: 0,
-    color: Color(0xFF95A09B),
-  );
-
-  static const TextStyle aboutBody = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 14.5,
-    fontWeight: FontWeight.w400,
-    height: 1.46552,
-    letterSpacing: 0.25,
-    color: Color(0xFF767E6A),
-  );
-
-  static const TextStyle buyerTitle = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: Color(0xFF000000),
-  );
-
-  static const TextStyle buyerSub = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 10.5,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0.25,
-    color: Color(0xFF848484),
-  );
-
-  static const TextStyle deleteLabel = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.25,
-    color: Color(0xFFD34B3D),
-  );
-
-  static const TextStyle editLabel = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.25,
-    color: Color(0xFF0F4324),
-  );
-}
-
-class _Text extends StatelessWidget {
-  const _Text(
-    this.text,
-    this.style, {
-    required this.left,
-    required this.top,
-    this.width,
-    this.maxLines,
-    this.overflow,
-    this.textAlign,
-  });
-
-  final String text;
-  final TextStyle style;
-  final double left;
-  final double top;
-  final double? width;
-  final int? maxLines;
-  final TextOverflow? overflow;
-  final TextAlign? textAlign;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget child = Text(
-      text,
-      style: style,
-      maxLines: maxLines,
-      overflow: overflow,
-      textAlign:
-          textAlign ?? (width == null ? TextAlign.start : TextAlign.center),
-    );
-    return Positioned(left: left, top: top, width: width, child: child);
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.radius, required this.shadow});
-
-  final double radius;
-  final List<BoxShadow> shadow;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(radius)),
-        border: Border.all(color: const Color(0xFFEDEDED)),
-        boxShadow: shadow,
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile(this.asset, {required this.left, required this.top});
-
-  final String asset;
-  final double left;
-  final double top;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: left,
-      top: top,
-      width: 34,
-      height: 34,
-      child: Image(image: AssetImage('assets/product_details/$asset.png')),
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-  }
-}
-
 class _Toggle extends StatelessWidget {
-  const _Toggle({
-    super.key,
-    required this.left,
-    required this.top,
-    required this.isOn,
-    required this.onTap,
-  });
+  const _Toggle({super.key, required this.isOn, required this.onTap});
 
-  final double left;
-  final double top;
   final bool isOn;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: left,
-      top: top,
-      width: 40,
-      height: 18,
-      child: Semantics(
-        toggled: isOn,
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: HoverPress.control(
-            child: AnimatedContainer(
+    return Semantics(
+      toggled: isOn,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: HoverPress.control(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            width: 50,
+            height: 30,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: isOn ? _C.green : const Color(0xFFD5DCD6),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: AnimatedAlign(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
-              decoration: BoxDecoration(
-                color: isOn ? const Color(0xFF2E8B4B) : const Color(0xFFD5DCD6),
-                borderRadius: const BorderRadius.all(Radius.circular(9)),
-              ),
-              child: AnimatedAlign(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                alignment: isOn ? Alignment.centerRight : Alignment.centerLeft,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 1.75),
-                  child: _Dot(size: 14.5, color: Colors.white),
+              alignment: isOn ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: Color(0x33000000), blurRadius: 3),
+                  ],
                 ),
               ),
             ),

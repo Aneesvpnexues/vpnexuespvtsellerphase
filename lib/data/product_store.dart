@@ -146,7 +146,12 @@ class Product {
   bool get isLocal => isLocalId(id);
 
   /// Whether [id] belongs to a product saved only on this device.
-  static bool isLocalId(String id) => id.startsWith(localIdPrefix);
+  static bool isLocalId(String id) {
+    if (id.startsWith(localIdPrefix)) return true;
+    // Seeded demo products use P<number> ids; they are local-only.
+    if (RegExp(r'^P\d+$').hasMatch(id)) return true;
+    return false;
+  }
 
   /// Serializes the product for the on-device record
   /// (`StorageKeys.productsKey`).

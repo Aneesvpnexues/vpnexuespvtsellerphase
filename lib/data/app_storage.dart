@@ -1,4 +1,4 @@
-
+﻿
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Session state ([StorageKeys.sessionKey]) is kept strictly separate from the
 /// saved business data (profile, products, registered accounts), so logging
-/// out — which only removes the session key — never touches seller data.
+/// out â€” which only removes the session key â€” never touches seller data.
 abstract final class StorageKeys {
   static const String sessionKey = 'session';
   static const String registeredUsersKey = 'registered_users';
@@ -17,7 +17,7 @@ abstract final class StorageKeys {
   /// which onboarding sections this device has already finished.
   ///
   /// Kept apart from [sessionKey] because it is business data, not session
-  /// state — but it is what lets a sign-up session resume at the first
+  /// state â€” but it is what lets a sign-up session resume at the first
   /// incomplete step after a relaunch, when there is no Firebase UID to read
   /// the same answer back from Supabase.
   static const String onboardingKey = 'onboarding_progress';
@@ -53,6 +53,9 @@ abstract final class StorageKeys {
   /// Local draft for "Report a problem" form. Preserves in-progress fields
   /// when the user leaves without submitting, so they can resume later.
   static const String reportProblemDraftKey = 'report_problem_draft';
+
+  /// Locally cached KYC document statuses (fallback when backend is unavailable).
+  static const String kycKey = 'kyc_documents';
 }
 
 /// Minimal synchronous-read / async-write key-value surface the stores
@@ -109,3 +112,4 @@ class AppStorage implements KeyValueStore {
   @override
   Future<bool> remove(String key) => _prefs.remove(key);
 }
+

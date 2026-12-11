@@ -91,6 +91,12 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       setState(() {
         _loading = true;
         _loadError = null;
+        // Show last known statuses immediately (local cache / in-memory store).
+        if (_documents.isEmpty && KycStore.instance.loaded) {
+          for (final KycDocumentInfo doc in KycStore.instance.documents) {
+            _documents[doc.slot] = doc;
+          }
+        }
       });
     }
 
@@ -117,10 +123,22 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       });
     } catch (error) {
       if (!mounted) return;
-      _loadError = _messageOf(
-        error,
-        fallback: 'Could not load your KYC status. Click the refresh icon to try again.',
-      );
+      // Fall back to locally cached/in-memory KYC status so uploads don't "disappear".
+      final List<KycDocumentInfo> cached = KycStore.instance.documents;
+      setState(() {
+        if (_documents.isEmpty && cached.isNotEmpty) {
+          for (final KycDocumentInfo doc in cached) {
+            _documents[doc.slot] = doc;
+          }
+        }
+        _loadError = _documents.isEmpty
+            ? _messageOf(
+                error,
+                fallback:
+                    'Could not load your KYC status. Click the refresh icon to try again.',
+              )
+            : null;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -1072,6 +1090,20 @@ class _DocSheetState extends State<_DocSheet> {
         bytes[3] == 0x46; // F
   }
 
+  String _messageForState() {
+    final bool hasImage = !_isEmpty;
+    final String docName = switch (widget.slot) {
+      KycDocumentSlot.aadhaar => 'Aadhaar',
+      KycDocumentSlot.pan => 'PAN',
+      KycDocumentSlot.business => 'Farm Ownership Certificate',
+    };
+
+    if (!hasImage) {
+      return 'Upload your $docName image below.';
+    }
+    return 'Your $docName image is shown below. Tap Edit to update it.';
+  }
+
   Widget _buildStatusBanner() {
     final KycDocumentState state =
         _document?.state ?? KycDocumentState.notSubmitted;
@@ -1166,7 +1198,7 @@ class _DocSheetState extends State<_DocSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            AppStrings.trOf(context, widget.message),
+            AppStrings.trOf(context, _messageForState()),
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),

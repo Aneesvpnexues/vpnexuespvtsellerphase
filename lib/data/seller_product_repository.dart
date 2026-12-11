@@ -1,3 +1,4 @@
+import '../services/app_environment.dart';
 import 'api_config.dart';
 import 'api_error.dart';
 import 'product_image_uploader.dart';
@@ -145,13 +146,25 @@ class SellerProductRepository {
     // flows clear the store right before this call, and an unreachable
     // backend must never cost the seller their listings.
     store.hydrateFromStorage();
-    if (!ApiConfig.hasSupabaseCredentials) return;
-    final products = await _api.fetchProducts();
-    // Database rows replace their remote copies, while products that only
-    // exist on this device are kept alongside them.
-    store.replaceAll(<Product>[
-      ...store.products.where((Product product) => product.isLocal),
-      ...products,
-    ]);
+    if (!ApiConfig.hasSupabaseCredentials) {
+      if (AppEnvironment.testOrderReadsEnabled && store.count == 0) {
+        await seedDemoProducts();
+      }
+      return;
+    }
+    try {
+      final products = await _api.fetchProducts();
+      // Database rows replace their remote copies, while products that only
+      // exist on this device are kept alongside them.
+      store.replaceAll(<Product>[
+        ...store.products.where((Product product) => product.isLocal),
+        ...products,
+      ]);
+    } catch (_) {
+      // Keep local/cached products when the remote fetch fails.
+    }
+    if (AppEnvironment.testOrderReadsEnabled && store.count == 0) {
+      await seedDemoProducts();
+    }
   }
 }

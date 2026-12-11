@@ -25,7 +25,7 @@ extension WalletPeriodLabel on WalletPeriod {
 ///
 /// All-time getters (withdrawal balance, total earned) never depend on
 /// [period]; period-scoped getters (periodEarned, periodOrders) follow the
-/// selected [WalletPeriod] â€” same filter idea as [SalesStore].
+/// selected [WalletPeriod] ΓÇö same filter idea as [SalesStore].
 class WalletStore extends ChangeNotifier {
   WalletStore();
 
@@ -49,14 +49,14 @@ class WalletStore extends ChangeNotifier {
 
   /// Fetches this seller's transactions from Supabase.
   ///
-  /// Never throws â€” on failure keeps whatever was already loaded so the
+  /// Never throws ΓÇö on failure keeps whatever was already loaded so the
   /// Profile screen stays usable offline.
   Future<void> refresh() async {
     if (_loading) return;
     _loading = true;
     try {
-      final List<Map<String, dynamic>> rows = await SupabaseProductApi()
-          .fetchTransactions();
+      final List<Map<String, dynamic>> rows =
+          await SupabaseProductApi().fetchTransactions();
       _txns = rows;
       _loaded = true;
     } catch (_) {
@@ -90,7 +90,7 @@ class WalletStore extends ChangeNotifier {
     return _period;
   }
 
-  /// Money currently withdrawable: lifetime credits − lifetime withdrawals.
+  /// Money currently withdrawable: lifetime credits ΓêÆ lifetime withdrawals.
   double get withdrawalBalance {
     double balance = 0;
     for (final Map<String, dynamic> txn in _txns) {
@@ -141,9 +141,9 @@ class WalletStore extends ChangeNotifier {
       case 1:
         return _txns.where(_isCredit).toList(growable: false);
       case 2:
-        return _txns
-            .where((Map<String, dynamic> t) => !_isCredit(t))
-            .toList(growable: false);
+        return _txns.where((Map<String, dynamic> t) => !_isCredit(t)).toList(
+          growable: false,
+        );
       default:
         return _txns;
     }
@@ -190,9 +190,7 @@ class WalletStore extends ChangeNotifier {
           now.day - (now.weekday - 1),
         );
         return _txns
-            .where(
-              (Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart),
-            )
+            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart))
             .toList(growable: false);
       case WalletPeriod.month:
         return _txns
@@ -209,23 +207,8 @@ class WalletStore extends ChangeNotifier {
     }
   }
 
-  static bool _isCredit(Map<String, dynamic> txn) {
-    final String type = (txn['type'] ?? '').toString().trim().toLowerCase();
-    if (type == 'credit' ||
-        type == 'credited' ||
-        type == 'earning' ||
-        type == 'earned') {
-      return true;
-    }
-    if (type == 'debit' ||
-        type == 'withdrawal' ||
-        type == 'withdrawn' ||
-        type == 'payout') {
-      return false;
-    }
-    // Fallback: positive credited semantics only when explicitly marked; unknown defaults to non-credit.
-    return type.contains('credit') || type.contains('earn');
-  }
+  static bool _isCredit(Map<String, dynamic> txn) =>
+      (txn['type'] ?? '').toString().trim() == 'credit';
 
   static double _amount(Map<String, dynamic> txn) {
     final Object? raw = txn['amount'];
