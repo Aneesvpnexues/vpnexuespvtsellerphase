@@ -34,16 +34,10 @@ class DeliveryDispatchResult {
   const DeliveryDispatchResult.success({
     String? deliveryOrderId,
     List<String> warnings = const <String>[],
-  }) : this._(
-         ok: true,
-         deliveryOrderId: deliveryOrderId,
-         warnings: warnings,
-       );
+  }) : this._(ok: true, deliveryOrderId: deliveryOrderId, warnings: warnings);
 
-  const DeliveryDispatchResult.failure(
-    String message, {
-    bool retryable = false,
-  }) : this._(ok: false, message: message, retryable: retryable);
+  const DeliveryDispatchResult.failure(String message, {bool retryable = false})
+    : this._(ok: false, message: message, retryable: retryable);
 
   final bool ok;
   final String? message;
@@ -106,7 +100,22 @@ class SellerOrderRepository {
     try {
       _api.setUserId(userId);
       final List<Order> remote = await _api.fetchOrders();
-      await store.setOrders(remote, authoritative: true);
+      // Locally created test orders (`#NXT...`, from the My Orders "Test
+      // order" shortcut) exist only on this device, so a refresh must keep
+      // them alongside the backend rows instead of wiping them out.
+      final Set<String> remoteIds = <String>{
+        for (final Order order in remote) order.orderId,
+      };
+      final List<Order> localTestOrders = <Order>[
+        for (final Order local in store.orders)
+          if (local.orderId.startsWith('#NXT') &&
+              !remoteIds.contains(local.orderId))
+            local,
+      ];
+      await store.setOrders(<Order>[
+        ...remote,
+        ...localTestOrders,
+      ], authoritative: true);
     } catch (error) {
       debugPrint('Could not refresh orders: $error');
       store.setLoadError('Could not refresh orders.');
@@ -517,10 +526,7 @@ class SellerOrderRepository {
     );
     final String sellerOrderId = order.orderId.trim();
     if (sellerOrderId.isNotEmpty) {
-      await OrderStore.instance.markOrder(
-        sellerOrderId,
-        OrderStatus.accepted,
-      );
+      await OrderStore.instance.markOrder(sellerOrderId, OrderStatus.accepted);
     }
     return result;
   }
@@ -545,10 +551,7 @@ class SellerOrderRepository {
     if (!result.ok) return result;
 
     final String sellerOrderId = order.orderId.trim();
-    await OrderStore.instance.markOrder(
-      sellerOrderId,
-      OrderStatus.confirmed,
-    );
+    await OrderStore.instance.markOrder(sellerOrderId, OrderStatus.confirmed);
     // Only a partner acknowledgement is mirrored to the seller backend; the
     // switched-off / buyer-pickup path keeps its original local-only behaviour.
     if (!result.skipped) {

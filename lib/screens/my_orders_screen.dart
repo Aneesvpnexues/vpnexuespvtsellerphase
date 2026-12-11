@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../data/currency.dart';
+import '../data/demo_orders.dart';
 import '../data/order_filter.dart';
 import '../data/order_date_format.dart';
 import '../data/order_store.dart';
@@ -290,6 +292,72 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     );
   }
 
+  /// Creates a local delivery order with real coordinates so the whole
+  /// seller → delivery-partner → handover flow can be tested without a
+  /// buyer-created order in the shared database.
+  ///
+  /// Ported from the `roshanth` branch. The order lives only in the local
+  /// store; [SellerOrderRepository.refresh] keeps `#NXT` orders across a
+  /// backend refresh so the test flow survives returning to this screen.
+  Future<void> _createTestOrder() async {
+    final DateTime now = DateTime.now();
+    final String suffix = now.millisecondsSinceEpoch.toString();
+    final String orderId = '#NXT${suffix.substring(suffix.length - 6)}';
+    final Order order = Order(
+      id: now.millisecondsSinceEpoch,
+      orderId: orderId,
+      buyerId: 'test-buyer-$suffix',
+      // A stable non-empty id keeps the dispatch payload valid even when the
+      // seller is signed in through a local/dev session.
+      sellerId: 'seller-app-test',
+      totalAmount: 349,
+      deliveryCharges: 29,
+      status: OrderStatus.pending,
+      pickupType: PickupType.delivery,
+      buyerNote: 'Sample test order created from the seller app.',
+      buyerName: 'Test Customer',
+      buyerLocation: 'Anna Nagar, Chennai',
+      buyerPhone: '+919876543210',
+      buyerLatitude: 13.0850,
+      buyerLongitude: 80.2101,
+      createdAt: now,
+      updatedAt: now,
+      items: <OrderItem>[
+        OrderItem(
+          id: 1,
+          orderId: 1,
+          productId: 1,
+          quantity: 2,
+          unit: 'kg',
+          rate: 160,
+          totalPrice: 320,
+          productName: 'Sample Tomatoes',
+          imageUrl: DemoOrders.tomatoes,
+        ),
+      ],
+    );
+
+    // addOrder inserts into the store synchronously; only its status
+    // persistence save is async, and that save is fire-and-forget by design
+    // (see OrderStore._saveStatuses) — it must not block opening the order.
+    unawaited(OrderStore.instance.addOrder(order));
+    if (!mounted) return;
+    setState(() {
+      _filter = OrderFilter.all;
+      _searchQuery = '';
+      _searchController.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Test order created. Slide to accept to send it to the delivery '
+          'partner.',
+        ),
+      ),
+    );
+    _openOrder(_Order(order));
+  }
+
   @override
   Widget build(BuildContext context) {
     final orders = _visibleOrders;
@@ -531,6 +599,22 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       ),
                   ],
                 ),
+              ),
+            ),
+
+            // Test-order shortcut: floats above the bottom navigation so the
+            // seller can create a delivery order on any device.
+            Positioned(
+              right: 18,
+              bottom: 96,
+              child: FloatingActionButton.extended(
+                key: const ValueKey<String>('create-test-order-button'),
+                heroTag: 'seller-test-order',
+                onPressed: _createTestOrder,
+                backgroundColor: AppColors.darkCard,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Test order'),
               ),
             ),
 
