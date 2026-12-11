@@ -8,7 +8,10 @@ STATUS
 ------
 Root cause confirmed. Source fix is already present at HEAD and is now locked
 by regression tests. The dead static buyer card has been removed. A fresh
-release APK is being built and will be verified on a physical Android phone.
+release APK was built from HEAD and both hand-offs were verified on the
+Android emulator (see DEVICE VERIFICATION). The connected physical Redmi was
+in active use by its owner, so the final QA re-test on a physical phone is
+still recommended before closing the tickets.
 
 ROOT CAUSE
 ----------
@@ -62,6 +65,23 @@ CHANGES COMMITTED
 a4bd3de  docs: correct BUG-010 verification package id
          - Corrected the adb launch command to com.example.seller_app.
 
+482a688  docs: add 2026-12-11 BUG-010 work log
+         - This file.
+
+8ea4f53  feat: port test order creation from roshanth to hajith
+         - Checked every local/remote branch tip for test-order creation:
+           only roshanth / origin/roshanth had an in-app "Test order"
+           button (_createTestOrder in my_orders_screen.dart).
+         - Ported that shortcut to hajith's My Orders screen: creates a
+           local #NXT delivery order (Test Customer, Anna Nagar,
+           +919876543210, Sample Tomatoes) and opens its details.
+         - SellerOrderRepository.refresh now preserves local #NXT orders
+           across backend refreshes instead of wiping them.
+         - Added test/test_order_creation_test.dart (also re-verifies the
+           tel:/sms: hand-offs for the created order).
+         - This shortcut produced the order used for the emulator
+           verification below, which is how BUG-011 was exercised.
+
 TESTS
 -----
 flutter test test/order_details_buyer_test.dart
@@ -77,26 +97,47 @@ flutter analyze
 Result: no new issues (six pre-existing warnings/infos remain: clearAll
 visible-for-testing, and print calls in auth_flow.dart).
 
+flutter test test/test_order_creation_test.dart
+test/seller_order_repository_refresh_test.dart
+test/order_details_buyer_test.dart
+
+Result: all passed. (test/order_item_count_parity_test.dart has one
+pre-existing failure — empty order store — confirmed identical on the
+pre-change tree; unrelated to this work.)
+
 DEVICE VERIFICATION
 -------------------
-Build in progress:
+Build (demo release, includes 8ea4f53):
   flutter build apk --release --dart-define=APP_DEMO_BUILD=true
+  -> build/app/outputs/flutter-apk/app-release.apk (67.6 MB)
+  APK verified to contain buyer-call-button / buyer-message-button and the
+  failure SnackBar strings; AndroidManifest tel/sms <queries> intact.
 
-Connected physical device detected:
-  Redmi 2201116SG, Android 13
+Emulator (Pixel_4a, Android 17, Google Dialer + Google Messages):
+  1. Installed the new APK, logged in with 9876543210 / OTP 123123.
+  2. Orders -> "+ Test order" button -> created #NXT123485 and opened its
+     Order Details directly (live data, today's date — not the old sample).
+  3. BUG-011 Message tap: logcat shows
+       VIEW dat=sms:... -> com.google.android.apps.messaging
+     Messages opened the conversation screen:
+       "Texting with +91 98765 43210 (SMS/MMS)"
+     (Bugle's first-run provisioning made its window render slowly on the
+     emulator; the resumed activity and UI tree confirm the hand-off.)
+  4. BUG-010 Call tap: Google Dialer opened (topResumedActivity =
+     com.google.android.dialer MainActivity) with "+91 98765 43210"
+     prefilled. No call was placed.
 
-Pending steps:
-  1. Install the new release APK on the phone.
-  2. Log in with 9876543210 / OTP 123123.
-  3. Open Orders -> an order with a buyer phone -> Buyer Details.
-  4. Tap Call: the dialer must open with that buyer's number.
-  5. Tap Message: the SMS composer must open with that buyer's number.
-  6. Capture logcat if either hand-off fails.
+Physical Redmi 2201116SG (Android 13) was connected but in active use by
+its owner, so it was left untouched. Recommend one QA pass on a physical
+phone with the new APK before closing BUG-010/BUG-011.
 
 ACCEPTANCE
 ----------
-BUG-010 and BUG-011 close only after the new APK opens the dialer and SMS
-composer on the physical phone with the selected order's buyer number.
+BUG-010 and BUG-011 are fixed in current source and verified on the
+emulator: both buttons hand the selected order's buyer number to the
+dialer / SMS composer. Close after QA re-tests the attached APK (the
+previous report's screenshots show the old #NX4582 sample screen, which
+this build no longer produces).
 
 NOTES
 -----
