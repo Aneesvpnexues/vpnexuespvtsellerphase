@@ -22,6 +22,7 @@ import '../widgets/bottom_nav_bar.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/product_image_view.dart';
+import '../widgets/sales_analytics_chart.dart';
 import 'my_products_screen.dart';
 
 /// Seller Home dashboard — static replica of Zeplin
@@ -375,8 +376,47 @@ class _HeaderButton extends StatelessWidget {
   }
 }
 
-class _ActiveOrdersCard extends StatelessWidget {
+class _ActiveOrdersCard extends StatefulWidget {
   const _ActiveOrdersCard();
+
+  @override
+  State<_ActiveOrdersCard> createState() => _ActiveOrdersCardState();
+}
+
+class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProviderStateMixin {
+  late AnimationController _floatController;
+  late Animation<double> _floatAnimation;
+  late AnimationController _pulseController;
+  bool _hasNewOrder = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4200),
+    )..repeat(reverse: true);
+    _floatAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    );
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
+
+    // Simulate new order arrival
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _hasNewOrder = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _floatController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -433,11 +473,16 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    '$activeCount ${AppStrings.trOf(context, 'active orders')}',
-                    style: AppTextStyles.homeHeroBig.copyWith(height: 1.2),
-                    maxLines: 1,
-                    softWrap: false,
+                  child: TweenAnimationBuilder<int>(
+                    tween: IntTween(begin: 0, end: activeCount),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => Text(
+                      '$value ${AppStrings.trOf(context, 'active orders')}',
+                      style: AppTextStyles.homeHeroBig.copyWith(height: 1.2),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
                   ),
                 ),
               ),
@@ -463,44 +508,46 @@ class _ActiveOrdersCard extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => goToOrders(context),
-                  child: Container(
-                    padding: const EdgeInsets.only(
-                      left: 12,
-                      right: 6,
-                      top: 6,
-                      bottom: 6,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.darkCard,
-                      borderRadius: BorderRadius.all(Radius.circular(19)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          AppStrings.trOf(context, 'View orders'),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            height: 1.2,
+                  child: HoverPress.button(
+                    child: Container(
+                      padding: const EdgeInsets.only(
+                        left: 12,
+                        right: 6,
+                        top: 6,
+                        bottom: 6,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AppColors.darkCard,
+                        borderRadius: BorderRadius.all(Radius.circular(19)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppStrings.trOf(context, 'View orders'),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              height: 1.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 18,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            color: AppColors.limeLight,
-                            shape: BoxShape.circle,
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 18,
+                            height: 18,
+                            decoration: const BoxDecoration(
+                              color: AppColors.limeLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_forward,
+                              size: 12,
+                              color: AppColors.darkCard,
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.arrow_forward,
-                            size: 12,
-                            color: AppColors.darkCard,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -508,67 +555,102 @@ class _ActiveOrdersCard extends StatelessWidget {
               Positioned(
                 right: 10,
                 bottom: 17,
-                child: Container(
-                  width: 126,
-                  height: 21,
-                  padding: const EdgeInsets.only(left: 8, right: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xC2DAEFB8),
-                    borderRadius: const BorderRadius.all(Radius.circular(14)),
-                    border: Border.all(color: const Color(0x63CDEB6B)),
+                child: GestureDetector(
+                  onTap: () => setState(() => _hasNewOrder = !_hasNewOrder),
+                  child: Container(
+                    height: 21,
+                    padding: const EdgeInsets.only(left: 8, right: 6),
+                    decoration: BoxDecoration(
+                      color: _hasNewOrder
+                          ? const Color(0xE6DAEFB8)
+                          : const Color(0xC2DAEFB8),
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      border: Border.all(color: const Color(0x63CDEB6B)),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_hasNewOrder)
+                            ScaleTransition(
+                              scale: _pulseController.drive(
+                                Tween(begin: 1.0, end: 1.28).chain(
+                                  CurveTween(curve: Curves.easeInOut),
+                                ),
+                              ),
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.darkCard,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            )
+                          else
+                            const _WaitingDot(),
+                          const SizedBox(width: 5),
+                          Text(
+                            AppStrings.trOf(
+                                context,
+                                _hasNewOrder
+                                    ? '1 new order'
+                                    : 'Waiting for your response'),
+                            style: const TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF030302),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const _WaitingDot(),
-                        const SizedBox(width: 5),
-                        Text(
-                          AppStrings.trOf(context, 'Waiting for your response'),
-                          style: const TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF030302),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _floatAnimation,
+                builder: (context, child) {
+                  final offset = math.sin(_floatAnimation.value * 2 * math.pi) * 4;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: 281,
+                        top: 30 + offset,
+                        child: Transform.rotate(
+                          angle: (20 + (offset * 0.25)) * math.pi / 180,
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.all(Radius.circular(10)),
+                            child: Image.asset(
+                              'assets/order/ic_hero_box_dark.png',
+                              key: const Key('home-hero-tile-dark'),
+                              width: 48,
+                              height: 48,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 281,
-                top: 30,
-                child: Transform.rotate(
-                  angle: 20 * math.pi / 180,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.all(Radius.circular(10)),
-                    child: Image.asset(
-                      'assets/order/ic_hero_box_dark.png',
-                      key: const Key('home-hero-tile-dark'),
-                      width: 48,
-                      height: 48,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 261,
-                top: 52,
-                child: Transform.rotate(
-                  angle: -12 * math.pi / 180,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.all(Radius.circular(10)),
-                    child: Image.asset(
-                      'assets/order/ic_hero_box_white.png',
-                      key: const Key('home-hero-tile-white'),
-                      width: 48,
-                      height: 48,
-                    ),
-                  ),
-                ),
+                      ),
+                      Positioned(
+                        left: 261,
+                        top: 52 - offset,
+                        child: Transform.rotate(
+                          angle: (-12 - (offset * 0.25)) * math.pi / 180,
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.all(Radius.circular(10)),
+                            child: Image.asset(
+                              'assets/order/ic_hero_box_white.png',
+                              key: const Key('home-hero-tile-white'),
+                              width: 48,
+                              height: 48,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -642,7 +724,7 @@ class _HomeProducts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 25),
       itemCount: products.length,
       separatorBuilder: (context, index) => const SizedBox(width: 18),
-      itemBuilder: (context, index) => _ProductCard(product: products[index]),
+      itemBuilder: (context, index) => _ProductCard(product: products[index], index: index),
     );
   }
 }
@@ -741,133 +823,174 @@ class _EmptyHomeProducts extends StatelessWidget {
   }
 }
 
-class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product});
+class _ProductCard extends StatefulWidget {
+  const _ProductCard({required this.product, required this.index});
 
   final Product product;
+  final int index;
+
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    _animation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    Future.delayed(Duration(milliseconds: widget.index * 60), () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      key: ValueKey('home-product-${product.id}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => goToProductDetails(context, product: product),
-      child: Container(
-        width: 144,
-        height: 204,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: _categoryColor(product.category),
-          borderRadius: const BorderRadius.all(Radius.circular(26)),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ProductImageView(
-              product: product,
-            ),
-            Positioned(
-              right: 10,
-              top: 8,
-              child: AnimatedBuilder(
-                animation: SellerProfileStore.instance,
-                builder: (context, _) => Container(
-                  height: 22,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
+    return FadeTransition(
+      opacity: _animation,
+      child: SlideTransition(
+        position: _animation.drive(Tween(begin: const Offset(0, 0.1), end: Offset.zero)),
+        child: GestureDetector(
+          key: ValueKey('home-product-${widget.product.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => goToProductDetails(context, product: widget.product),
+          child: HoverPress.button(
+            child: Container(
+              width: 144,
+              height: 204,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: _categoryColor(widget.product.category),
+                borderRadius: const BorderRadius.all(Radius.circular(26)),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ProductImageView(
+                    product: widget.product,
                   ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xD6CDEB6B),
-                    borderRadius: BorderRadius.all(Radius.circular(30)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x40000000),
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: 11,
-                        color: Color(0xFF144326),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        SellerProfileStore.instance.shortLocation,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1.0,
-                          color: Color(0xFF144326),
+                  Positioned(
+                    right: 10,
+                    top: 8,
+                    child: AnimatedBuilder(
+                      animation: SellerProfileStore.instance,
+                      builder: (context, _) => Container(
+                        height: 22,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: Color(0xD6CDEB6B),
+                          borderRadius: BorderRadius.all(Radius.circular(30)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x40000000),
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.location_on,
+                              size: 11,
+                              color: Color(0xFF144326),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              SellerProfileStore.instance.shortLocation,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                height: 1.0,
+                                color: Color(0xFF144326),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      height: 68,
+                      padding: const EdgeInsets.only(
+                        left: 13,
+                        right: 6,
+                        top: 4,
+                        bottom: 10,
+                      ),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x1A000000), Color(0xB3000000)],
+                        ),
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(26),
+                          bottomRight: Radius.circular(26),
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.product.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.product.quantityLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xDBFFFFFF),
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                height: 68,
-                padding: const EdgeInsets.only(
-                  left: 13,
-                  right: 6,
-                  top: 4,
-                  bottom: 10,
-                ),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x1A000000), Color(0xB3000000)],
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(26),
-                    bottomRight: Radius.circular(26),
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        product.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          height: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        product.quantityLabel,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xDBFFFFFF),
-                          height: 1.0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -885,20 +1008,90 @@ Color _categoryColor(String category) {
   }
 }
 
-class _SalesCard extends StatelessWidget {
+class _SalesCard extends StatefulWidget {
   const _SalesCard();
+
+  @override
+  State<_SalesCard> createState() => _SalesCardState();
+}
+
+class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
+  late AnimationController _tabController;
+  late AnimationController _ringController;
+  late AnimationController _countController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
+    _ringController = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    _countController = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+    _ringController.forward();
+    _countController.forward();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _ringController.dispose();
+    _countController.dispose();
+    super.dispose();
+  }
 
   static String _totalSalesLabel(WalletPeriod period) {
     switch (period) {
-      case WalletPeriod.today:
-        return 'Total sales today';
-      case WalletPeriod.week:
-        return 'Total sales this week';
-      case WalletPeriod.month:
-        return 'Total sales this month';
-      case WalletPeriod.year:
-        return 'Total sales this year';
+      case WalletPeriod.today: return 'Total sales today';
+      case WalletPeriod.week: return 'Total sales this week';
+      case WalletPeriod.month: return 'Total sales this month';
+      case WalletPeriod.year: return 'Total sales this year';
     }
+  }
+
+  void _showSettingsModal() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sales Analytics & Settings', style: AppTextStyles.homeSection),
+            const SizedBox(height: 16),
+            const Text('Interactive Trend Chart:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const SalesAnalyticsChart(dataPoints: [10, 25, 40, 30, 60, 85, 100]),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Enable Smooth Animations', style: TextStyle(fontWeight: FontWeight.w500)),
+                Switch(
+                  value: true,
+                  onChanged: (val) {},
+                  activeThumbColor: AppColors.primary,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.darkCard,
+                minimumSize: const Size(double.infinity, 48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -913,14 +1106,9 @@ class _SalesCard extends StatelessWidget {
         final WalletStore store = WalletStore.instance;
         final WalletPeriod period = store.period;
         final String countryCode = GeoService.instance.countryCode ?? 'IN';
-        // Sales amount comes from credited wallet transactions; fall back to
-        // delivered order totals when transactions are not available.
         final double walletSales = store.earnedIn(period);
-        final double orderSales =
-            OrderStore.instance.deliveredSalesForPeriod(period);
+        final double orderSales = OrderStore.instance.deliveredSalesForPeriod(period);
         final double totalSales = walletSales > 0 ? walletSales : orderSales;
-        // Order counts follow the selected period (created in that period),
-        // grouped by current live order status.
         final counts = OrderStore.instance.dashboardCountsForPeriod(period);
         final int orders = counts.total;
         final int complete = counts.complete;
@@ -928,132 +1116,146 @@ class _SalesCard extends StatelessWidget {
         final int tracked = complete + progressCount;
         final double percent = tracked == 0 ? 0.0 : complete / tracked;
 
-        return Container(
-          width: 362,
-          height: 185,
-          decoration: const BoxDecoration(
-            color: AppColors.darkCard,
-            borderRadius: BorderRadius.all(Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x40000000),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -40,
-                bottom: -50,
-                child: Container(
-                  width: 200,
-                  height: 200,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+        return GestureDetector(
+          onTap: _showSettingsModal,
+          child: Container(
+            width: 362,
+            height: 185,
+            decoration: const BoxDecoration(
+              color: AppColors.darkCard,
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -40,
+                  bottom: -50,
+                  child: Container(
+                    width: 200,
+                    height: 200,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [Color(0x2ECDEB6B), Color(0x00CDEB6B)],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 14,
-                right: 14,
-                top: 12,
-                child: _SalesSegmentTrack(
-                  period: period,
-                  onChanged: (value) => WalletStore.instance.period = value,
-                ),
-              ),
-              Positioned(
-                left: 14,
-                right: 78,
-                top: 52,
-                child: Text(
-                  AppStrings.trOf(context, _totalSalesLabel(period)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xA1FFFFFF),
-                    height: 1.0,
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  top: 12,
+                  child: _SalesSegmentTrack(
+                    period: period,
+                    onChanged: (value) {
+                      setState(() {
+                        WalletStore.instance.period = value;
+                        _ringController.reset();
+                        _ringController.forward();
+                        _countController.reset();
+                        _countController.forward();
+                      });
+                    },
                   ),
                 ),
-              ),
-              Positioned(
-                left: 13,
-                right: 78,
-                top: 66,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
+                Positioned(
+                  left: 14,
+                  right: 78,
+                  top: 52,
                   child: Text(
-                    formatCurrency(totalSales, countryCode: countryCode),
+                    AppStrings.trOf(context, _totalSalesLabel(period)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.limeLight,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xA1FFFFFF),
                       height: 1.0,
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 14,
-                right: 78,
-                top: 104,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _SalesTrendPill(
-                    delta: '${(percent * 100).round()}%',
-                    label: AppStrings.trOf(context, 'completed'),
+                Positioned(
+                  left: 13,
+                  right: 78,
+                  top: 66,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formatCurrency(totalSales, countryCode: countryCode),
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.limeLight,
+                        height: 1.0,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 14,
-                top: 52,
-                child: _ProgressRing(percent: percent, size: 56),
-              ),
-              Positioned(
-                left: 14,
-                right: 14,
-                top: 136,
-                child: Container(height: 1, color: const Color(0x26CDEB6B)),
-              ),
-              Positioned(
-                left: 14,
-                top: 146,
-                child: _SalesStat(
-                  number: '$orders',
-                  label: AppStrings.trOf(context, 'Orders'),
-                  dot: Colors.white,
+                Positioned(
+                  left: 14,
+                  right: 78,
+                  top: 104,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _SalesTrendPill(
+                      delta: '${(percent * 100).round()}%',
+                      label: AppStrings.trOf(context, 'completed'),
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                left: 121,
-                top: 146,
-                child: _SalesStat(
-                  number: '$complete',
-                  label: AppStrings.trOf(context, 'Complete'),
-                  dot: AppColors.limeLight,
-                  leadingBar: true,
+                Positioned(
+                  right: 14,
+                  top: 52,
+                  child: AnimatedBuilder(
+                    animation: _ringController,
+                    builder: (context, child) => _ProgressRing(percent: percent * _ringController.value, size: 56),
+                  ),
                 ),
-              ),
-              Positioned(
-                left: 228,
-                top: 146,
-                child: _SalesStat(
-                  number: '$progressCount',
-                  label: AppStrings.trOf(context, 'Progress'),
-                  dot: const Color(0xFFE9B949),
-                  leadingBar: true,
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  top: 136,
+                  child: Container(height: 1, color: const Color(0x26CDEB6B)),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 14,
+                  top: 146,
+                  child: _SalesStat(
+                    number: '$orders',
+                    label: AppStrings.trOf(context, 'Orders'),
+                    dot: Colors.white,
+                  ),
+                ),
+                Positioned(
+                  left: 121,
+                  top: 146,
+                  child: _SalesStat(
+                    number: '$complete',
+                    label: AppStrings.trOf(context, 'Complete'),
+                    dot: AppColors.limeLight,
+                    leadingBar: true,
+                  ),
+                ),
+                Positioned(
+                  left: 228,
+                  top: 146,
+                  child: _SalesStat(
+                    number: '$progressCount',
+                    label: AppStrings.trOf(context, 'Progress'),
+                    dot: const Color(0xFFE9B949),
+                    leadingBar: true,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
