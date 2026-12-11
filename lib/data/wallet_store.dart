@@ -101,16 +101,22 @@ class WalletStore extends ChangeNotifier {
   // Period-scoped (follows [period])
   // ---------------------------------------------------------------------------
 
-  double get periodEarned {
+  double get periodEarned => earnedIn(_period);
+
+  /// Number of credited orders inside the selected period.
+  int get periodOrders => ordersIn(_period);
+
+  /// Credited earnings for [period], independent of the selected [period].
+  double earnedIn(WalletPeriod period) {
     double sum = 0;
-    for (final Map<String, dynamic> txn in _periodTxns) {
+    for (final Map<String, dynamic> txn in _txnsIn(period)) {
       if (_isCredit(txn)) sum += _amount(txn);
     }
     return sum;
   }
 
-  /// Number of credited orders inside the selected period.
-  int get periodOrders => _periodTxns.where(_isCredit).length;
+  /// Number of credited orders for [period], independent of [period].
+  int ordersIn(WalletPeriod period) => _txnsIn(period).where(_isCredit).length;
 
   // ---------------------------------------------------------------------------
   // Transactions list (WalletPage filters)
@@ -136,9 +142,11 @@ class WalletStore extends ChangeNotifier {
   /// an in-progress-order source exists. Callers hide the line at 0.
   double get pendingFromOrders => 0;
 
-  List<Map<String, dynamic>> get _periodTxns {
+  List<Map<String, dynamic>> get _periodTxns => _txnsIn(_period);
+
+  List<Map<String, dynamic>> _txnsIn(WalletPeriod period) {
     final DateTime now = DateTime.now();
-    switch (_period) {
+    switch (period) {
       case WalletPeriod.week:
         final DateTime weekStart = DateTime(
           now.year,
