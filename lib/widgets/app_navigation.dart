@@ -129,9 +129,7 @@ void goToOrdersRoot(
     // The confirmation screen may be the first place the seller actually
     // completes the order; stamp it before dropping back to the list.
     // markDelivered is a no-op when the details slide already did so.
-    unawaited(
-      SellerOrderRepository.instance.markDelivered(completedOrderId),
-    );
+    unawaited(SellerOrderRepository.instance.markDelivered(completedOrderId));
   }
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
@@ -219,27 +217,43 @@ void goToOrderPickupCode(
 /// pickup code has been entered, recording the sale into [SalesStore] so
 /// the home Sales Overview reflects the purchase.
 ///
-/// [order] carries the real total and line count when the caller has it;
-/// without it the sale falls back to [amount]/[itemsCount] and the screen
-/// keeps its design-copy defaults.
+/// [order] carries the real total and line count when the caller has it,
+/// and the sale is always attributed to the order's own id. Without an
+/// [order] the sale falls back to [amount]/[itemsCount] under [orderId];
+/// with neither, nothing is recorded. An order whose lines were not
+/// loaded prices from its stored totals, mirroring the repository guard.
 void goToOrderConfirmation(
   BuildContext context, {
-  double amount = 2840,
-  int itemsCount = 3,
-  String orderId = '#NX4582',
+  double? amount,
+  int? itemsCount,
+  String orderId = '',
   DateTime? dateTime,
   Order? order,
 }) {
-  SalesStore.instance.recordSale(
-    amount: order?.finalTotal ?? amount,
-    itemsCount: order?.itemCount ?? itemsCount,
-    orderId: orderId,
-    dateTime: dateTime ?? DateTime.now(),
-  );
+  final String resolvedOrderId = order?.orderId.isNotEmpty == true
+      ? order!.orderId
+      : orderId;
+  final double resolvedAmount = order != null
+      ? (order.items.isNotEmpty
+            ? order.finalTotal
+            : order.totalAmount + order.deliveryCharges)
+      : (amount ?? 0);
+  final int resolvedItemsCount = order?.items.isNotEmpty == true
+      ? order!.itemCount
+      : (itemsCount ?? order?.itemCount ?? 0);
+  if (resolvedOrderId.isNotEmpty) {
+    SalesStore.instance.recordSale(
+      amount: resolvedAmount,
+      itemsCount: resolvedItemsCount,
+      orderId: resolvedOrderId,
+      dateTime: dateTime ?? DateTime.now(),
+    );
+  }
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),
-      builder: (_) => OrderConfirmationScreen(orderId: orderId, order: order),
+      builder: (_) =>
+          OrderConfirmationScreen(orderId: resolvedOrderId, order: order),
     ),
   );
 }
