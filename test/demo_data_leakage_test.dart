@@ -32,6 +32,7 @@ void main() {
   test('Permitted development configuration can use demo fixtures', () async {
     AppEnvironment.debugForceTestOrderReads = true; // Dev-like
     
+    // Explicitly call the function since it's no longer called automatically
     await seedDemoProducts();
     
     expect(ProductStore.instance.count, greaterThan(0), reason: 'Demo products should be seeded in dev mode');

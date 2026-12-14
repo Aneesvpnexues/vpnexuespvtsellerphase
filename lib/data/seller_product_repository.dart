@@ -1,4 +1,3 @@
-import '../services/app_environment.dart';
 import 'api_config.dart';
 import 'api_error.dart';
 import 'product_image_uploader.dart';
@@ -147,9 +146,6 @@ class SellerProductRepository {
     // backend must never cost the seller their listings.
     store.hydrateFromStorage();
     if (!ApiConfig.hasSupabaseCredentials) {
-      if (AppEnvironment.testOrderReadsEnabled && store.count == 0) {
-        await seedDemoProducts();
-      }
       return;
     }
     try {
@@ -162,9 +158,6 @@ class SellerProductRepository {
       ]);
     } catch (_) {
       // Keep local/cached products when the remote fetch fails.
-    }
-    if (AppEnvironment.testOrderReadsEnabled && store.count == 0) {
-      await seedDemoProducts();
     }
   }
 }

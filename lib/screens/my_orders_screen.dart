@@ -356,7 +356,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       ),
     );
     // Ensure the store has registered the new order before navigating.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     _openOrder(_Order(order));
   }

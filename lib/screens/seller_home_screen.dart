@@ -1284,7 +1284,7 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
         final double orderSales = OrderStore.instance.deliveredSalesForPeriod(
           period,
         );
-        final double totalSales = walletSales > 0 ? walletSales : orderSales;
+        final double totalSales = math.max(walletSales, orderSales);
         final _SalesWindow comparisonWindow = _SalesWindow.forPeriod(period);
         final bool usesWalletLedger = walletSales > 0;
         final double previousSales = usesWalletLedger

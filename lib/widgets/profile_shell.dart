@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 
 import '../data/kyc_store.dart';
 import '../data/order_store.dart';
@@ -373,7 +375,7 @@ class _BalanceCard extends StatelessWidget {
         final double walletEarned = store.earnedIn(store.period);
         final double orderEarned = OrderStore.instance
             .deliveredSalesForPeriod(store.period);
-        final double earned = walletEarned > 0 ? walletEarned : orderEarned;
+        final double earned = math.max(walletEarned, orderEarned);
         final int orderCount = OrderStore.instance
             .dashboardCountsForPeriod(store.period)
             .complete;

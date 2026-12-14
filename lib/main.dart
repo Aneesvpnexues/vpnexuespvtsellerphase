@@ -36,9 +36,7 @@ Future<void> main() async {
       statusBarBrightness: Brightness.light,
     ),
   );
-  if (AppEnvironment.testOrderReadsEnabled) {
-    await seedDemoProducts();
-  }
+
   runApp(const SellerApp());
   // After the first frame the notification permission dialog (Android 13+)
   // and the FCM token request can show over real UI instead of a blank

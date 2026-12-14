@@ -88,19 +88,19 @@ class SellerOrderRepository {
     if (store.sampleMode) return;
 
     if (!ApiConfig.hasSupabaseCredentials) {
-      if (AppEnvironment.testOrderReadsEnabled) {
-        store.enterSampleMode(DemoOrders.catalog);
-        return;
-      }
+      // if (AppEnvironment.testOrderReadsEnabled) {
+      //   store.enterSampleMode(DemoOrders.catalog);
+      //   return;
+      // }
       store.setLoadError('Could not reach the orders service.');
       return;
     }
     final String userId = _currentSellerId();
     if (userId.isEmpty) {
-      if (AppEnvironment.testOrderReadsEnabled) {
-        store.enterSampleMode(DemoOrders.catalog);
-        return;
-      }
+      // if (AppEnvironment.testOrderReadsEnabled) {
+      //   store.enterSampleMode(DemoOrders.catalog);
+      //   return;
+      // }
       store.setLoadError('Please sign in again to view your orders.');
       return;
     }
