@@ -10,3 +10,13 @@ Completed work
 Deferred
 - Investigating the mismatch between active order count on the Home page vs My Orders.
 - Implementing revenue indication logic (Today -> Week -> Month -> Year hierarchy).
+
+VP Nexues Seller App — 2026-12-14
+
+Completed work
+- Built release APK (`build/app/outputs/flutter-apk/app-release.apk`).
+- Fixed order item thumbnail rendering in My Orders and Order Details screens to use produce photo fallbacks when stored images are absent.
+- Driven dashboard sales and profile stats from the selected period (WalletStore period-aware stats & comparison deltas).
+- Fixed completed order identity on confirmation (BUG-013).
+- Added test value keys to EditProductScreen for improved testability and cleaned up ReviewStore dummy fallback.
+
