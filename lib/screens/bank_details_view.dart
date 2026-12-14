@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/seller_profile_store.dart';
 import '../data/supabase_product_api.dart';
+import '../services/auth_flow.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -34,14 +35,19 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final api = SupabaseProductApi();
-      api.userId = SellerProfileStore.instance.userId;
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        SellerProfileStore.instance.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+
+      final SupabaseProductApi api = SupabaseProductApi();
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) api.userId = ids.first;
 
       final accounts = <Map<String, dynamic>>[];
-      if (SellerProfileStore.instance.userId.isNotEmpty) {
-        final fetched = await api.getBankDetailsForUsers([
-          SellerProfileStore.instance.userId,
-        ]);
+      if (ids.isNotEmpty) {
+        final fetched = await api.getBankDetailsForUsers(ids);
         accounts.addAll(fetched);
       }
 

@@ -58,7 +58,9 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     try {
       final SupabaseProductApi api = SupabaseProductApi();
       final SellerProfileStore store = SellerProfileStore.instance;
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) api.userId = ids.first;
       final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
@@ -118,7 +120,13 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (id.isEmpty) return;
     try {
       final SupabaseProductApi api = SupabaseProductApi();
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+      if (ids.isNotEmpty) api.userId = ids.first;
       await api.updateActiveBankAccountId(id);
     } on ApiException catch (error) {
       // Persistence failed — put the badge back and say why, instead of
@@ -958,7 +966,9 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
 
       final SupabaseProductApi api = SupabaseProductApi();
       final SellerProfileStore store = SellerProfileStore.instance;
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) api.userId = ids.first;
       final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
@@ -985,7 +995,13 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
     if (id.isEmpty) return;
     try {
       final SupabaseProductApi api = SupabaseProductApi();
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+      if (ids.isNotEmpty) api.userId = ids.first;
       await api.updateActiveBankAccountId(id);
     } on ApiException catch (error) {
       if (mounted) {
