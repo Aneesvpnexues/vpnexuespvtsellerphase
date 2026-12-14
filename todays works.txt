@@ -19,4 +19,5 @@ Completed work
 - Driven dashboard sales and profile stats from the selected period (WalletStore period-aware stats & comparison deltas).
 - Fixed completed order identity on confirmation (BUG-013).
 - Added test value keys to EditProductScreen for improved testability and cleaned up ReviewStore dummy fallback.
-
+- Fixed test order creation issue by preventing automatic fallback to demo mode in `SellerOrderRepository` and adding a navigation delay to `MyOrdersScreen` to ensure store readiness.
+- Fixed BUG-021: Payout Delayed Ticket is not opening when clicked in Help & Support module by implementing `TicketDetailsScreen` and linking it to the ticket entry.
