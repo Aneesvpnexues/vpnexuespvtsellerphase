@@ -42,14 +42,18 @@ class PageHeader extends StatelessWidget {
           Positioned(
             left: 68,
             top: 4,
-            width: 296,
-            child: Text(
-              title,
-              key: titleKey,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-              style: AppTextStyles.pageHeader,
+            width: 260,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                key: titleKey,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: AppTextStyles.pageHeader,
+              ),
             ),
           ),
         ],

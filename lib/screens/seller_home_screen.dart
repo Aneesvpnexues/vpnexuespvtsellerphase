@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,6 +7,7 @@ import 'package:seller_app/screens/notifications_screen.dart';
 import '../data/api_config.dart';
 import '../data/product_store.dart';
 import '../data/currency.dart';
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/notification_store.dart';
 import '../data/seller_order_repository.dart';
@@ -25,7 +26,7 @@ import '../widgets/product_image_view.dart';
 import '../widgets/sales_analytics_chart.dart';
 import 'my_products_screen.dart';
 
-/// Seller Home dashboard — static replica of Zeplin
+/// Seller Home dashboard â€” static replica of Zeplin
 /// "Android Compact - 117" (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1adaf148b8bf14a899c54).
 ///
@@ -125,6 +126,7 @@ class _SellerHomeView extends StatelessWidget {
                                     _HeaderButton(
                                       key: const Key('home-notifications'),
                                       icon: Icons.notifications,
+                                      shakeOnTap: true,
                                       onTap: () => Navigator.of(context).push(
                                         MaterialPageRoute(
                                           builder: (_) =>
@@ -194,11 +196,7 @@ class _SellerHomeView extends StatelessWidget {
                               child: _SectionTitle('Sales Overview'),
                             ),
 
-                            Positioned(
-                              left: 25,
-                              top: 644,
-                              child: _SalesCard(),
-                            ),
+                            Positioned(left: 25, top: 644, child: _SalesCard()),
 
                             Positioned(
                               right: 25,
@@ -219,7 +217,10 @@ class _SellerHomeView extends StatelessWidget {
                                   child: Align(
                                     alignment: Alignment.centerRight,
                                     child: Padding(
-                                      padding: const EdgeInsets.only(right: 2, top: 1),
+                                      padding: const EdgeInsets.only(
+                                        right: 2,
+                                        top: 1,
+                                      ),
                                       child: _ViewAll(),
                                     ),
                                   ),
@@ -267,7 +268,10 @@ class _Greeting extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(AppStrings.trOf(context, 'Hello,'), style: AppTextStyles.homeHello.copyWith(fontSize: 14)),
+          Text(
+            AppStrings.trOf(context, 'Hello,'),
+            style: AppTextStyles.homeHello.copyWith(fontSize: 14),
+          ),
           const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -311,23 +315,90 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
+class _HeaderButton extends StatefulWidget {
   const _HeaderButton({
     super.key,
     required this.icon,
     this.onTap,
     this.badgeCount = 0,
+    this.shakeOnTap = false,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final int badgeCount;
+  final bool shakeOnTap;
+
+  @override
+  State<_HeaderButton> createState() => _HeaderButtonState();
+}
+
+class _HeaderButtonState extends State<_HeaderButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shakeController;
+  late final Animation<double> _shakeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _shakeAnimation = TweenSequence<double>([
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0, end: -0.18),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: -0.18, end: 0.16),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.16, end: -0.10),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: -0.10, end: 0.06),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.06, end: 0),
+        weight: 1,
+      ),
+    ]).animate(
+      CurvedAnimation(parent: _shakeController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeaderButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Shake when a new notification arrives (badge count increases).
+    if (widget.shakeOnTap && widget.badgeCount > oldWidget.badgeCount) {
+      _shakeController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleTap() async {
+    if (widget.shakeOnTap) {
+      await _shakeController.forward(from: 0);
+    }
+    if (!mounted) return;
+    widget.onTap?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: _handleTap,
       child: Container(
         width: 40,
         height: 40,
@@ -339,9 +410,18 @@ class _HeaderButton extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(icon, size: 21, color: AppColors.iconDark),
+            AnimatedBuilder(
+              animation: _shakeAnimation,
+              builder: (BuildContext context, Widget? child) {
+                return Transform.rotate(
+                  angle: _shakeAnimation.value,
+                  child: child,
+                );
+              },
+              child: Icon(widget.icon, size: 21, color: AppColors.iconDark),
+            ),
 
-            if (badgeCount > 0)
+            if (widget.badgeCount > 0)
               Positioned(
                 right: 2,
                 top: 1,
@@ -360,7 +440,7 @@ class _HeaderButton extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 9,
@@ -423,7 +503,10 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final activeCount = OrderStore.instance.dashboardCounts.progress;
+        final activeCount = OrderStore.instance.orders.where((Order o) {
+          final OrderStatus s = OrderStore.instance.statusOf(o.orderId, fallback: o.status);
+          return OrderFilter.active.matches(s);
+        }).length;
         final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
 
         return Container(
@@ -468,7 +551,11 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
               ),
               Positioned(
                 left: 20,
-                right: isTa ? 175 : (Localizations.localeOf(context).languageCode == 'si' ? 110 : 20),
+                right: isTa
+                    ? 175
+                    : (Localizations.localeOf(context).languageCode == 'si'
+                          ? 110
+                          : 20),
                 top: 75,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -490,6 +577,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                 left: 23,
                 top: 113,
                 right: isTa ? 175 : 23,
+                bottom: isTa ? 48 : null,
                 child: Text(
                   activeCount > 0
                       ? AppStrings.trOf(
@@ -497,18 +585,22 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                           'Review and accept to keep \nyour business growing',
                         )
                       : AppStrings.trOf(context, 'No active orders right now'),
-                  style: AppTextStyles.homeHeroDesc.copyWith(height: 1.45),
-                  maxLines: isTa ? 3 : null,
+                  style: AppTextStyles.homeHeroDesc.copyWith(
+                    height: isTa ? 1.35 : 1.45,
+                  ),
+                  maxLines: isTa ? 2 : null,
                   overflow: isTa ? TextOverflow.ellipsis : TextOverflow.clip,
                 ),
               ),
               Positioned(
                 left: 20,
-                top: 162,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => goToOrders(context),
-                  child: HoverPress.button(
+                top: isTa ? 168 : 162,
+                right: 150,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => goToOrders(context, initialFilter: OrderFilter.active),
                     child: Container(
                       padding: const EdgeInsets.only(
                         left: 12,
@@ -520,33 +612,9 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                         color: AppColors.darkCard,
                         borderRadius: BorderRadius.all(Radius.circular(19)),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            AppStrings.trOf(context, 'View orders'),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 18,
-                            height: 18,
-                            decoration: const BoxDecoration(
-                              color: AppColors.limeLight,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward,
-                              size: 12,
-                              color: AppColors.darkCard,
-                            ),
-                          ),
-                        ],
+                      // Animation starts here
+                      child: _AnimatedViewOrdersButton(
+                        text: AppStrings.trOf(context, 'View orders'),
                       ),
                     ),
                   ),
@@ -654,6 +722,109 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+/// A custom widget for the "View orders" button that animates the arrow
+/// sliding from left to right and the text fading in character by character.
+class _AnimatedViewOrdersButton extends StatefulWidget {
+  const _AnimatedViewOrdersButton({required this.text});
+
+  final String text;
+
+  @override
+  State<_AnimatedViewOrdersButton> createState() =>
+      _AnimatedViewOrdersButtonState();
+}
+
+class _AnimatedViewOrdersButtonState extends State<_AnimatedViewOrdersButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500), // Total duration
+    )..forward();
+
+    // Repeat the animation when the widget is rebuilt/re-entered
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.forward(from: 0.0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        // 1. Arrow slides from left to right (first 0.4 seconds)
+        final double arrowProgress = Curves.easeOutCubic.transform(
+          (_controller.value / 0.4).clamp(0.0, 1.0),
+        );
+        // 2. Text fades in character by character (after 0.4 seconds)
+        final double textProgress = Curves.easeInOut.transform(
+          ((_controller.value - 0.4) / 0.6).clamp(0.0, 1.0),
+        );
+
+        // Calculate how many characters should be visible
+        final int visibleChars = (widget.text.length * textProgress).round();
+        final String visibleText = widget.text.substring(0, visibleChars);
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The text appearing character by character
+            if (visibleText.isNotEmpty)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    visibleText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            // The arrow sliding in
+            const SizedBox(width: 8),
+            Transform.translate(
+              offset: Offset(-10 * (1 - arrowProgress), 0),
+              child: Opacity(
+                opacity: arrowProgress,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: const BoxDecoration(
+                    color: AppColors.limeLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward,
+                    size: 12,
+                    color: AppColors.darkCard,
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -783,7 +954,10 @@ class _EmptyHomeProducts extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     AppStrings.trOf(context, 'Start selling today'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.tabGray),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.tabGray,
+                    ),
                   ),
                 ),
               ],
@@ -1107,7 +1281,9 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
         final WalletPeriod period = store.period;
         final String countryCode = GeoService.instance.countryCode ?? 'IN';
         final double walletSales = store.earnedIn(period);
-        final double orderSales = OrderStore.instance.deliveredSalesForPeriod(period);
+        final double orderSales = OrderStore.instance.deliveredSalesForPeriod(
+          period,
+        );
         final double totalSales = walletSales > 0 ? walletSales : orderSales;
         final _SalesWindow comparisonWindow = _SalesWindow.forPeriod(period);
         final bool usesWalletLedger = walletSales > 0;

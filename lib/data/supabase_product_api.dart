@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -18,7 +18,7 @@ import '../services/edge_api.dart';
 /// Every product row is tagged with the Firebase Auth UID of the seller who
 /// created it. All reads filter by `user_id`, and all writes verify the
 /// Firebase UID matches the row owner before updating or deleting. This is
-/// backend enforcement — the frontend can never see or modify another user's
+/// backend enforcement ΓÇö the frontend can never see or modify another user's
 /// products, even if someone manually changes a product ID in the URL.
 class SupabaseProductApi {
   SupabaseProductApi({
@@ -105,7 +105,7 @@ class SupabaseProductApi {
   /// (`022_bank_lockdown.sql`), so every read/write goes through the server
   /// function, which checks that the caller owns the row it is touching.
   ///
-  /// When [updateId] is set, the existing row is updated instead — reopening
+  /// When [updateId] is set, the existing row is updated instead ΓÇö reopening
   /// the bank page and pressing Continue must not stack a duplicate row for
   /// the same account. If that row has been deleted meanwhile, the insert
   /// fallback runs so the details are never silently dropped.
@@ -137,7 +137,7 @@ class SupabaseProductApi {
         updateId: updateId,
       );
     } on ApiException catch (error) {
-      // The row was deleted since prefill — insert a fresh one instead of
+      // The row was deleted since prefill ΓÇö insert a fresh one instead of
       // dropping what the seller just typed.
       if (error.statusCode == 404 && (updateId ?? '').trim().isNotEmpty) {
         return EdgeApi.instance.bankUpsert(
@@ -375,7 +375,7 @@ class SupabaseProductApi {
   /// INSERT but must never SELECT on this table.
   ///
   /// A duplicate number answers `409` from the unique index and is surfaced
-  /// as a plain message — never as a silent success.
+  /// as a plain message ΓÇö never as a silent success.
   Future<Map<String, dynamic>> createRegistration({
     required String name,
     required String phoneE164,
@@ -440,7 +440,7 @@ class SupabaseProductApi {
   ///
   /// The seller type is chosen before the rest of the profile exists, so this
   /// patches an existing row when there is one and inserts a minimal row
-  /// (keyed by the current identity and phone number) when there is not —
+  /// (keyed by the current identity and phone number) when there is not ΓÇö
   /// never a duplicate: the row is always resolved through
   /// [_existingProfileId] first.
   Future<void> saveSellerType(String sellerType) async {
@@ -742,7 +742,7 @@ class SupabaseProductApi {
   }
 
   /// Rejects the call if no identity is available for the seller. No product
-  /// operation may run anonymously — this prevents IDOR.
+  /// operation may run anonymously ΓÇö this prevents IDOR.
   ///
   /// Auto-populates [userId] from [AuthFlow.instance.firebaseUid] so that any
   /// SupabaseProductApi instance (created in any screen) picks up the
@@ -821,7 +821,7 @@ class SupabaseProductApi {
     }
   }
 
-  /// True when [id] is a local (non-Firebase) seller scope — the pending
+  /// True when [id] is a local (non-Firebase) seller scope ΓÇö the pending
   /// registration uuid, or the local id of a debug test-auth session. Such a
   /// value must never be written into `firebase_uid`.
   static bool _isRegistrationId(String id) {
@@ -860,7 +860,7 @@ class SupabaseProductApi {
             lower.contains('could not find the') ||
             response.body.contains('PGRST204') ||
             (lower.contains('column') && lower.contains('does not exist')));
-    // The `unit` column comes from the newest migration — name it instead of
+    // The `unit` column comes from the newest migration ΓÇö name it instead of
     // the default product-id migration so the seller runs the right file.
     final bool missingUnit =
         response.statusCode == 400 &&
@@ -870,7 +870,7 @@ class SupabaseProductApi {
         response.body.contains('23503');
     // 401/403, "permission denied" or "row-level security" (SQLSTATE 42501):
     // the database's own security rules refused the statement. This does NOT
-    // automatically mean a migration is missing — re-running the SQL file is
+    // automatically mean a migration is missing ΓÇö re-running the SQL file is
     // harmless, but the real cause is usually a policy that targets another
     // role, or a request trying to read a row back from a table `anon` is
     // only allowed to write to (Prefer: return=representation).
@@ -922,12 +922,12 @@ class SupabaseProductApi {
   /// Tried in order until a row is found (see [_profileRowFor]):
   ///  1. exact [userId] match on `firebase_uid`,
   ///  2. exact [phone] match (Firebase returns E.164, e.g. `+913005557887`),
-  ///  3. rows whose digits end with the last 10 digits of [phone] — used for
+  ///  3. rows whose digits end with the last 10 digits of [phone] ΓÇö used for
   ///     display-format rows such as `+91 3005557887`, filtered in Dart so a
   ///     row from a different country code with the same last 10 digits
   ///     (e.g. `+923005557887`) is never returned,
   ///  4. exact [userId] match on `user_id`, but only when [userId] really is
-  ///     a uuid — that column is `uuid` and Postgres rejects a Firebase UID
+  ///     a uuid ΓÇö that column is `uuid` and Postgres rejects a Firebase UID
   ///     with `invalid input syntax for type uuid`.
   ///
   /// Returns the matching row, or null when the seller has no profile yet.
@@ -986,7 +986,7 @@ class SupabaseProductApi {
     }
 
     // Rows created by the Sign Up tab (before any OTP) are keyed by the
-    // pending registration id when the seller has not signed in yet — try it
+    // pending registration id when the seller has not signed in yet ΓÇö try it
     // so an onboarding finished on this device still finds its own row.
     final String registrationId = SellerProfileStore.instance.registrationId
         .trim();
@@ -1034,7 +1034,7 @@ class SupabaseProductApi {
 
   /// Fetches up to 10 `seller_profiles` rows whose `phone_number` ends with
   /// [suffix]. The result still needs [_phoneMatches] filtering: `like` only
-  /// compares the tail, so it cannot tell `+91…` from `+92…`.
+  /// compares the tail, so it cannot tell `+91ΓÇª` from `+92ΓÇª`.
   Future<List<Map<String, dynamic>>> _profileRowsEndingWith(
     String suffix,
   ) async {
@@ -1066,9 +1066,9 @@ class SupabaseProductApi {
   /// (both already digit-only).
   ///
   /// Accepts an exact match, or a match where one side is a bare national
-  /// number of at least 10 digits and the longer side ends with it — so
-  /// `+91 3005557887` matches `3005557887`, while `+91…` never matches
-  /// `+92…`.
+  /// number of at least 10 digits and the longer side ends with it ΓÇö so
+  /// `+91 3005557887` matches `3005557887`, while `+91ΓÇª` never matches
+  /// `+92ΓÇª`.
   static bool _phoneMatches(String inputDigits, Object? stored) {
     final String storedDigits = _digitsOf((stored ?? '').toString());
     if (inputDigits.isEmpty || storedDigits.isEmpty) return false;
@@ -1108,7 +1108,7 @@ class SupabaseProductApi {
   ///
   /// Returns the *most complete* row for that seller (the one with the
   /// fewest empty required fields), or null when no row exists. Older builds
-  /// saved one row per attempt, so a seller can have several — an arbitrary
+  /// saved one row per attempt, so a seller can have several ΓÇö an arbitrary
   /// `limit: 1` used to pick a half-filled row and wrongly report the bank
   /// section as incomplete.
   Future<Map<String, dynamic>?> getBankDetailsByUserId(String userId) async {
@@ -1254,7 +1254,7 @@ class SupabaseProductApi {
       // Includes the metadata-only columns (file names / status) written by
       // this phase; falls back when the database has not run 021/027 yet.
       // The fallback keeps the 021 columns and only drops `*_storage_path`
-      // (027) — never the file names / status needed to show a submitted
+      // (027) ΓÇö never the file names / status needed to show a submitted
       // document, or an uploaded Aadhaar would vanish / lose its View id.
       select:
           'user_id,aadhaar_card,pan_card,business_registration,'
@@ -1415,7 +1415,7 @@ class SupabaseProductApi {
       // Link the row to this Firebase account so the next login finds it by
       // `firebase_uid` even if the phone number was never stored on it.
       // A pre-OTP registration id is not a Firebase UID and must not be
-      // written here — the post-OTP link step replaces it.
+      // written here ΓÇö the post-OTP link step replaces it.
       if (uid.isNotEmpty && !_isRegistrationId(uid)) {
         patch['firebase_uid'] = uid;
       }
@@ -1473,7 +1473,7 @@ class SupabaseProductApi {
   /// (`location` = label line, `business_address` = detail line).
   ///
   /// Unlike [saveSellerProfile] this never touches name/business fields, so
-  /// the location step can persist as soon as it is confirmed — before the
+  /// the location step can persist as soon as it is confirmed ΓÇö before the
   /// rest of the profile exists. Row resolution mirrors [saveSellerProfile]:
   /// an existing profile (by Firebase UID, then phone) is patched; a seller
   /// with no row yet gets a fresh one keyed by `firebase_uid`.
@@ -1718,7 +1718,7 @@ class SupabaseProductApi {
     };
   }
 
-  /// Price unit ("kg", "piece", …) — stored in `sellers_products.unit`
+  /// Price unit ("kg", "piece", ΓÇª) ΓÇö stored in `sellers_products.unit`
   /// (added by `024_product_images_storage.sql`); rows written before that
   /// migration read back as null and fall back to the app default.
   static String _unitValue(Object? value) {

@@ -38,7 +38,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   /// The Account card is the tallest section; keeping a fixed pager height
   /// prevents the page below the tabs from jumping size during the slide.
-  static const double _sectionHeight = 255;
+  /// Slightly generous to allow wrapped labels on small screens/locales.
+  static const double _sectionHeight = 290;
   static const double _sectionWidth = 378;
 
   late final PageController _pageController;
@@ -109,7 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: AppStrings.trOf(context, 'Personal Details'),
               subtitle: AppStrings.trOf(context, 'Name, phone, email'),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PersonalDetailsScreen()),
+                MaterialPageRoute(
+                  builder: (_) => const PersonalDetailsScreen(),
+                ),
               ),
             ),
             ProfileListRow(
@@ -177,17 +180,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: AppTextStyles.listTitle,
                   ),
                   const SizedBox(width: 2),
-                  const Icon(
-                    Icons.star,
-                    size: 12,
-                    color: AppColors.ratingStar,
-                  ),
+                  const Icon(Icons.star, size: 12, color: AppColors.ratingStar),
                 ],
               ),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ReviewRatingsPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const ReviewRatingsPage()),
               ),
             ),
           ],
@@ -207,8 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (bank.isEmpty) {
       return AppStrings.trOf(context, 'No bank account yet');
     }
-    final String number =
-        (account?['account_number'] ?? '').toString().replaceAll(' ', '');
+    final String number = (account?['account_number'] ?? '')
+        .toString()
+        .replaceAll(' ', '');
     if (number.length < 4) return bank;
     return '$bank •••• ${number.substring(number.length - 4)}';
   }

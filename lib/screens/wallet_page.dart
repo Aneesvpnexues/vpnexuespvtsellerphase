@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
+import '../data/seller_order_repository.dart';
 import '../data/wallet_store.dart';
 import '../l10n/app_strings.dart';
 import '../services/geo_service.dart';
@@ -10,7 +12,7 @@ import '../widgets/artboard.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
-/// "Wallet" — replica of Zeplin "Android Compact - 156"
+/// "Wallet" ΓÇö replica of Zeplin "Android Compact - 156"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1af863fd5637f240caaa5).
 ///
 /// Standalone artboard (412x917) with a back header, the balance card
@@ -38,6 +40,8 @@ class _WalletPageState extends State<WalletPage> {
     super.initState();
     // Always re-pull the ledger when the wallet opens.
     WalletStore.instance.refresh();
+    // Also refresh orders so delivered-sales fallback has data when ledger is empty.
+    SellerOrderRepository.instance.refresh(OrderStore.instance);
   }
 
   @override
@@ -47,7 +51,7 @@ class _WalletPageState extends State<WalletPage> {
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
-          listenable: WalletStore.instance,
+          listenable: Listenable.merge([WalletStore.instance, OrderStore.instance]),
           builder: (context, _) {
             final WalletPeriod period = WalletStore.instance.period;
             return Artboard(
@@ -182,7 +186,7 @@ class _WalletPageState extends State<WalletPage> {
 }
 
 /// Balance card (Zeplin 156): x24..388, y121..305.5 (364x184.5), r24,
-/// start→mid→end gradient with a #2C6933 decorative circle (design center
+/// startΓåÆmidΓåÆend gradient with a #2C6933 decorative circle (design center
 /// (345,146) r95) clipped at the card's top-right corner. Label/sub use
 /// the muted #B6C5BC (not the lighter #E9F0EA of the 151 balance card);
 /// buttons are 37px pills with f10 labels and a 14px north-east icon.
@@ -207,9 +211,13 @@ class _BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([WalletStore.instance, GeoService.instance]),
+      listenable: Listenable.merge([WalletStore.instance, GeoService.instance, OrderStore.instance]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
+        final bool hasLedger = store.txns.isNotEmpty;
+        final double balance = hasLedger
+            ? store.withdrawalBalance
+            : OrderStore.instance.deliveredSalesForPeriod(null);
         final double pending = store.pendingFromOrders;
         return Container(
           width: 368,
@@ -264,7 +272,7 @@ class _BalanceCard extends StatelessWidget {
                   top: 44,
                   child: Text(
                     formatCurrency(
-                      store.withdrawalBalance,
+                      balance,
                       countryCode: GeoService.instance.countryCode,
                     ),
                     style: AppTextStyles.balanceAmount,
@@ -467,13 +475,50 @@ class _TransactionsCard extends StatelessWidget {
     );
   }
 
+  static List<Map<String, dynamic>> _fallbackFromOrders(WalletPeriod period, int filter) {
+    if (filter == 2) return const <Map<String, dynamic>>[];
+    final DateTime now = DateTime.now();
+    final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
+    for (final Order order in OrderStore.instance.orders) {
+      final OrderStatus status = OrderStore.instance.statusOf(order.orderId, fallback: order.status);
+      if (status != OrderStatus.delivered) continue;
+      final DateTime? when = order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      if (when != null) {
+        final DateTime local = when.toLocal();
+        final bool inPeriod = switch (period) {
+          WalletPeriod.today => !local.isBefore(DateTime(now.year, now.month, now.day)),
+          WalletPeriod.week => !local.isBefore(DateTime(now.year, now.month, now.day - (now.weekday - 1))),
+          WalletPeriod.month => local.year == now.year && local.month == now.month,
+          WalletPeriod.year => local.year == now.year,
+        };
+        if (!inPeriod) continue;
+      }
+      out.add(<String, dynamic>{
+        'type': 'credit',
+        'amount': order.items.isNotEmpty ? order.finalTotal : (order.totalAmount + order.deliveryCharges),
+        'title': 'Order ${order.orderId} completed',
+        'order_id': order.orderId,
+        'created_at': when?.toUtc().toIso8601String(),
+      });
+    }
+    out.sort((a, b) {
+      final DateTime da = DateTime.tryParse((a['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime db = DateTime.tryParse((b['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return db.compareTo(da);
+    });
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: WalletStore.instance,
+      listenable: Listenable.merge([WalletStore.instance, OrderStore.instance]),
       builder: (context, _) {
-        final List<Map<String, dynamic>> rows = WalletStore.instance
+        final List<Map<String, dynamic>> ledger = WalletStore.instance
             .transactionsIn(period, filter: filter);
+        final List<Map<String, dynamic>> rows = ledger.isNotEmpty
+            ? ledger
+            : _fallbackFromOrders(period, filter);
         final List<_Txn> visible = rows
             .map(_txnFromRow)
             .toList(growable: false);
@@ -543,11 +588,35 @@ class _TransactionsHistorySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: WalletStore.instance,
+      listenable: Listenable.merge([WalletStore.instance, OrderStore.instance]),
       builder: (context, _) {
         final List<Map<String, dynamic>> rows = WalletStore.instance
             .transactionsFor(filter);
-        final List<_Txn> transactions = rows
+        final List<Map<String, dynamic>> effectiveRows = rows.isNotEmpty
+            ? rows
+            : (() {
+                if (filter == 2) return const <Map<String, dynamic>>[];
+                final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
+                for (final Order order in OrderStore.instance.orders) {
+                  final OrderStatus status = OrderStore.instance.statusOf(order.orderId, fallback: order.status);
+                  if (status != OrderStatus.delivered) continue;
+                  final DateTime? when = order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+                  out.add(<String, dynamic>{
+                    'type': 'credit',
+                    'amount': order.items.isNotEmpty ? order.finalTotal : (order.totalAmount + order.deliveryCharges),
+                    'title': 'Order ${order.orderId} completed',
+                    'order_id': order.orderId,
+                    'created_at': when?.toUtc().toIso8601String(),
+                  });
+                }
+                out.sort((a, b) {
+                  final DateTime da = DateTime.tryParse((a['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+                  final DateTime db = DateTime.tryParse((b['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+                  return db.compareTo(da);
+                });
+                return out;
+              })();
+        final List<_Txn> transactions = effectiveRows
             .map(_TransactionsCard._txnFromRow)
             .toList(growable: false);
         return Padding(

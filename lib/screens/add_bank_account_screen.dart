@@ -215,7 +215,8 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
     final double bannerOffset = _showManualBank ? 82.0 : 0.0;
     final bool keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
-    final double formTop = isTa ? 198 : 188;
+    // Extra room for wrapped Tamil heading/subtitle to avoid overlap.
+    final double formTop = isTa ? 236 : 188;
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
@@ -268,18 +269,17 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
                   Positioned(left: 0, top: formTop, child: const _Sheet()),
                   Positioned(
                     left: 27,
-                    top: formTop + 31,
-                    child: const _SectionTick(),
-                  ),
-                  Positioned(
-                    left: 41,
-                    top: formTop + 31.45,
-                    child: const _SectionTitle(),
-                  ),
-                  Positioned(
-                    left: isTa ? 236 : 261,
                     top: formTop + 25,
-                    child: const _PillNote(),
+                    right: 25,
+                    child: const Row(
+                      children: [
+                        _SectionTick(),
+                        SizedBox(width: 11),
+                        Expanded(child: _SectionTitle()),
+                        SizedBox(width: 8),
+                        _PillNote(),
+                      ],
+                    ),
                   ),
                   Positioned(
                     left: 26,
@@ -1230,9 +1230,14 @@ class _BankTextField extends StatelessWidget {
       ],
       onChanged: onChanged,
       onSubmitted: onSubmitted,
-      decoration: InputDecoration.collapsed(
+      decoration: InputDecoration(
+        isCollapsed: true,
+        border: InputBorder.none,
         hintText: hintText,
-        hintStyle: AppTextStyles.bankInputText,
+        hintStyle: AppTextStyles.bankInputText.copyWith(
+          overflow: TextOverflow.ellipsis,
+        ),
+        hintMaxLines: 1,
       ),
     );
   }

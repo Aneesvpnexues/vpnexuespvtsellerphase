@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../data/kyc_document.dart';
 import '../data/kyc_store.dart';
@@ -90,6 +91,12 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       setState(() {
         _loading = true;
         _loadError = null;
+        // Show last known statuses immediately (local cache / in-memory store).
+        if (_documents.isEmpty && KycStore.instance.loaded) {
+          for (final KycDocumentInfo doc in KycStore.instance.documents) {
+            _documents[doc.slot] = doc;
+          }
+        }
       });
     }
 
@@ -116,10 +123,22 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       });
     } catch (error) {
       if (!mounted) return;
-      _loadError = _messageOf(
-        error,
-        fallback: 'Could not load your KYC status. Click the refresh icon to try again.',
-      );
+      // Fall back to locally cached/in-memory KYC status so uploads don't "disappear".
+      final List<KycDocumentInfo> cached = KycStore.instance.documents;
+      setState(() {
+        if (_documents.isEmpty && cached.isNotEmpty) {
+          for (final KycDocumentInfo doc in cached) {
+            _documents[doc.slot] = doc;
+          }
+        }
+        _loadError = _documents.isEmpty
+            ? _messageOf(
+                error,
+                fallback:
+                    'Could not load your KYC status. Click the refresh icon to try again.',
+              )
+            : null;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -294,14 +313,15 @@ class _KycBanner extends StatelessWidget {
               KycStore.instance.documentFor(slot)?.state ==
               KycDocumentState.rejected,
         );
-        final bool hasPending = KycStore.requiredSlots.any(
-          (KycDocumentSlot slot) {
-            final KycDocumentState? state =
-                KycStore.instance.documentFor(slot)?.state;
-            return state == KycDocumentState.pendingVerification ||
-                state == KycDocumentState.uploaded;
-          },
-        );
+        final bool hasPending = KycStore.requiredSlots.any((
+          KycDocumentSlot slot,
+        ) {
+          final KycDocumentState? state = KycStore.instance
+              .documentFor(slot)
+              ?.state;
+          return state == KycDocumentState.pendingVerification ||
+              state == KycDocumentState.uploaded;
+        });
 
         final String title;
         final String subtitle;
@@ -732,6 +752,8 @@ class _DocSheet extends StatefulWidget {
 class _DocSheetState extends State<_DocSheet> {
   bool _saving = false;
   bool _viewing = false;
+  Uint8List? _remotePreviewBytes;
+  bool _loadingPreview = false;
 
   KycDocumentInfo? get _document => widget.document;
   bool get _isEmpty =>
@@ -743,6 +765,11 @@ class _DocSheetState extends State<_DocSheet> {
     return bytes != null && bytes.isNotEmpty;
   }
 
+  bool get _hasRemotePreview {
+    final Uint8List? bytes = _remotePreviewBytes;
+    return bytes != null && bytes.isNotEmpty;
+  }
+
   /// A document row exists but has no retrievable Storage object (legacy rows
   /// saved only a file name). It can never be viewed, so offer a re-upload
   /// instead of leaving the seller with a dead-end "not available" message.
@@ -750,7 +777,60 @@ class _DocSheetState extends State<_DocSheet> {
       !_isEmpty &&
       !_isRejected &&
       !_hasLocalPreview &&
+      !_hasRemotePreview &&
       (_document?.id ?? '').trim().isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemotePreview();
+  }
+
+  Future<void> _loadRemotePreview() async {
+    final Uint8List? local = widget.localBytes;
+    if (local != null && local.isNotEmpty) return;
+    final KycDocumentInfo? document = _document;
+    final String? id = document?.id?.trim();
+    if (document == null || id == null || id.isEmpty) return;
+    if (_nameIsPdf(document.filename)) return;
+
+    setState(() => _loadingPreview = true);
+    try {
+      final String? signedUrl = await widget.repository.viewUrl(id);
+      if (!mounted) return;
+      if (signedUrl == null || signedUrl.isEmpty) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final Uri uri = Uri.parse(signedUrl);
+      if (uri.scheme.toLowerCase() != 'https') {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final http.Response response = await http
+          .get(
+            uri,
+            headers: const <String, String>{'Accept': 'image/*,*/*;q=0.8'},
+          )
+          .timeout(const Duration(seconds: 20));
+      if (!mounted) return;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final Uint8List bytes = response.bodyBytes;
+      if (bytes.isEmpty || _isPdfBytes(bytes)) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      setState(() {
+        _remotePreviewBytes = bytes;
+        _loadingPreview = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingPreview = false);
+    }
+  }
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;
@@ -912,8 +992,9 @@ class _DocSheetState extends State<_DocSheet> {
           builder: (BuildContext _) => KycDocumentViewerScreen(
             title: widget.title,
             filename: document?.filename,
-            documentId:
-                (documentId == null || documentId.isEmpty) ? null : documentId,
+            documentId: (documentId == null || documentId.isEmpty)
+                ? null
+                : documentId,
             localBytes: hasLocal ? localBytes : null,
             repository: widget.repository,
           ),
@@ -925,7 +1006,7 @@ class _DocSheetState extends State<_DocSheet> {
   }
 
   Widget _buildImage() {
-    final Uint8List? imageBytes = widget.localBytes;
+    final Uint8List? imageBytes = widget.localBytes ?? _remotePreviewBytes;
     if (imageBytes != null && imageBytes.isNotEmpty) {
       // PDFs cannot be rendered by Image.memory; show a PDF placeholder.
       // Tapping "View Document" opens the secure full viewer for PDF + images.
@@ -959,6 +1040,29 @@ class _DocSheetState extends State<_DocSheet> {
         ),
       );
     }
+    if (_loadingPreview) {
+      return const SizedBox(
+        height: 120,
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    if (!_isEmpty && _nameIsPdf(_document?.filename)) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.picture_as_pdf,
+            size: 44,
+            color: AppColors.darkGreen,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            AppStrings.trOf(context, 'PDF document'),
+            style: AppTextStyles.profileMenuSub,
+          ),
+        ],
+      );
+    }
     return _previewFallback();
   }
 
@@ -984,6 +1088,20 @@ class _DocSheetState extends State<_DocSheet> {
         bytes[1] == 0x50 && // P
         bytes[2] == 0x44 && // D
         bytes[3] == 0x46; // F
+  }
+
+  String _messageForState() {
+    final bool hasImage = !_isEmpty;
+    final String docName = switch (widget.slot) {
+      KycDocumentSlot.aadhaar => 'Aadhaar',
+      KycDocumentSlot.pan => 'PAN',
+      KycDocumentSlot.business => 'Farm Ownership Certificate',
+    };
+
+    if (!hasImage) {
+      return 'Upload your $docName image below.';
+    }
+    return 'Your $docName image is shown below. Tap Edit to update it.';
   }
 
   Widget _buildStatusBanner() {
@@ -1080,7 +1198,7 @@ class _DocSheetState extends State<_DocSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            AppStrings.trOf(context, widget.message),
+            AppStrings.trOf(context, _messageForState()),
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),

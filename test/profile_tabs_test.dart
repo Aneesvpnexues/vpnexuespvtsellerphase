@@ -32,17 +32,24 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
-    await tester.pumpAndSettle();
+    // The balance card runs a repeating chart pulse, so settle on a fixed
+    // duration instead of waiting for every animation to stop.
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Personal Details'), findsOneWidget);
 
     await tester.tap(find.text('Business'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Wallet & Transactions'), findsOneWidget);
 
     await tester.tap(find.text('App'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Settings'), findsOneWidget);
+
+    // Drain the balance card's one-shot entrance timers.
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('profile Orders stat follows the shared reporting period', (
@@ -73,5 +80,9 @@ void main() {
       find.descendant(of: ordersStat, matching: find.text('1')),
       findsOneWidget,
     );
+
+    // The balance card fades/slides in on a one-shot timer; let it fire so the
+    // test does not end with a pending timer.
+    await tester.pump(const Duration(seconds: 2));
   });
 }

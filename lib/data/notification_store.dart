@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'kyc_store.dart';
 import 'order_store.dart';
 
 /// Kinds of notification this app can show. The list itself is derived from
@@ -43,6 +44,7 @@ class NotificationStore extends ChangeNotifier {
   NotificationStore._() {
     _ready = _load();
     OrderStore.instance.addListener(_onOrdersChanged);
+    KycStore.instance.addListener(_onOrdersChanged);
   }
 
   static final NotificationStore instance = NotificationStore._();
@@ -87,13 +89,15 @@ class NotificationStore extends ChangeNotifier {
         ),
       );
     }
-    result.add(
-      AppNotification(
-        id: storeVerifiedId,
-        kind: NotificationKind.storeVerified,
-        read: _readIds.contains(storeVerifiedId),
-      ),
-    );
+    if (KycStore.instance.isStoreVerified) {
+      result.add(
+        AppNotification(
+          id: storeVerifiedId,
+          kind: NotificationKind.storeVerified,
+          read: _readIds.contains(storeVerifiedId),
+        ),
+      );
+    }
     return result;
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/notification_store.dart';
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/app_navigation.dart';
@@ -98,6 +99,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             builder: (_) => MyOrdersScreen(
               focusOrderIds: item.orderIds,
               focusStatus: OrderStatus.pending,
+              initialFilter: OrderFilter.pending,
             ),
           ),
         );

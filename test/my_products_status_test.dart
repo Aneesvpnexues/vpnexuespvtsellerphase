@@ -32,7 +32,7 @@ void main() {
     );
   }
 
-  testWidgets('filter tabs show counts for each status', (WidgetTester tester) async {
+  testWidgets('filter tabs narrow the product list by status', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -47,10 +47,27 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MyProductsScreen()));
     await tester.pump();
 
-    expect(find.text('All (3)'), findsOneWidget);
-    expect(find.text('Active (1)'), findsOneWidget);
-    expect(find.text('Out of Stock (1)'), findsOneWidget);
-    expect(find.text('Draft (1)'), findsOneWidget);
+    expect(find.text('Apples'), findsOneWidget);
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('Bread'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('products-filter-active')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Apples'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Bread'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('products-filter-out-of-stock')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Apples'), findsNothing);
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('Bread'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('products-filter-draft')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Apples'), findsNothing);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Bread'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -72,14 +89,20 @@ void main() {
     await tester.pump();
 
     expect(find.text('Test apples'), findsWidgets);
-    expect(find.text('ID: 100'), findsOneWidget);
-    expect(find.text('ID: 101'), findsOneWidget);
-    expect(find.text('ID: 102'), findsOneWidget);
+    expect(find.text('Draft item'), findsWidgets);
+    expect(find.text('Out of stock item'), findsWidgets);
     expect(find.text('Active'), findsWidgets);
     expect(find.text('Draft'), findsWidgets);
     expect(find.text('Out of Stock'), findsWidgets);
     expect(find.text('Total sold'), findsWidgets);
-    // Draft rows offer a Publish action.
+    expect(find.text('0 sold'), findsWidgets);
+
+    // The draft row's menu offers a Publish action.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('my-product-menu-101')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Publish'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

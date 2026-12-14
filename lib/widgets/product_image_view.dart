@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/product_image_url.dart';
 import '../data/product_store.dart';
+import '../l10n/app_strings.dart';
 
 class ProductImageView extends StatelessWidget {
   const ProductImageView({
@@ -52,21 +53,21 @@ class _ImageFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Color(0xFFE6EFE1),
+    return ColoredBox(
+      color: const Color(0xFFE6EFE1),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const Icon(
               Icons.image_not_supported_outlined,
               size: 24,
               color: Color(0xFF6E8C5D),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'No image',
-              style: TextStyle(
+              AppStrings.trOf(context, 'No image'),
+              style: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF6E8C5D),
