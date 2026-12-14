@@ -2033,7 +2033,7 @@ class _ItemRow extends StatelessWidget {
           ClipRRect(
             borderRadius: const BorderRadius.all(Radius.circular(10)),
             child: OrderItemImage(
-              imageUrl: item.imageUrl,
+              imageUrl: item.displayImageUrl,
               width: 49,
               height: 49,
               thumbWidth: 160,

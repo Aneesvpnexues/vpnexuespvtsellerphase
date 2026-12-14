@@ -592,7 +592,11 @@ class _FormCard extends StatelessWidget {
           const SizedBox(height: 14),
           _label('Product Name'),
           const SizedBox(height: 8),
-          _textField(nameController, hint: 'e.g. Fresh Tomato'),
+          _textField(
+            nameController,
+            fieldKey: const ValueKey('edit-product-name'),
+            hint: 'e.g. Fresh Tomato',
+          ),
           const SizedBox(height: 16),
           _label('Category'),
           const SizedBox(height: 8),
@@ -613,6 +617,7 @@ class _FormCard extends StatelessWidget {
                     _label('Price'),
                     const SizedBox(height: 8),
                     TextField(
+                      key: const ValueKey('edit-product-price'),
                       controller: priceController,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -680,6 +685,7 @@ class _FormCard extends StatelessWidget {
           const SizedBox(height: 8),
           _textField(
             descriptionController,
+            fieldKey: const ValueKey('edit-product-description'),
             hint: 'Add a short description...',
             maxLines: 5,
             minLines: 4,
@@ -702,11 +708,13 @@ class _FormCard extends StatelessWidget {
 
   static Widget _textField(
     TextEditingController controller, {
+    Key? fieldKey,
     required String hint,
     int maxLines = 1,
     int minLines = 1,
   }) {
     return TextField(
+      key: fieldKey,
       controller: controller,
       minLines: minLines,
       maxLines: maxLines,

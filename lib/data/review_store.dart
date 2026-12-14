@@ -477,8 +477,7 @@ class ReviewStore extends ChangeNotifier {
   List<ReviewEntry> get allReviews {
     final List<ReviewEntry> remote = remoteFor(sellerId);
     final List<ReviewEntry> submitted = submittedFor(sellerId);
-    if (remote.isNotEmpty) return <ReviewEntry>[...remote, ...submitted];
-    return <ReviewEntry>[...submitted, ...dummyReviews];
+    return <ReviewEntry>[...remote, ...submitted];
   }
 
   int get reviewCount => allReviews.length;

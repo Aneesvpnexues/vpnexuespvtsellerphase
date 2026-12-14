@@ -693,7 +693,7 @@ class _Order {
   /// First three product photos, like the design tile.
   List<String> get thumbImages => <String>[
     for (final OrderItem item in order.items)
-      if (item.imageUrl != null) item.imageUrl!,
+      if (item.displayImageUrl != null) item.displayImageUrl!,
   ].take(3).toList(growable: false);
 
   /// Overflow chip shown when more than three item lines have photos.
