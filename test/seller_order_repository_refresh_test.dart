@@ -42,6 +42,18 @@ void main() {
     expect(OrderStore.instance.isLoading, isFalse);
   });
 
+  test('backend test orders (#AN-TEST-…) are shown as returned', () async {
+    await _configureSupabaseThroughAssetMock();
+    AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+    final Order seeded = _order('#AN-TEST-20261203124025-F1');
+
+    await SellerOrderRepository(api: _FakeOrderApi(result: <Order>[seeded]))
+        .refresh(OrderStore.instance);
+
+    expect(OrderStore.instance.orders, <Order>[seeded]);
+    expect(OrderStore.instance.loadError, isNull);
+  });
+
   test(
     'a failed fetch keeps cached backend rows and reports an error',
     () async {

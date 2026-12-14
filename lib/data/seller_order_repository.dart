@@ -7,7 +7,6 @@ import 'api_error.dart';
 import 'api_config.dart';
 import 'delivery_order_payload.dart';
 import 'delivery_order_sync_store.dart';
-import 'demo_orders.dart';
 import 'order_errors.dart';
 import 'order_store.dart';
 import 'sales_store.dart';
@@ -88,19 +87,11 @@ class SellerOrderRepository {
     if (store.sampleMode) return;
 
     if (!ApiConfig.hasSupabaseCredentials) {
-      // if (AppEnvironment.testOrderReadsEnabled) {
-      //   store.enterSampleMode(DemoOrders.catalog);
-      //   return;
-      // }
       store.setLoadError('Could not reach the orders service.');
       return;
     }
     final String userId = _currentSellerId();
     if (userId.isEmpty) {
-      // if (AppEnvironment.testOrderReadsEnabled) {
-      //   store.enterSampleMode(DemoOrders.catalog);
-      //   return;
-      // }
       store.setLoadError('Please sign in again to view your orders.');
       return;
     }
@@ -109,36 +100,30 @@ class SellerOrderRepository {
     try {
       _api.setUserId(userId);
       final List<Order> remote = await _api.fetchOrders();
-      // Filter out any seed/dummy #AN-TEST- orders from the backend so they
-      // don't clutter the test environment.
-      final List<Order> filteredRemote = <Order>[
-        for (final Order order in remote)
-          if (!order.orderId.startsWith('#AN-TEST-')) order,
-      ];
       // Locally created test orders (`#NXT...`, from the My Orders "Test
       // order" shortcut) exist only on this device, so a refresh must keep
-      // them alongside the backend rows instead of wiping them out.
+      // them alongside the backend rows instead of wiping them out. Backend
+      // rows are shown exactly as returned — including `#AN-TEST-…` rows
+      // seeded in the test database, which are the workable test data.
       final Set<String> remoteIds = <String>{
-        for (final Order order in filteredRemote) order.orderId,
+        for (final Order order in remote) order.orderId,
       };
       final List<Order> localTestOrders = <Order>[
         for (final Order local in store.orders)
-          if (local.orderId.startsWith('#NXT') &&
+          if (isLocalTestOrderId(local.orderId) &&
               !remoteIds.contains(local.orderId))
             local,
       ];
       await store.setOrders(<Order>[
-        ...filteredRemote,
+        ...remote,
         ...localTestOrders,
       ], authoritative: true);
-      // if (remote.isEmpty &&
-      //     localTestOrders.isEmpty &&
-      //     AppEnvironment.testOrderReadsEnabled) {
-      //   // No backend rows for this test/demo seller: show the local demo
-      //   // catalog so the orders section is usable for testing. Real non-empty
-      //   // responses remain authoritative.
-      //   store.enterSampleMode(DemoOrders.catalog);
-      // }
+      // Deliberately no sample-catalog fallback here: an empty response is
+      // an honest empty list, and a failed fetch keeps the last real rows
+      // (see the catch below). Auto-entering sample mode is what made the
+      // list flip between real orders and the hardcoded `#NX…` demo
+      // catalog, and it silently broke Test-order creation (`addOrder`
+      // is a no-op while sample mode is active).
     } catch (error) {
       debugPrint('Could not refresh orders: $error');
       store.setLoadError('Could not refresh orders.');
@@ -177,6 +162,15 @@ class SellerOrderRepository {
 
     // Sample mode is local-only: a sample order must never PATCH a real row.
     if (store.sampleMode) {
+      await store.markOrder(orderId, status);
+      return;
+    }
+
+    // App-created `#NXT…` test orders exist only on this device (never
+    // inserted into Supabase), so their status moves are local-only too.
+    // PATCHing them would fail silently and leave the UI undoing the move
+    // on the next refresh.
+    if (isLocalTestOrderId(orderId)) {
       await store.markOrder(orderId, status);
       return;
     }
@@ -259,6 +253,22 @@ class SellerOrderRepository {
       return store.orderById(orderId) ?? sample;
     }
 
+    // App-created `#NXT…` test orders are never in Supabase, so the backend
+    // pickup RPC/PATCH can never find them — it answered "order not found"
+    // (via the debug fallback: "Order already completed.") for every code.
+    // Verify the fixed test code locally, exactly like sample mode above.
+    if (isLocalTestOrderId(orderId)) {
+      final Order? local = store.orderById(orderId) ?? source;
+      if (local == null) {
+        throw const PickupVerificationException('Order not found.');
+      }
+      if (normalized != SessionStore.testOrderPickupCode) {
+        throw const InvalidCompletionCodeException();
+      }
+      await store.markOrder(orderId, OrderStatus.confirmed);
+      return store.orderById(orderId) ?? local;
+    }
+
     if (isReadOnlyTestOrderSession) {
       throw const PickupVerificationException(
         'Development test orders are read-only. Sign in with Firebase OTP to confirm pickup.',
@@ -338,6 +348,28 @@ class SellerOrderRepository {
           SalesStore.instance.recordSale(
             amount: sample.finalTotal,
             itemsCount: sample.itemCount,
+            orderId: orderId,
+            dateTime: dt,
+            completed: true,
+          );
+        }
+      }
+      return;
+    }
+
+    // App-created `#NXT…` test orders are local-only (see confirmPickup):
+    // record the completion locally instead of PATCHing a backend row
+    // that does not exist.
+    if (isLocalTestOrderId(orderId)) {
+      if (effectiveStatus != OrderStatus.delivered ||
+          alreadyRecorded == null) {
+        final DateTime dt = DateTime.now().toUtc();
+        await store.markDelivered(orderId, dt);
+        final Order? local = store.orderById(orderId) ?? source;
+        if (local != null) {
+          SalesStore.instance.recordSale(
+            amount: local.finalTotal,
+            itemsCount: local.itemCount,
             orderId: orderId,
             dateTime: dt,
             completed: true,
@@ -659,6 +691,8 @@ class SellerOrderRepository {
   /// only after the partner acknowledged the order and its failure never
   /// reverses that acknowledgement.
   Future<void> _syncConfirmedToSellerBackend(String sellerOrderId) async {
+    // Local `#NXT…` test orders have no seller-backend row to sync.
+    if (isLocalTestOrderId(sellerOrderId)) return;
     if (!ApiConfig.hasSupabaseCredentials) return;
     final String userId = _currentSellerId();
     if (userId.isEmpty) return;

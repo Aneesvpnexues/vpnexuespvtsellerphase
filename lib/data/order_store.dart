@@ -383,6 +383,15 @@ bool isTestOrderId(String orderId) {
       id.startsWith('#NX');
 }
 
+/// Whether [orderId] is an app-created local test order (`#NXT…`, the My
+/// Orders "Test order" shortcut). These orders live only in the in-memory
+/// [OrderStore] and are never inserted into Supabase, so every lifecycle
+/// step for them (accept → pickup code → delivered) must stay local; sending
+/// them to a backend RPC/PATCH can only fail with "not found" (surfaced as
+/// "Order already completed." by the debug-pickup fallback).
+bool isLocalTestOrderId(String orderId) =>
+    orderId.trim().toUpperCase().startsWith('#NXT');
+
 class Order {
   const Order({
     required this.id,

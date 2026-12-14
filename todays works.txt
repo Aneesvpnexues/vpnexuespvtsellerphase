@@ -20,6 +20,8 @@ Completed work
 - Fixed completed order identity on confirmation (BUG-013).
 - Added test value keys to EditProductScreen for improved testability and cleaned up ReviewStore dummy fallback.
 - Fixed test order creation issue by preventing automatic fallback to demo mode in `SellerOrderRepository` and adding a navigation delay to `MyOrdersScreen` to ensure store readiness.
+- Root-caused the remaining test-order failures: local `#NXT` test orders are never in Supabase, so accept/pickup/delivered now stay fully local in `SellerOrderRepository` (`isLocalTestOrderId`, pickup code `1234` verified locally) — fixes "Order already completed." on confirm pickup. Removed the 500ms navigation delay hack; Test order now exits sample mode explicitly before `addOrder` (the actual cause of the earlier "Order not found").
+- Restored backend `#AN-TEST-…` test-database orders in My Orders (removed the client-side filter that hid all seeded orders); refresh shows backend rows as returned and never auto-seeds the hardcoded `#NX…` demo catalog. Added `local_test_order_lifecycle_test` and fixed stale `order_details_screen_test` (explicit sample mode + `textContaining` finders).
 - Fixed BUG-021: Payout Delayed Ticket is not opening when clicked in Help & Support module by implementing `TicketDetailsScreen` and linking it to the ticket entry.
 - Fixed BUG-020: Monthly sales amount showing lower than Today/Weekly periods due to incomplete wallet ledger data by using `math.max(walletSales, orderSales)` for fallback accuracy.
 - Fixed BUG-022: Saved State Bank of India account not displayed in the Bank Details screen by correctly setting `api.userId` on `SupabaseProductApi` instances in `BankDetailsScreen` and `bank_detaile.dart`.

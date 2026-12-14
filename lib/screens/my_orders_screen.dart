@@ -337,6 +337,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       ],
     );
 
+    // addOrder is a no-op while sample mode is active (it would silently
+    // drop the new order and the details screen would then show "Order not
+    // found"). Refresh no longer enters sample mode automatically, but
+    // leave sample mode explicitly so the Test-order shortcut always works.
+    if (OrderStore.instance.sampleMode) {
+      OrderStore.instance.exitSampleMode();
+    }
     // addOrder inserts into the store synchronously; only its status
     // persistence save is async, and that save is fire-and-forget by design
     // (see OrderStore._saveStatuses) — it must not block opening the order.
@@ -355,9 +362,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         ),
       ),
     );
-    // Ensure the store has registered the new order before navigating.
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
     _openOrder(_Order(order));
   }
 
