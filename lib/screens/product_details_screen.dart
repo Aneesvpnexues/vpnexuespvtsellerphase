@@ -240,8 +240,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     } on ApiException catch (error) {
       if (mounted) _showError(error.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showError('Could not delete the product. Please try again.');
+      }
     }
   }
 

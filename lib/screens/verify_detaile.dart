@@ -15,7 +15,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
 import '../widgets/continue_button.dart';
-import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
 typedef DocumentPicker = Future<PickedDocument?> Function();

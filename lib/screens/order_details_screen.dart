@@ -1211,7 +1211,6 @@ class _BuyerCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         _value(context, name),
-                        maxLines: 1,
                         style: AppTextStyles.orderStoreName,
                       ),
                     ),
