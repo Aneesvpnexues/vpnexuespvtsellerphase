@@ -703,6 +703,39 @@ class OrderStore extends ChangeNotifier {
     return total;
   }
 
+  /// Delivered-order sales inside an exact local-time window.
+  ///
+  /// The Sales Overview uses this for a previous-period comparison when a
+  /// wallet ledger is unavailable. Orders without any usable timestamp are
+  /// intentionally excluded: assigning them to a previous period would make
+  /// a growth value look authoritative when it is not.
+  double deliveredSalesBetween(
+    DateTime startInclusive,
+    DateTime endExclusive,
+  ) {
+    final Map<String, Order> byId = <String, Order>{};
+    for (final Order order in orders) {
+      if (order.orderId.isEmpty) continue;
+      byId[order.orderId] = order;
+    }
+
+    double total = 0;
+    for (final Order order in byId.values) {
+      final OrderStatus status = _activeStatus[order.orderId] ?? order.status;
+      if (status != OrderStatus.delivered) continue;
+
+      final DateTime? when =
+          order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      if (when == null) continue;
+      final DateTime local = when.toLocal();
+      if (local.isBefore(startInclusive) || !local.isBefore(endExclusive)) {
+        continue;
+      }
+      total += order.finalTotal;
+    }
+    return total;
+  }
+
   /// Whether [when] falls inside [period]. Missing timestamps are treated as
   /// "in period" so real orders are never dropped from a count.
   bool _inPeriod(DateTime when, WalletPeriod period, DateTime now) {
@@ -742,7 +775,7 @@ class OrderStore extends ChangeNotifier {
       if (order.orderId.isEmpty) continue;
       effective[order.orderId] = _activeStatus[order.orderId] ?? order.status;
       createdAtById[order.orderId] =
-          order.createdAt ?? createdAtById[order.orderId];
+          displayTimestampFor(order) ?? order.createdAt ?? createdAtById[order.orderId];
     }
 
     final DateTime now = DateTime.now();
