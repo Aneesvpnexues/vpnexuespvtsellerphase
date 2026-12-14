@@ -109,11 +109,17 @@ class SellerOrderRepository {
     try {
       _api.setUserId(userId);
       final List<Order> remote = await _api.fetchOrders();
+      // Filter out any seed/dummy #AN-TEST- orders from the backend so they
+      // don't clutter the test environment.
+      final List<Order> filteredRemote = <Order>[
+        for (final Order order in remote)
+          if (!order.orderId.startsWith('#AN-TEST-')) order,
+      ];
       // Locally created test orders (`#NXT...`, from the My Orders "Test
       // order" shortcut) exist only on this device, so a refresh must keep
       // them alongside the backend rows instead of wiping them out.
       final Set<String> remoteIds = <String>{
-        for (final Order order in remote) order.orderId,
+        for (final Order order in filteredRemote) order.orderId,
       };
       final List<Order> localTestOrders = <Order>[
         for (final Order local in store.orders)
@@ -122,7 +128,7 @@ class SellerOrderRepository {
             local,
       ];
       await store.setOrders(<Order>[
-        ...remote,
+        ...filteredRemote,
         ...localTestOrders,
       ], authoritative: true);
       // if (remote.isEmpty &&
