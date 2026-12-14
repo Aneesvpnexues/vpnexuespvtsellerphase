@@ -887,23 +887,46 @@ class _ProductRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Status accent, now a small bar at the foot of the panel.
+                    // Status accent or Publish button if draft.
                     Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 10,
-                      child: Center(
-                        child: Container(
-                          width: 28,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: accent,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(2),
+                      left: 6,
+                      right: 6,
+                      bottom: 8,
+                      child: product.status == ProductStatus.draft
+                          ? GestureDetector(
+                              key: ValueKey('my-product-publish-btn-${product.id}'),
+                              onTap: () => _publishProduct(context),
+                              child: HoverPress.button(
+                                child: Container(
+                                  height: 24,
+                                  decoration: const BoxDecoration(
+                                    color: _ink,
+                                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    AppStrings.trOf(context, 'Publish'),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.limeCard,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Center(
+                              child: Container(
+                                width: 28,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(2),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),

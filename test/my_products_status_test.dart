@@ -103,7 +103,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Publish'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('my-product-publish-btn-101')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
