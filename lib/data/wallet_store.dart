@@ -127,6 +127,24 @@ class WalletStore extends ChangeNotifier {
     return sum;
   }
 
+  /// Credited earnings inside an exact local-time window.
+  ///
+  /// Unlike [earnedIn], this accepts an explicit range so the dashboard can
+  /// compare the selected period with its immediately preceding period.
+  double earnedBetween(DateTime startInclusive, DateTime endExclusive) {
+    double sum = 0;
+    for (final Map<String, dynamic> txn in _txns) {
+      if (!_isCredit(txn)) continue;
+      final DateTime createdAt = _createdAt(txn).toLocal();
+      if (createdAt.isBefore(startInclusive) ||
+          !createdAt.isBefore(endExclusive)) {
+        continue;
+      }
+      sum += _amount(txn);
+    }
+    return sum;
+  }
+
   /// Number of credited orders for [period], independent of [period].
   int ordersIn(WalletPeriod period) => _txnsIn(period).where(_isCredit).length;
 

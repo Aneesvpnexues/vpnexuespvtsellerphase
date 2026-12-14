@@ -292,23 +292,27 @@ class _BalanceCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Container(
-                            height: 28,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.monthPillBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const _Dot(color: AppColors.limeAccent, size: 7),
-                                const SizedBox(width: 6),
-                                Text(
-                                  AppStrings.trOf(context, 'This year'),
-                                  style: AppTextStyles.monthPill,
-                                ),
-                              ],
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _showPeriodPicker(context),
+                            child: Container(
+                              height: 28,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.monthPillBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const _Dot(color: AppColors.limeAccent, size: 7),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    AppStrings.trOf(context, store.period.chipLabel),
+                                    style: AppTextStyles.monthPill,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -319,9 +323,9 @@ class _BalanceCard extends StatelessWidget {
                 top: 52 + dy,
                 child: Text(
                   () {
-                    final double walletEarned = store.earnedIn(WalletPeriod.year);
+                    final double walletEarned = store.earnedIn(store.period);
                     final double orderEarned = OrderStore.instance
-                        .deliveredSalesForPeriod(WalletPeriod.year);
+                        .deliveredSalesForPeriod(store.period);
                     final double earned =
                         walletEarned > 0 ? walletEarned : orderEarned;
                     return formatCurrency(
@@ -337,13 +341,13 @@ class _BalanceCard extends StatelessWidget {
                 top: 110 + dy,
                 child: Text(
                   () {
-                    final double walletEarned = store.earnedIn(WalletPeriod.year);
+                    final double walletEarned = store.earnedIn(store.period);
                     final double orderEarned = OrderStore.instance
-                        .deliveredSalesForPeriod(WalletPeriod.year);
+                        .deliveredSalesForPeriod(store.period);
                     final double earned =
                         walletEarned > 0 ? walletEarned : orderEarned;
                     final int count = OrderStore.instance
-                        .dashboardCountsForPeriod(WalletPeriod.year)
+                        .dashboardCountsForPeriod(store.period)
                         .complete;
                     return AppStrings.trOf(
                       context,
@@ -822,14 +826,20 @@ class _StatsRow extends StatelessWidget {
         WalletStore.instance,
         ProductStore.instance,
         ReviewStore.instance,
+        OrderStore.instance,
+        GeoService.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
+        final int periodOrders = OrderStore.instance
+            .dashboardCountsForPeriod(store.period)
+            .total;
         return Row(
           children: [
             _StatCard(
+              key: const Key('profile-orders-stat'),
               width: 104,
-              value: '${OrderStore.instance.dashboardCounts.total}',
+              value: '$periodOrders',
               label: AppStrings.trOf(context, 'Orders'),
               onTap: () => goToOrders(context),
             ),
@@ -856,6 +866,7 @@ class _StatsRow extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    super.key,
     required this.width,
     required this.value,
     required this.label,

@@ -1109,12 +1109,28 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
         final double walletSales = store.earnedIn(period);
         final double orderSales = OrderStore.instance.deliveredSalesForPeriod(period);
         final double totalSales = walletSales > 0 ? walletSales : orderSales;
+        final _SalesWindow comparisonWindow = _SalesWindow.forPeriod(period);
+        final bool usesWalletLedger = walletSales > 0;
+        final double previousSales = usesWalletLedger
+            ? store.earnedBetween(
+                comparisonWindow.previousStart,
+                comparisonWindow.previousEnd,
+              )
+            : OrderStore.instance.deliveredSalesBetween(
+                comparisonWindow.previousStart,
+                comparisonWindow.previousEnd,
+              );
+        final _SalesComparison comparison = _SalesComparison.fromSales(
+          current: totalSales,
+          previous: previousSales,
+          period: period,
+        );
         final counts = OrderStore.instance.dashboardCountsForPeriod(period);
         final int orders = counts.total;
         final int complete = counts.complete;
         final int progressCount = counts.progress;
-        final int tracked = complete + progressCount;
-        final double percent = tracked == 0 ? 0.0 : complete / tracked;
+        final int otherCount = counts.other;
+        final double percent = orders == 0 ? 0.0 : complete / orders;
 
         return GestureDetector(
           onTap: _showSettingsModal,
@@ -1206,8 +1222,9 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: _SalesTrendPill(
-                      delta: '${(percent * 100).round()}%',
-                      label: AppStrings.trOf(context, 'completed'),
+                      delta: comparison.delta,
+                      label: comparison.label,
+                      isPositive: comparison.isPositive,
                     ),
                   ),
                 ),
@@ -1230,7 +1247,10 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
                   top: 146,
                   child: _SalesStat(
                     number: '$orders',
-                    label: AppStrings.trOf(context, 'Orders'),
+                    label: otherCount == 0
+                        ? AppStrings.trOf(context, 'Orders')
+                        : '${AppStrings.trOf(context, 'Orders')} \u00b7 '
+                              '$otherCount ${AppStrings.trOf(context, 'Other')}',
                     dot: Colors.white,
                   ),
                 ),
@@ -1259,6 +1279,88 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
           ),
         );
       },
+    );
+  }
+}
+
+class _SalesWindow {
+  const _SalesWindow({
+    required this.previousStart,
+    required this.previousEnd,
+  });
+
+  final DateTime previousStart;
+  final DateTime previousEnd;
+
+  factory _SalesWindow.forPeriod(WalletPeriod period, {DateTime? now}) {
+    final DateTime current = now ?? DateTime.now();
+    final DateTime currentStart = switch (period) {
+      WalletPeriod.today => DateTime(current.year, current.month, current.day),
+      WalletPeriod.week => DateTime(
+        current.year,
+        current.month,
+        current.day - (current.weekday - 1),
+      ),
+      WalletPeriod.month => DateTime(current.year, current.month),
+      WalletPeriod.year => DateTime(current.year),
+    };
+    // Compare like-for-like elapsed time (for example, month-to-date against
+    // the equivalent portion of the prior month), not a partial period against
+    // an entire previous period.
+    final Duration elapsed = current.difference(currentStart);
+    final DateTime previousStart = switch (period) {
+      WalletPeriod.today => currentStart.subtract(const Duration(days: 1)),
+      WalletPeriod.week => currentStart.subtract(const Duration(days: 7)),
+      WalletPeriod.month => DateTime(current.year, current.month - 1),
+      WalletPeriod.year => DateTime(current.year - 1),
+    };
+    final DateTime previousEnd = previousStart.add(elapsed);
+    return _SalesWindow(
+      previousStart: previousStart,
+      // A short previous month must not make the window spill into the
+      // current period; that would count the same sales twice.
+      previousEnd: previousEnd.isAfter(currentStart)
+          ? currentStart
+          : previousEnd,
+    );
+  }
+}
+
+class _SalesComparison {
+  const _SalesComparison({
+    required this.delta,
+    required this.label,
+    required this.isPositive,
+  });
+
+  final String delta;
+  final String label;
+  final bool isPositive;
+
+  factory _SalesComparison.fromSales({
+    required double current,
+    required double previous,
+    required WalletPeriod period,
+  }) {
+    final String label = switch (period) {
+      WalletPeriod.today => 'vs yesterday',
+      WalletPeriod.week => 'vs last week',
+      WalletPeriod.month => 'vs last month',
+      WalletPeriod.year => 'vs last year',
+    };
+    if (previous <= 0) {
+      return _SalesComparison(
+        delta: current > 0 ? 'New' : '0%',
+        label: label,
+        isPositive: current >= 0,
+      );
+    }
+
+    final int change = (((current - previous) / previous) * 100).round();
+    return _SalesComparison(
+      delta: '${change > 0 ? '+' : ''}$change%',
+      label: label,
+      isPositive: change >= 0,
     );
   }
 }
@@ -1368,10 +1470,15 @@ class _SalesSegment extends StatelessWidget {
 }
 
 class _SalesTrendPill extends StatelessWidget {
-  const _SalesTrendPill({required this.delta, required this.label});
+  const _SalesTrendPill({
+    required this.delta,
+    required this.label,
+    required this.isPositive,
+  });
 
   final String delta;
   final String label;
+  final bool isPositive;
 
   @override
   Widget build(BuildContext context) {
@@ -1385,7 +1492,11 @@ class _SalesTrendPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.trending_up, size: 11, color: AppColors.limeLight),
+          Icon(
+            isPositive ? Icons.trending_up : Icons.trending_down,
+            size: 11,
+            color: AppColors.limeLight,
+          ),
           const SizedBox(width: 4),
           Flexible(
             child: Text(

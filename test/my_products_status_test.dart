@@ -16,7 +16,7 @@ void main() {
     ProductStore.instance.clear();
   });
 
-  Product _product(String id, String name, ProductStatus status,
+  Product product(String id, String name, ProductStatus status,
       {int quantity = 5}) {
     return Product(
       id: id,
@@ -39,9 +39,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     ProductStore.instance.replaceAll(<Product>[
-      _product('1', 'Apples', ProductStatus.active),
-      _product('2', 'Milk', ProductStatus.outOfStock, quantity: 0),
-      _product('3', 'Bread', ProductStatus.draft),
+      product('1', 'Apples', ProductStatus.active),
+      product('2', 'Milk', ProductStatus.outOfStock, quantity: 0),
+      product('3', 'Bread', ProductStatus.draft),
     ]);
 
     await tester.pumpWidget(const MaterialApp(home: MyProductsScreen()));
@@ -63,9 +63,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     ProductStore.instance.replaceAll(<Product>[
-      _product('100', 'Test apples', ProductStatus.active),
-      _product('101', 'Draft item', ProductStatus.draft),
-      _product('102', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
+      product('100', 'Test apples', ProductStatus.active),
+      product('101', 'Draft item', ProductStatus.draft),
+      product('102', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
     ]);
 
     await tester.pumpWidget(const MaterialApp(home: MyProductsScreen()));
@@ -91,13 +91,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     ProductStore.instance.replaceAll(<Product>[
-      _product('1', 'Apples', ProductStatus.active),
-      _product('2', 'Draft item', ProductStatus.draft),
-      _product('3', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
+      product('1', 'Apples', ProductStatus.active),
+      product('2', 'Draft item', ProductStatus.draft),
+      product('3', 'Out of stock item', ProductStatus.outOfStock, quantity: 0),
     ]);
 
     await tester.pumpWidget(const MaterialApp(home: SellerHomeScreen()));
     await tester.pump();
+    // Active Orders schedules a one-shot arrival animation; let it fire so the
+    // screen can be disposed without a pending timer.
+    await tester.pump(const Duration(seconds: 3));
 
     expect(find.text('Apples'), findsOneWidget);
     expect(find.text('Draft item'), findsNothing);

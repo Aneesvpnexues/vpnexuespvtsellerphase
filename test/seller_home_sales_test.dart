@@ -16,7 +16,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Order makeOrder(String orderId, OrderStatus status) => Order(
+  Order makeOrder(
+    String orderId,
+    OrderStatus status, {
+    DateTime? createdAt,
+  }) => Order(
     id: orderId.hashCode,
     orderId: orderId,
     buyerId: 'buyer-$orderId',
@@ -25,6 +29,7 @@ void main() {
     deliveryCharges: 0,
     status: status,
     pickupType: PickupType.buyerPickup,
+    createdAt: createdAt,
   );
 
   setUp(() async {
@@ -42,9 +47,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: SellerHomeScreen()));
-    // The dashboard has decorative animation controllers; one frame is enough
-    // to build the derived counts without waiting for indefinite settling.
+    // The dashboard has decorative animation controllers, so do not settle
+    // indefinitely; build one frame then let its one-shot arrival timer fire.
     await tester.pump();
+    // Active Orders schedules a short arrival animation. Let that one-shot
+    // timer run so this focused sales suite can dispose the screen cleanly.
+    await tester.pump(const Duration(seconds: 3));
   }
 
   test('every status is counted in exactly one dashboard group', () async {
@@ -121,7 +129,7 @@ void main() {
       find.text(formatCurrency(0, countryCode: countryCode)),
       findsOneWidget,
     );
-    expect(find.text('0% completed'), findsOneWidget);
+    expect(find.text('0% vs last month'), findsOneWidget);
 
     // The demo snapshots that used to be hardcoded in the card are gone.
     expect(find.text('\u20B96,200'), findsNothing);
@@ -152,5 +160,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(WalletStore.instance.period, WalletPeriod.year);
     expect(find.text('Total sales this year'), findsOneWidget);
+  });
+
+  testWidgets('monthly and yearly sales comparisons name their actual period', (
+    WidgetTester tester,
+  ) async {
+    await pumpHome(tester);
+
+    expect(find.text('0% vs last month'), findsOneWidget);
+
+    final Finder yearly = find.text('Yearly');
+    await tester.ensureVisible(yearly);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(yearly);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('0% vs last year'), findsOneWidget);
+    expect(find.text('0% vs last week'), findsNothing);
+  });
+
+  testWidgets('terminal non-sales statuses are represented in the breakdown', (
+    WidgetTester tester,
+  ) async {
+    final DateTime now = DateTime.now();
+    await OrderStore.instance.setOrders(<Order>[
+      makeOrder('#S301', OrderStatus.delivered, createdAt: now),
+      makeOrder('#S302', OrderStatus.pending, createdAt: now),
+      makeOrder('#S303', OrderStatus.cancelled, createdAt: now),
+    ]);
+
+    await pumpHome(tester);
+
+    expect(find.text('Orders · 1 Other'), findsOneWidget);
+    expect(OrderStore.instance.dashboardCountsForPeriod(WalletPeriod.month).grouped, 3);
   });
 }
