@@ -56,11 +56,12 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     // Signed out — the design replica mock below is intentional.
     if (ids.isEmpty) return;
     try {
-      final List<Map<String, dynamic>> rows = await SupabaseProductApi()
-          .getBankDetailsForUsers(ids);
+      final SupabaseProductApi api = SupabaseProductApi();
+      final SellerProfileStore store = SellerProfileStore.instance;
+      if (store.userId.isNotEmpty) api.userId = store.userId;
+      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
-      final SellerProfileStore store = SellerProfileStore.instance;
       store.setBankAccounts(rows);
       setState(() {
         _accounts = rows;
@@ -955,11 +956,12 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
         return;
       }
 
-      final List<Map<String, dynamic>> rows = await SupabaseProductApi()
-          .getBankDetailsForUsers(ids);
+      final SupabaseProductApi api = SupabaseProductApi();
+      final SellerProfileStore store = SellerProfileStore.instance;
+      if (store.userId.isNotEmpty) api.userId = store.userId;
+      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
-      final SellerProfileStore store = SellerProfileStore.instance;
       store.setBankAccounts(rows);
       setState(() {
         _accounts = rows;

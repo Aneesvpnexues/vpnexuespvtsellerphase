@@ -106,8 +106,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
         SellerProfileStore.instance.userId,
       }.where((String id) => id.trim().isNotEmpty).toList();
       if (ids.isEmpty) return;
-      final List<Map<String, dynamic>> rows = await SupabaseProductApi()
-          .getBankDetailsForUsers(ids);
+      final SupabaseProductApi api = SupabaseProductApi();
+      final SellerProfileStore store = SellerProfileStore.instance;
+      if (store.userId.isNotEmpty) api.userId = store.userId;
+      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       final Map<String, dynamic>? best =
           SupabaseProductApi.mostCompleteBankAccount(rows);
       if (best == null || !mounted) return;
