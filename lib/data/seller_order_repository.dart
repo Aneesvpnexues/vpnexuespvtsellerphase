@@ -125,21 +125,17 @@ class SellerOrderRepository {
         ...remote,
         ...localTestOrders,
       ], authoritative: true);
-      if (remote.isEmpty &&
-          localTestOrders.isEmpty &&
-          AppEnvironment.testOrderReadsEnabled) {
-        // No backend rows for this test/demo seller: show the local demo
-        // catalog so the orders section is usable for testing. Real non-empty
-        // responses remain authoritative.
-        store.enterSampleMode(DemoOrders.catalog);
-      }
+      // if (remote.isEmpty &&
+      //     localTestOrders.isEmpty &&
+      //     AppEnvironment.testOrderReadsEnabled) {
+      //   // No backend rows for this test/demo seller: show the local demo
+      //   // catalog so the orders section is usable for testing. Real non-empty
+      //   // responses remain authoritative.
+      //   store.enterSampleMode(DemoOrders.catalog);
+      // }
     } catch (error) {
       debugPrint('Could not refresh orders: $error');
-      if (AppEnvironment.testOrderReadsEnabled && store.orders.isEmpty) {
-        store.enterSampleMode(DemoOrders.catalog);
-      } else {
-        store.setLoadError('Could not refresh orders.');
-      }
+      store.setLoadError('Could not refresh orders.');
     } finally {
       store.setLoading(false);
     }
