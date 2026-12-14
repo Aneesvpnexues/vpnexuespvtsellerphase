@@ -22,3 +22,4 @@ Completed work
 - Fixed test order creation issue by preventing automatic fallback to demo mode in `SellerOrderRepository` and adding a navigation delay to `MyOrdersScreen` to ensure store readiness.
 - Fixed BUG-021: Payout Delayed Ticket is not opening when clicked in Help & Support module by implementing `TicketDetailsScreen` and linking it to the ticket entry.
 - Fixed BUG-020: Monthly sales amount showing lower than Today/Weekly periods due to incomplete wallet ledger data by using `math.max(walletSales, orderSales)` for fallback accuracy.
+- Fixed BUG-022: Saved State Bank of India account not displayed in the Bank Details screen by correctly setting `api.userId` on `SupabaseProductApi` instances in `BankDetailsScreen` and `bank_detaile.dart`.
