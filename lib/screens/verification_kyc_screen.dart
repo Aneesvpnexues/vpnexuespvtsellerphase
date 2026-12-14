@@ -327,26 +327,36 @@ class _KycBanner extends StatelessWidget {
         final String subtitle;
         final Color bg;
         final Color blob;
+        final Color titleColor;
+        final Color subtitleColor;
         if (verified) {
           title = 'Verified Seller';
           subtitle = 'Buyer see a green tick on your profile';
           bg = AppColors.kycBanner;
           blob = AppColors.kycBlob;
+          titleColor = Colors.white;
+          subtitleColor = Colors.white.withValues(alpha: 0.9);
         } else if (hasRejected) {
           title = 'Action Required';
           subtitle = 'Re-upload rejected documents to continue verification';
           bg = const Color(0xFFFFF1F0);
           blob = const Color(0xFFFFDAD6);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
         } else if (hasPending) {
           title = 'Verification in Review';
           subtitle = 'Your documents are being reviewed';
           bg = const Color(0xFFFFF8E6);
           blob = const Color(0xFFFFECC2);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
         } else {
           title = 'Verification Pending';
           subtitle = 'Submit all required documents for verification';
           bg = const Color(0xFFFFF8E6);
           blob = const Color(0xFFFFECC2);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
         }
 
         return Container(
@@ -393,7 +403,7 @@ class _KycBanner extends StatelessWidget {
                 top: 22,
                 child: LabelText(
                   AppStrings.trOf(context, title),
-                  AppTextStyles.kycBannerTitle,
+                  AppTextStyles.kycBannerTitle.copyWith(color: titleColor),
                   width: 190,
                 ),
               ),
@@ -402,7 +412,7 @@ class _KycBanner extends StatelessWidget {
                 top: 50,
                 child: LabelText(
                   AppStrings.trOf(context, subtitle),
-                  AppTextStyles.kycBannerSub,
+                  AppTextStyles.kycBannerSub.copyWith(color: subtitleColor),
                   width: 210,
                   height: 13,
                 ),
@@ -972,12 +982,20 @@ class _DocSheetState extends State<_DocSheet> {
     final bool hasLocal = localBytes != null && localBytes.isNotEmpty;
 
     // No retrievable document on record (no storage object) and no local
-    // preview: say so clearly instead of silently doing nothing.
+    // preview. If the document was already submitted/reviewed, don't ask to
+    // re-upload; the file may still be processing or the URL unavailable.
     if ((documentId == null || documentId.isEmpty) && !hasLocal) {
+      final KycDocumentState state =
+          document?.state ?? KycDocumentState.notSubmitted;
+      final bool wasSubmitted = state == KycDocumentState.pendingVerification ||
+          state == KycDocumentState.uploaded ||
+          state == KycDocumentState.verified;
       _showMessage(
         AppStrings.trOf(
           context,
-          'This document is not available. Please re-upload it.',
+          wasSubmitted
+              ? 'Document is being processed. Please try again shortly.'
+              : 'This document is not available. Please re-upload it.',
         ),
       );
       return;
@@ -1008,24 +1026,9 @@ class _DocSheetState extends State<_DocSheet> {
   Widget _buildImage() {
     final Uint8List? imageBytes = widget.localBytes ?? _remotePreviewBytes;
     if (imageBytes != null && imageBytes.isNotEmpty) {
-      // PDFs cannot be rendered by Image.memory; show a PDF placeholder.
-      // Tapping "View Document" opens the secure full viewer for PDF + images.
+      // PDFs cannot be rendered by Image.memory; show a PDF fallback with action.
       if (_isPdfBytes(imageBytes) || _nameIsPdf(_document?.filename)) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.picture_as_pdf,
-              size: 44,
-              color: AppColors.darkGreen,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.trOf(context, 'PDF document'),
-              style: AppTextStyles.profileMenuSub,
-            ),
-          ],
-        );
+        return _previewFallback();
       }
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -1046,36 +1049,62 @@ class _DocSheetState extends State<_DocSheet> {
         child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
-    if (!_isEmpty && _nameIsPdf(_document?.filename)) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.picture_as_pdf,
-            size: 44,
-            color: AppColors.darkGreen,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            AppStrings.trOf(context, 'PDF document'),
-            style: AppTextStyles.profileMenuSub,
-          ),
-        ],
-      );
-    }
     return _previewFallback();
   }
 
   Widget _previewFallback() {
-    return Text(
-      AppStrings.trOf(
-        context,
-        _isEmpty
-            ? 'No image uploaded yet'
-            : 'Uploaded document preview is not available on this device',
+    if (_isEmpty) {
+      return Text(
+        AppStrings.trOf(context, 'No image uploaded yet'),
+        style: AppTextStyles.profileMenuSub,
+        textAlign: TextAlign.center,
+      );
+    }
+
+    final String name = (_document?.filename ?? '').trim();
+    final bool isPdf = _nameIsPdf(name);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPdf ? Icons.picture_as_pdf : Icons.description_outlined,
+            size: 42,
+            color: AppColors.darkGreen,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            name.isNotEmpty
+                ? name
+                : AppStrings.trOf(context, 'Uploaded document'),
+            style: AppTextStyles.profileMenuSub.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppStrings.trOf(
+              context,
+              isPdf
+                  ? 'Preview is not available here. Open the PDF to view it.'
+                  : 'Preview could not be loaded. You can still open the document.',
+            ),
+            style: AppTextStyles.profileMenuSub,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _viewing ? null : _view,
+            icon: Icon(isPdf ? Icons.open_in_new : Icons.visibility_outlined, size: 18),
+            label: Text(AppStrings.trOf(context, isPdf ? 'Open PDF' : 'Open Document')),
+          ),
+        ],
       ),
-      style: AppTextStyles.profileMenuSub,
-      textAlign: TextAlign.center,
     );
   }
 

@@ -258,8 +258,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
       final KycRepository? repository = widget.repository;
       if (id == null || id.isEmpty) {
         throw const KycDocumentException(
-          KycDocumentErrorKind.missing,
-          'This document is not available.',
+          KycDocumentErrorKind.inaccessible,
+          'Document is being processed. Please try again shortly.',
         );
       }
       if (repository == null) {
@@ -272,8 +272,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
     }
     if (url == null || url.isEmpty) {
       throw const KycDocumentException(
-        KycDocumentErrorKind.missing,
-        'This document is not available.',
+        KycDocumentErrorKind.inaccessible,
+        'Document is being processed. Please try again shortly.',
       );
     }
 
@@ -288,15 +288,14 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
     } catch (_) {
       throw const KycDocumentException(
         KycDocumentErrorKind.inaccessible,
-        'Could not reach document storage. Check your connection and try '
-        'again.',
+        'Unable to load image. Please check your internet connection.',
       );
     }
 
     if (response.statusCode == 404) {
       throw const KycDocumentException(
-        KycDocumentErrorKind.missing,
-        'This document is not available.',
+        KycDocumentErrorKind.inaccessible,
+        'Unable to load document. Please try again.',
       );
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
@@ -389,6 +388,7 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: Text(
           AppStrings.trOf(context, widget.title),
           style: AppTextStyles.title.copyWith(color: Colors.white),
@@ -434,8 +434,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
       return _errorView(
         context,
         const KycDocumentException(
-          KycDocumentErrorKind.missing,
-          'This document is not available.',
+          KycDocumentErrorKind.inaccessible,
+          'Unable to load document. Please try again.',
         ),
       );
     }

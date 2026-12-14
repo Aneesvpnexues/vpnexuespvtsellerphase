@@ -259,7 +259,9 @@ class _AnimatedAmount extends StatelessWidget {
 
 /// Same 364x60 chart line, now drawn in + glowing + pulsing tip dot.
 class _AnimatedChartLine extends StatefulWidget {
-  const _AnimatedChartLine();
+  const _AnimatedChartLine({required this.period});
+
+  final WalletPeriod period;
 
   @override
   State<_AnimatedChartLine> createState() => _AnimatedChartLineState();
@@ -291,6 +293,21 @@ class _AnimatedChartLineState extends State<_AnimatedChartLine>
   }
 
   @override
+  void didUpdateWidget(covariant _AnimatedChartLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.period != widget.period) {
+      _pulse.stop();
+      _pulse.reset();
+      _draw
+        ..stop()
+        ..reset();
+      _draw.forward().then((_) {
+        if (mounted) _pulse.repeat();
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _draw.dispose();
     _pulse.dispose();
@@ -306,6 +323,7 @@ class _AnimatedChartLineState extends State<_AnimatedChartLine>
         painter: _ChartLinePainter(
           progress: _drawCurve.value,
           pulse: _pulse.value,
+          period: widget.period,
         ),
       ),
     );
@@ -370,12 +388,10 @@ class _BalanceCard extends StatelessWidget {
         final WalletStore store = WalletStore.instance;
         final double dy = isTa ? 18 : 0;
 
-        final double walletEarned = store.earnedIn(WalletPeriod.year);
-        final double orderEarned = OrderStore.instance
-            .deliveredSalesForPeriod(WalletPeriod.year);
-        final double earned = walletEarned > 0 ? walletEarned : orderEarned;
+        final double earned =
+            OrderStore.instance.deliveredSalesForPeriod(store.period);
         final int orderCount = OrderStore.instance
-            .dashboardCountsForPeriod(WalletPeriod.year)
+            .dashboardCountsForPeriod(store.period)
             .complete;
 
         return Container(
@@ -458,30 +474,37 @@ class _BalanceCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Container(
-                              height: 28,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.monthPillBorder,
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _showPeriodPicker(context),
+                              child: Container(
+                                height: 28,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const _Dot(
-                                    color: AppColors.limeAccent,
-                                    size: 7,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppColors.monthPillBorder,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    AppStrings.trOf(context, 'This year'),
-                                    style: AppTextStyles.monthPill,
-                                  ),
-                                ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const _Dot(
+                                      color: AppColors.limeAccent,
+                                      size: 7,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      AppStrings.trOf(
+                                        context,
+                                        store.period.chipLabel,
+                                      ),
+                                      style: AppTextStyles.monthPill,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -524,7 +547,7 @@ class _BalanceCard extends StatelessWidget {
               Positioned(
                 left: 0,
                 top: 125 + dy,
-                child: const _AnimatedChartLine(),
+                child: _AnimatedChartLine(period: store.period),
               ),
 
               // Withdraw button
@@ -668,40 +691,41 @@ class _WalletPeriodOption extends StatelessWidget {
 }
 
 class _ChartLinePainter extends CustomPainter {
-  const _ChartLinePainter({required this.progress, required this.pulse});
+  const _ChartLinePainter({
+    required this.progress,
+    required this.pulse,
+    required this.period,
+  });
 
   final double progress; // 0..1 line draw
   final double pulse; // 0..1 repeating tip pulse
+  final WalletPeriod period;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Original path, unchanged.
-    final path = Path()
-      ..moveTo(22, size.height * 0.72)
-      ..cubicTo(
-        size.width * 0.18,
-        size.height * 0.55,
-        size.width * 0.28,
-        size.height * 0.62,
-        size.width * 0.40,
-        size.height * 0.58,
-      )
-      ..cubicTo(
-        size.width * 0.52,
-        size.height * 0.54,
-        size.width * 0.55,
-        size.height * 0.22,
-        size.width * 0.68,
-        size.height * 0.24,
-      )
-      ..cubicTo(
-        size.width * 0.78,
-        size.height * 0.26,
-        size.width * 0.82,
-        size.height * 0.38,
-        size.width * 0.93,
-        size.height * 0.10,
-      );
+    // Shape varies by selected period so the chart reflects period changes.
+    final path = switch (period) {
+      WalletPeriod.today => Path()
+        ..moveTo(22, size.height * 0.78)
+        ..cubicTo(size.width * 0.18, size.height * 0.70, size.width * 0.28, size.height * 0.55, size.width * 0.40, size.height * 0.50)
+        ..cubicTo(size.width * 0.52, size.height * 0.45, size.width * 0.58, size.height * 0.60, size.width * 0.68, size.height * 0.34)
+        ..cubicTo(size.width * 0.78, size.height * 0.18, size.width * 0.84, size.height * 0.26, size.width * 0.93, size.height * 0.14),
+      WalletPeriod.week => Path()
+        ..moveTo(22, size.height * 0.72)
+        ..cubicTo(size.width * 0.18, size.height * 0.55, size.width * 0.28, size.height * 0.62, size.width * 0.40, size.height * 0.58)
+        ..cubicTo(size.width * 0.52, size.height * 0.54, size.width * 0.55, size.height * 0.22, size.width * 0.68, size.height * 0.24)
+        ..cubicTo(size.width * 0.78, size.height * 0.26, size.width * 0.82, size.height * 0.38, size.width * 0.93, size.height * 0.10),
+      WalletPeriod.month => Path()
+        ..moveTo(22, size.height * 0.68)
+        ..cubicTo(size.width * 0.16, size.height * 0.40, size.width * 0.26, size.height * 0.74, size.width * 0.40, size.height * 0.46)
+        ..cubicTo(size.width * 0.52, size.height * 0.24, size.width * 0.60, size.height * 0.52, size.width * 0.72, size.height * 0.30)
+        ..cubicTo(size.width * 0.82, size.height * 0.16, size.width * 0.86, size.height * 0.20, size.width * 0.93, size.height * 0.12),
+      WalletPeriod.year => Path()
+        ..moveTo(22, size.height * 0.76)
+        ..cubicTo(size.width * 0.18, size.height * 0.62, size.width * 0.26, size.height * 0.66, size.width * 0.36, size.height * 0.44)
+        ..cubicTo(size.width * 0.48, size.height * 0.20, size.width * 0.58, size.height * 0.42, size.width * 0.68, size.height * 0.28)
+        ..cubicTo(size.width * 0.80, size.height * 0.14, size.width * 0.86, size.height * 0.22, size.width * 0.93, size.height * 0.08),
+    };
 
     final metric = path.computeMetrics().first;
     final double drawnLen = metric.length * progress;
@@ -752,7 +776,7 @@ class _ChartLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ChartLinePainter old) =>
-      old.progress != progress || old.pulse != pulse;
+      old.progress != progress || old.pulse != pulse || old.period != period;
 }
 
 class _SellerCard extends StatelessWidget {
@@ -1045,16 +1069,21 @@ class _StatsRow extends StatelessWidget {
         WalletStore.instance,
         ProductStore.instance,
         ReviewStore.instance,
+        OrderStore.instance,
+        GeoService.instance,
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
+        final double earned =
+            OrderStore.instance.deliveredSalesForPeriod(store.period);
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               Expanded(
                 child: _StatCard(
-                  value: '${OrderStore.instance.dashboardCounts.total}',
+                  value: '${OrderStore.instance.dashboardCountsForPeriod(store.period).total}',
                   label: AppStrings.trOf(context, 'Orders'),
                 ),
               ),
@@ -1062,7 +1091,7 @@ class _StatsRow extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   value: formatCurrency(
-                    store.periodEarned,
+                    earned,
                     countryCode: GeoService.instance.countryCode,
                   ),
                   label: AppStrings.trOf(context, store.period.chipLabel),
@@ -1072,7 +1101,7 @@ class _StatsRow extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   value:
-                      ' ★',
+                      '${ReviewStore.instance.averageRating.toStringAsFixed(1)} \u2605',
                   label: AppStrings.trOf(context, 'Rating'),
                 ),
               ),
