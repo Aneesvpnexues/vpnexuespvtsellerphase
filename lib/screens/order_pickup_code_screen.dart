@@ -250,7 +250,7 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
     const double buyerTop = heroTop + heroHeight + 16;
     const double buyerHeight = 184;
     const double deliveryTop = buyerTop + buyerHeight + 16;
-    const double deliveryHeight = 166;
+    const double deliveryHeight = 192;
     const double codeTop = deliveryTop + deliveryHeight + 16;
     final double slideTop = codeTop + codeCardHeight + 20;
     final double canvasHeight = slideTop + 58 + 28;
@@ -505,27 +505,32 @@ class _HeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Container(
-                  height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.orderDark,
-                    borderRadius: BorderRadius.all(Radius.circular(11)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const _Dot(size: 5, color: AppColors.orderDivider),
-                      const SizedBox(width: 5),
-                      Text(
-                        AppStrings.trOf(context, 'Out for delivery'),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: AppTextStyles.orderPillLabel.copyWith(
-                          color: AppColors.orderDivider,
+                Flexible(
+                  child: Container(
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: const BoxDecoration(
+                      color: AppColors.orderDark,
+                      borderRadius: BorderRadius.all(Radius.circular(11)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const _Dot(size: 5, color: AppColors.orderDivider),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            AppStrings.trOf(context, 'Out for delivery'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            style: AppTextStyles.orderPillLabel.copyWith(
+                              color: AppColors.orderDivider,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1194,7 +1199,9 @@ class _DeliveryCard extends StatelessWidget {
         : OrderDateFormat.formatDate(order.expectedPickupDate!);
     return Container(
       width: 368,
-      height: 166,
+      // Grows with wrapped Tamil/Hindi copy or a larger text scale while the
+      // design height stays the floor, so the rows below are never crushed.
+      constraints: const BoxConstraints(minHeight: 192),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -1225,6 +1232,7 @@ class _DeliveryCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -1423,12 +1431,21 @@ class _CodeCard extends StatelessWidget {
           ),
           Positioned(
             left: 70,
-            top: 27,
-            child: _Label(
-              AppStrings.trOf(context, 'Enter pickup code'),
-              AppTextStyles.orderCardTitle.copyWith(fontSize: 15),
-              width: 270,
-              height: 24,
+            right: 18,
+            top: 24,
+            height: 30,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  AppStrings.trOf(context, 'Enter pickup code'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppTextStyles.orderCardTitle.copyWith(fontSize: 15),
+                ),
+              ),
             ),
           ),
           if (testCode != null)
@@ -1459,6 +1476,8 @@ class _CodeCard extends StatelessWidget {
                       : 'For this test order only.',
                 ),
                 style: AppTextStyles.orderCodeNote.copyWith(height: 1.45),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),

@@ -140,7 +140,12 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
               ),
 
               if (_isLoading || accounts.isEmpty)
-                Positioned(left: 24, top: 200, child: _EmptyState()),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  top: 200,
+                  child: _EmptyState(),
+                ),
 
               if (!_isLoading && accounts.isNotEmpty)
                 Positioned(

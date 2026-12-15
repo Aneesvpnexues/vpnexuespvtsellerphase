@@ -511,6 +511,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
         final bool isTa = lang == 'ta';
         final bool isMl = lang == 'ml';
         final bool isSi = lang == 'si';
+        final bool tallScript = isTa || isMl || isSi || lang == 'hi';
 
         return Container(
           width: 362,
@@ -554,7 +555,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
               ),
               Positioned(
                 left: 20,
-                right: isTa ? 175 : (isSi || isMl ? 110 : 20),
+                right: 165,
                 top: 75,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -570,8 +571,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
               Positioned(
                 left: 23,
                 top: 113,
-                right: (isTa || isMl) ? 150 : 23,
-                bottom: (isTa || isMl) ? 52 : null,
+                right: 150,
                 child: Text(
                   activeCount > 0
                       ? AppStrings.trOf(
@@ -580,15 +580,16 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                         )
                       : AppStrings.trOf(context, 'No active orders right now'),
                   style: AppTextStyles.homeHeroDesc.copyWith(
-                    height: (isTa || isMl) ? 1.35 : 1.45,
+                    height: tallScript ? 1.3 : 1.35,
+                    fontSize: tallScript ? 12.5 : 13.5,
                   ),
-                  maxLines: (isTa || isMl) ? 2 : 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               Positioned(
                 left: 20,
-                top: (isTa || isMl) ? 170 : 162,
+                top: tallScript ? 170 : 162,
                 right: 140,
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -1543,36 +1544,45 @@ class _SalesSegmentTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: 334,
       height: 30,
-      decoration: const BoxDecoration(
-        color: Color(0xFF184E2C),
-        borderRadius: BorderRadius.all(Radius.circular(15)),
-      ),
-      child: Row(
-        children: [
-          _SalesSegment(
-            label: 'Today',
-            selected: period == WalletPeriod.today,
-            onTap: () => onChanged(WalletPeriod.today),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: const BoxDecoration(
+            color: Color(0xFF184E2C),
+            borderRadius: BorderRadius.all(Radius.circular(15)),
           ),
-          _SalesSegment(
-            label: AppStrings.trOf(context, 'Weekly'),
-            selected: period == WalletPeriod.week,
-            onTap: () => onChanged(WalletPeriod.week),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _SalesSegment(
+                label: 'Today',
+                selected: period == WalletPeriod.today,
+                onTap: () => onChanged(WalletPeriod.today),
+              ),
+              _SalesSegment(
+                label: AppStrings.trOf(context, 'Weekly'),
+                selected: period == WalletPeriod.week,
+                onTap: () => onChanged(WalletPeriod.week),
+              ),
+              _SalesSegment(
+                label: AppStrings.trOf(context, 'Monthly'),
+                selected: period == WalletPeriod.month,
+                onTap: () => onChanged(WalletPeriod.month),
+              ),
+              _SalesSegment(
+                label: AppStrings.trOf(context, 'Yearly'),
+                selected: period == WalletPeriod.year,
+                onTap: () => onChanged(WalletPeriod.year),
+              ),
+            ],
           ),
-          _SalesSegment(
-            label: AppStrings.trOf(context, 'Monthly'),
-            selected: period == WalletPeriod.month,
-            onTap: () => onChanged(WalletPeriod.month),
-          ),
-          _SalesSegment(
-            label: AppStrings.trOf(context, 'Yearly'),
-            selected: period == WalletPeriod.year,
-            onTap: () => onChanged(WalletPeriod.year),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1591,45 +1601,39 @@ class _SalesSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: HoverPress.chip(
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.limeLight : Colors.transparent,
-                borderRadius: const BorderRadius.all(Radius.circular(12)),
-                boxShadow: selected
-                    ? const [
-                        BoxShadow(
-                          color: Color(0x40000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      height: 1.0,
-                      color: selected
-                          ? const Color(0xFF144326)
-                          : const Color(0xC2FFFFFF),
-                    ),
-                  ),
-                ),
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: HoverPress.chip(
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.limeLight : Colors.transparent,
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+              boxShadow: selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                height: 1.0,
+                color: selected
+                    ? const Color(0xFF144326)
+                    : const Color(0xC2FFFFFF),
               ),
             ),
           ),

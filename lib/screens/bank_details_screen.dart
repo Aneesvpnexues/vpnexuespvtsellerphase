@@ -266,9 +266,9 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                     _AddAccountRow(onTap: _addAccount),
                     const SizedBox(height: 8),
                     SizedBox(
-                      width: 238,
+                      width: 362,
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 62),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
                           AppStrings.trOf(
                             context,
@@ -368,68 +368,98 @@ class _BankCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(24)),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 20,
-              top: 21,
-              child: LabelText(
-                bankName,
-                AppTextStyles.bankName,
-                width: 240,
-                height: 13,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 17, 16, 14),
+          // Laid out instead of absolutely positioned so a long bank name or
+          // a wrapped large-font label can never collide with the primary
+          // pill or the account holder / IFSC rows.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      bankName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bankName,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const _PrimaryPill(),
+                ],
               ),
-            ),
-            Positioned(
-              right: Localizations.localeOf(context).languageCode == 'ta'
-                  ? 16
-                  : null,
-              left: Localizations.localeOf(context).languageCode == 'ta'
-                  ? null
-                  : 278,
-              top: 17,
-              child: const _PrimaryPill(),
-            ),
-            const Positioned(left: 20, top: 75.7, child: _CardDots()),
-            const Positioned(left: 110, top: 75.7, child: _CardDots()),
-            Positioned(
-              left: 203,
-              top: 67,
-              child: LabelText(
-                accountTail,
-                AppTextStyles.bankNumber,
-                width: 49,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const _CardDots(),
+                  const Spacer(),
+                  Flexible(
+                    child: Text(
+                      accountTail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.bankNumber,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Positioned(
-              left: 20,
-              top: 115,
-              child: LabelText(
-                AppStrings.trOf(context, 'Account holder'),
-                AppTextStyles.bankLabel,
-                width: 90,
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.trOf(context, 'Account holder'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankLabel,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          holderName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankValue,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.trOf(context, 'IFSC'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankLabel,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          ifsc,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankValue,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Positioned(
-              left: 20,
-              top: 133,
-              child: LabelText(holderName, AppTextStyles.bankValue, width: 200),
-            ),
-            Positioned(
-              left: 318,
-              top: 115,
-              child: LabelText(
-                AppStrings.trOf(context, 'IFSC'),
-                AppTextStyles.bankLabel,
-                width: 28,
-              ),
-            ),
-            Positioned(
-              left: 245,
-              top: 133,
-              child: LabelText(ifsc, AppTextStyles.bankValue, width: 101),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -632,15 +662,13 @@ class _UpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 362,
-        constraints: BoxConstraints(minHeight: isTa ? 113 : 113),
-        height: isTa ? null : 113,
-        padding: isTa ? const EdgeInsets.fromLTRB(21, 13, 16, 16) : null,
+        constraints: const BoxConstraints(minHeight: 113),
+        padding: const EdgeInsets.fromLTRB(21, 13, 16, 16),
         decoration: const BoxDecoration(
           color: AppColors.profileCardBg,
           borderRadius: BorderRadius.all(Radius.circular(20)),
@@ -667,88 +695,50 @@ class _UpiCard extends StatelessWidget {
             ),
           ],
         ),
-        child: isTa
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    AppStrings.trOf(context, 'UPI'),
-                    style: AppTextStyles.orderCardTitle,
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+        // Content-driven row: the UPI id gets the free width and the Active
+        // pill follows it, so the two texts (and the pill) can never overlap
+        // in English, Tamil or Hindi.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              AppStrings.trOf(context, 'UPI'),
+              style: AppTextStyles.orderCardTitle,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const _UpiTile(),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _UpiTile(),
-                          const SizedBox(width: 11),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 190),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'anjith@upi',
-                                  style: AppTextStyles.profileMenuTitle,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  AppStrings.trOf(
-                                    context,
-                                    'Linked to this account',
-                                  ),
-                                  style: AppTextStyles.bankUpiSub,
-                                  softWrap: true,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'anjith@upi',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.profileMenuTitle,
                       ),
-                      const _ActivePill(),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppStrings.trOf(context, 'Linked to this account'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bankUpiSub,
+                      ),
                     ],
                   ),
-                ],
-              )
-            : Stack(
-                children: [
-                  Positioned(
-                    left: 22,
-                    top: 13,
-                    child: LabelText(
-                      AppStrings.trOf(context, 'UPI'),
-                      AppTextStyles.orderCardTitle,
-                      width: 36,
-                    ),
-                  ),
-                  const Positioned(left: 21, top: 56, child: _UpiTile()),
-                  Positioned(
-                    left: 66,
-                    top: 53,
-                    child: LabelText(
-                      'anjith@upi',
-                      AppTextStyles.profileMenuTitle,
-                      width: 75,
-                    ),
-                  ),
-                  Positioned(
-                    left: 67,
-                    top: 68,
-                    child: LabelText(
-                      AppStrings.trOf(context, 'Linked to this account'),
-                      AppTextStyles.bankUpiSub,
-                      width: 107,
-                    ),
-                  ),
-                  Positioned(left: 283, top: 63, child: _ActivePill()),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                const _ActivePill(),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -854,65 +844,39 @@ class _AddAccountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         width: 362,
-        constraints: BoxConstraints(minHeight: 53),
-        padding: isTa
-            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
-            : null,
-        height: isTa ? null : 53,
+        constraints: const BoxConstraints(minHeight: 53),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.all(Radius.circular(26)),
         ),
-        child: isTa
-            ? Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Image(
-                      image: AssetImage('assets/bank/ic_plus.png'),
-                      width: 11,
-                      height: 11,
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        AppStrings.trOf(context, 'Add another bank account'),
-                        style: AppTextStyles.bankAdd,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            : Stack(
-                children: [
-                  const Positioned(
-                    left: 78,
-                    top: 21,
-                    child: Image(
-                      image: AssetImage('assets/bank/ic_plus.png'),
-                      width: 11,
-                      height: 11,
-                    ),
-                  ),
-                  Positioned(
-                    left: 99,
-                    top: 14,
-                    child: LabelText(
-                      AppStrings.trOf(context, 'Add another bank account'),
-                      AppTextStyles.bankAdd,
-                      width: 185,
-                    ),
-                  ),
-                ],
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Image(
+                image: AssetImage('assets/bank/ic_plus.png'),
+                width: 11,
+                height: 11,
               ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  AppStrings.trOf(context, 'Add another bank account'),
+                  style: AppTextStyles.bankAdd,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

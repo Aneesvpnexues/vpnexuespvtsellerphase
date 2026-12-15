@@ -801,7 +801,7 @@ class _OtpScreenState extends State<OtpScreen> {
             bottom: false,
             child: KeyboardAwareCanvas(
               designWidth: OtpScreen.designWidth,
-              keyboardDesignHeight: 917,
+              keyboardDesignHeight: 980,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(24, topGap, 24, 132),
                 child: Column(
@@ -828,8 +828,8 @@ class _OtpScreenState extends State<OtpScreen> {
                         'We\u2019ve sent a 6-digit code to',
                       ),
                       style: AppTextStyles.subtitle,
-                      softWrap: false,
-                      maxLines: 1,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
                     Text(widget.phone, style: AppTextStyles.phone),

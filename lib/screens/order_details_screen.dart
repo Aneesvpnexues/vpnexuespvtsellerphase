@@ -379,15 +379,18 @@ class _RejectButton extends StatelessWidget {
                 color: AppColors.attentionRed,
               ),
               const SizedBox(width: 7),
-              Text(
-                AppStrings.trOf(context, 'Reject order'),
-                maxLines: 1,
-                softWrap: false,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                  color: AppColors.attentionRed,
+              Flexible(
+                child: Text(
+                  AppStrings.trOf(context, 'Reject order'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: AppColors.attentionRed,
+                  ),
                 ),
               ),
             ],
@@ -1907,10 +1910,8 @@ class _ItemsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
     final List<OrderItem> items = order.items;
-    final double pitch = isTa ? 80.0 : 63.0;
     return Container(
       width: isTa ? double.infinity : 368,
-      height: heightFor(items.length, isTa: isTa),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -1938,66 +1939,61 @@ class _ItemsCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            left: 17,
-            top: 17,
-            child: Container(
-              alignment: Alignment.center,
-              width: 30,
-              height: 30,
-              decoration: const BoxDecoration(
-                color: AppColors.orderTile,
-                borderRadius: BorderRadius.all(Radius.circular(10)),
+          Row(
+            children: [
+              Container(
+                alignment: Alignment.center,
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: AppColors.orderTile,
+                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                ),
+                child: const Image(
+                  image: AssetImage('assets/order/ic_tile_box.png'),
+                  width: 18,
+                  height: 18,
+                ),
               ),
-              child: const Image(
-                image: AssetImage('assets/order/ic_tile_box.png'),
-                width: 18,
-                height: 18,
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  AppStrings.trOf(context, 'Order Items'),
+                  style: AppTextStyles.orderCardTitle,
+                  maxLines: 2,
+                ),
               ),
-            ),
+            ],
           ),
-          Positioned(
-            left: 56,
-            right: 16,
-            top: 19,
-            child: Text(
-              AppStrings.trOf(context, 'Order Items'),
-              style: AppTextStyles.orderCardTitle,
-              softWrap: true,
-            ),
-          ),
+          const SizedBox(height: 14),
           if (items.isEmpty)
-            Positioned(
-              left: 16,
-              top: 58,
-              child: SizedBox(
-                width: 331,
-                height: 59,
-                child: Center(
-                  child: Text(
-                    AppStrings.trOf(
-                      context,
-                      'No items were added to this order.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+            SizedBox(
+              width: 331,
+              height: 59,
+              child: Center(
+                child: Text(
+                  AppStrings.trOf(
+                    context,
+                    'No items were added to this order.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
             )
           else
             for (int i = 0; i < items.length; i++)
-              Positioned(
-                left: 16,
-                right: isTa ? 16 : null,
-                top: 58 + i * pitch,
-                child: _ItemRow(item: items[i]),
-              ),
+              ...[
+                if (i > 0) const SizedBox(height: 4),
+                _ItemRow(item: items[i]),
+              ],
         ],
       ),
     );
@@ -2162,7 +2158,7 @@ class _SummaryCard extends StatelessWidget {
                 child: Text(
                   AppStrings.trOf(context, 'Order Summary'),
                   style: AppTextStyles.orderCardTitle,
-                  softWrap: true,
+                  maxLines: 2,
                 ),
               ),
             ],
@@ -2281,7 +2277,9 @@ class _DeliveryCard extends StatelessWidget {
         : 'No note was added to this order.';
     return Container(
       width: 368,
-      height: 338,
+      // Content-driven with the design height as a floor: wrapped Tamil/Hindi
+      // labels or a larger text scale grow the card instead of overflowing it.
+      constraints: const BoxConstraints(minHeight: 338),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -2312,6 +2310,7 @@ class _DeliveryCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -2356,7 +2355,7 @@ class _DeliveryCard extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               width: 336,
-              height: 134,
+              constraints: const BoxConstraints(minHeight: 134),
               decoration: const BoxDecoration(
                 color: AppColors.orderPale,
                 borderRadius: BorderRadius.all(Radius.circular(18)),
@@ -2364,6 +2363,7 @@ class _DeliveryCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
@@ -2523,7 +2523,7 @@ class _DeliveryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Container(
               width: 336,
-              height: 68,
+              constraints: const BoxConstraints(minHeight: 68),
               decoration: const BoxDecoration(
                 color: AppColors.orderNoteBg,
                 borderRadius: BorderRadius.all(Radius.circular(12)),

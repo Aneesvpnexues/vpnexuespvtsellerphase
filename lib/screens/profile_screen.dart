@@ -38,8 +38,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   /// The Account card is the tallest section; keeping a fixed pager height
   /// prevents the page below the tabs from jumping size during the slide.
-  /// Slightly generous to allow wrapped labels on small screens/locales.
-  static const double _sectionHeight = 290;
+  /// Slightly generous so Tamil/Hindi labels can wrap to two lines.
+  static const double _sectionHeight = 330;
   static const double _sectionWidth = 378;
 
   late final PageController _pageController;
@@ -91,9 +91,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onPageChanged: _onPageChanged,
           itemCount: 3,
           physics: const BouncingScrollPhysics(),
-          itemBuilder: (context, index) => Align(
-            alignment: Alignment.topLeft,
-            child: _sectionFor(context, index),
+          itemBuilder: (context, index) => SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: _sectionFor(context, index),
+            ),
           ),
         ),
       ),

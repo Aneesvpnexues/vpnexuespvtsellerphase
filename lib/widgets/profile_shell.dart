@@ -101,8 +101,8 @@ class _ProfileShellState extends State<ProfileShell> {
                 designWidth: ProfileShell.designWidth,
                 designHeight:
                     Localizations.localeOf(context).languageCode == 'ta'
-                    ? 960
-                    : ProfileShell.designHeight,
+                    ? 1050
+                    : 1020,
                 // Scale with the viewport width like the other screens;
                 // a short viewport scrolls instead of zooming the whole UI out.
                 scrollable: true,
@@ -579,12 +579,15 @@ class _BalanceCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              AppStrings.trOf(context, 'Withdraw'),
-                              style: AppTextStyles.withdrawBtn,
-                              textAlign: TextAlign.center,
-                              maxLines: isMl ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: Text(
+                                AppStrings.trOf(context, 'Withdraw'),
+                                style: AppTextStyles.withdrawBtn,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                         ],
@@ -623,12 +626,15 @@ class _BalanceCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              AppStrings.trOf(context, 'Transactions'),
-                              style: AppTextStyles.transactionsBtn,
-                              textAlign: TextAlign.center,
-                              maxLines: isMl ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: Text(
+                                AppStrings.trOf(context, 'Transactions'),
+                                style: AppTextStyles.transactionsBtn,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                         ],
@@ -1115,19 +1121,16 @@ class _StatsRow extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
-    this.width,
     required this.value,
     required this.label,
   });
 
-  final double? width;
   final String value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(

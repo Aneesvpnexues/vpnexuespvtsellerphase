@@ -392,7 +392,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final orders = _visibleOrders;
     final String? loadError = OrderStore.instance.loadError;
     final bool showStaleBanner = loadError != null && orders.isNotEmpty;
-    final double cardsTop = showStaleBanner ? 290 : 264;
+    final double cardsTop = showStaleBanner ? 304 : 278;
     double cardsHeight = 0;
     for (final order in orders) {
       cardsHeight += order.cardHeight + 12;
@@ -478,9 +478,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     if (showStaleBanner)
                       Positioned(
                         left: 22,
-                        top: 250,
+                        top: 264,
                         width: 368,
-                        height: 20,
+                        height: 22,
                         child: Row(
                           children: [
                             Expanded(
@@ -520,7 +520,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     // Search and sort controls.
                     Positioned(
                       left: 22,
-                      top: 150,
+                      top: 162,
                       child: _SearchSort(
                         controller: _searchController,
                         onSearchChanged: _onSearchChanged,
@@ -532,7 +532,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     // Order status tabs.
                     Positioned(
                       left: 22,
-                      top: 208,
+                      top: 220,
                       child: _OrderTabs(
                         selected: _filter,
                         onSelected: _selectFilter,
@@ -800,7 +800,7 @@ class _SearchSort extends StatelessWidget {
             left: 0,
             top: 0,
             child: Container(
-              width: 250,
+              width: 240,
               height: 45,
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -817,15 +817,16 @@ class _SearchSort extends StatelessWidget {
                 enableSuggestions: false,
                 maxLines: 1,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
                 cursorColor: AppColors.primary,
                 decoration: InputDecoration(
                   hintText: AppStrings.trOf(context, 'Search orders...'),
+                  hintMaxLines: 1,
                   hintStyle: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 12,
                     color: Color(0x8A000000),
                     fontWeight: FontWeight.w400,
                   ),
@@ -869,7 +870,7 @@ class _SearchSort extends StatelessWidget {
 
           // Sort button.
           Positioned(
-            left: 258,
+            left: 248,
             top: 0,
             child: GestureDetector(
               key: const ValueKey('order-sort-button'),
@@ -877,7 +878,7 @@ class _SearchSort extends StatelessWidget {
               onTap: onSortTap,
               child: HoverPress.button(
                 child: Container(
-                  width: 110,
+                  width: 120,
                   height: 45,
                   decoration: const BoxDecoration(
                     color: AppColors.filterBg,

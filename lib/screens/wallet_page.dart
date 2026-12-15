@@ -98,7 +98,7 @@ class _WalletPageState extends State<WalletPage> {
                     ),
                   ),
                   SizedBox(
-                    height: 56,
+                    height: 60,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -109,7 +109,6 @@ class _WalletPageState extends State<WalletPage> {
                             child: _Chip(
                               label: AppStrings.trOf(context, p.$1),
                               selected: period == p.$2,
-                              compact: true,
                               onTap: () => WalletStore.instance.period = p.$2,
                             ),
                           ),
@@ -204,9 +203,13 @@ class _BalanceCard extends StatelessWidget {
                         spacing: 8,
                         children: [
                           const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.balanceSoft),
-                          Text(
-                            AppStrings.trOf(context, 'Available balance'),
-                            style: AppTextStyles.balanceLabel.copyWith(color: AppColors.balanceSoft),
+                          Flexible(
+                            child: Text(
+                              AppStrings.trOf(context, 'Available balance'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.balanceLabel.copyWith(color: AppColors.balanceSoft),
+                            ),
                           ),
                         ],
                       ),
@@ -322,10 +325,14 @@ class _CardButton extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: foreground),
               Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: foreground),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: foreground),
+                  ),
                 ),
               ),
             ],
@@ -423,13 +430,11 @@ class _Chip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.compact = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -442,13 +447,13 @@ class _Chip extends StatelessWidget {
         child: HoverPress.chip(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            height: compact ? 36 : 40,
-            padding: EdgeInsets.symmetric(horizontal: compact ? 18 : 8),
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.chipActive
-                  : (compact ? AppColors.cardWhite : Colors.transparent),
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(20),
               boxShadow: selected
                   ? const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))]
@@ -708,8 +713,8 @@ class _TxnRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 64,
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
       child: Row(
         children: [
           Container(
@@ -724,7 +729,7 @@ class _TxnRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(

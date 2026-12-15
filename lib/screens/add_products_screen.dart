@@ -780,13 +780,20 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   ),
                                   Positioned(
                                     left: 72,
+                                    right: 16,
                                     top: 24,
-                                    child: Text(
-                                      AppStrings.trOf(
-                                        context,
-                                        'Pricing & Quantity',
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppStrings.trOf(
+                                          context,
+                                          'Pricing & Quantity',
+                                        ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: AppTextStyles.sectionHeader,
                                       ),
-                                      style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
                                   Positioned(
@@ -798,6 +805,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                         context,
                                         'Set your price and available quantity',
                                       ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.dashboardSubtitle
                                           .copyWith(height: 1.3),
                                     ),
@@ -930,13 +939,20 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   ),
                                   Positioned(
                                     left: 72,
+                                    right: 16,
                                     top: 24,
-                                    child: Text(
-                                      AppStrings.trOf(
-                                        context,
-                                        'Product Description',
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppStrings.trOf(
+                                          context,
+                                          'Product Description',
+                                        ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: AppTextStyles.sectionHeader,
                                       ),
-                                      style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
                                   Positioned(
@@ -948,16 +964,18 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                         context,
                                         'Help buyers know more about your product.',
                                       ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.dashboardSubtitle
                                           .copyWith(height: 1.3),
                                     ),
                                   ),
                                   Positioned(
                                     left: 16,
-                                    top: 100 + ((isTa || isMl) ? 24 : 0),
+                                    top: 96 + ((isTa || isMl) ? 24 : 0),
                                     child: Container(
                                       width: 332,
-                                      height: 103,
+                                      height: 98,
                                       padding: const EdgeInsets.fromLTRB(
                                         14,
                                         12,
@@ -1008,7 +1026,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   ),
                                   Positioned(
                                     right: 16,
-                                    top: 198,
+                                    top: 202 + ((isTa || isMl) ? 24 : 0),
                                     child:
                                         ValueListenableBuilder<
                                           TextEditingValue
@@ -1052,13 +1070,20 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   ),
                                   Positioned(
                                     left: 72,
+                                    right: 16,
                                     top: 24,
-                                    child: Text(
-                                      AppStrings.trOf(
-                                        context,
-                                        'Product Status',
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppStrings.trOf(
+                                          context,
+                                          'Product Status',
+                                        ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: AppTextStyles.sectionHeader,
                                       ),
-                                      style: AppTextStyles.sectionHeader,
                                     ),
                                   ),
                                   Positioned(
@@ -1070,6 +1095,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                         context,
                                         'Control whether buyers can see this product.',
                                       ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.dashboardSubtitle
                                           .copyWith(height: 1.3),
                                     ),
@@ -1468,9 +1495,7 @@ class _DeliveryToggle extends StatelessWidget {
             children: [
               Text(
                 title,
-                maxLines: Localizations.localeOf(context).languageCode == 'ml'
-                    ? 2
-                    : 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 softWrap: true,
                 style: const TextStyle(
@@ -1730,6 +1755,8 @@ class _PhotosCard extends StatelessWidget {
                       context,
                       'Add clear photos of your product',
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.dashboardSubtitle.copyWith(
                       height: 1.3,
                     ),
@@ -1741,27 +1768,37 @@ class _PhotosCard extends StatelessWidget {
           else ...[
             Positioned(
               left: 72,
+              right: 84,
               top: 20,
-              child: Text(
-                AppStrings.trOf(context, 'Product Photos'),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF151515),
-                  height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  AppStrings.trOf(context, 'Product Photos'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF151515),
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
             Positioned(
               left: 72,
-              top: 46,
+              right: 16,
+              top: 52,
               child: Text(
                 AppStrings.trOf(context, 'Add clear photos of your product'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
               ),
             ),
             Positioned(
-              left: 290,
+              right: 16,
               top: 20,
               child: Container(
                 key: const ValueKey('photo-counter'),
@@ -1951,7 +1988,7 @@ class _PhotosCard extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 236,
+            top: 236 + taExtra,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(AddProductsScreen.maxPhotos, (i) {
@@ -2123,23 +2160,32 @@ class _AddPhotoTile extends StatelessWidget {
             strokeWidth: 1.5,
             radius: 16,
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.add_a_photo_outlined,
-                size: 26,
-                color: AppColors.darkGreenInk,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                AppStrings.trOf(context, 'Add photo'),
-                style: AppTextStyles.chipActiveLabel.copyWith(
-                  fontSize: 14,
-                  color: AppColors.darkGreenInk,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 26,
+                      color: AppColors.darkGreenInk,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      AppStrings.trOf(context, 'Add photo'),
+                      maxLines: 1,
+                      style: AppTextStyles.chipActiveLabel.copyWith(
+                        fontSize: 14,
+                        color: AppColors.darkGreenInk,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -20,7 +20,6 @@ import 'l10n/locale_service.dart';
 import 'services/cold_start_router.dart';
 import 'services/geo_service.dart';
 import 'services/network_service.dart';
-import 'services/app_environment.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -143,10 +142,24 @@ class SellerApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          builder: (context, child) => AppStrings(
-            languageCode: locale.languageCode,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            // Tamil and Hindi glyphs are taller than Latin ones and very large
+            // system font settings otherwise break the fixed artboards. Clamp
+            // the user's text scale to a range every screen can lay out.
+            final MediaQueryData media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: media.textScaler.clamp(
+                  minScaleFactor: 0.9,
+                  maxScaleFactor: 1.2,
+                ),
+              ),
+              child: AppStrings(
+                languageCode: locale.languageCode,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           debugShowCheckedModeBanner: false,
           navigatorKey: rootNavigatorKey,
           scaffoldMessengerKey: NetworkService.instance.messengerKey,
