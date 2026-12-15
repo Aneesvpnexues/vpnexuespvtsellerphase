@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/seller_profile_store.dart';
 import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
+import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
@@ -33,22 +34,34 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
+    final store = SellerProfileStore.instance;
+    final List<Map<String, dynamic>> localAccounts =
+        List<Map<String, dynamic>>.from(store.bankAccounts);
     try {
       final api = SupabaseProductApi();
-      api.userId = SellerProfileStore.instance.userId;
+      if (store.userId.isNotEmpty) api.userId = store.userId;
 
-      final accounts = <Map<String, dynamic>>[];
-      if (SellerProfileStore.instance.userId.isNotEmpty) {
-        final fetched = await api.getBankDetailsForUsers([
-          SellerProfileStore.instance.userId,
-        ]);
-        accounts.addAll(fetched);
-      }
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+
+      final List<Map<String, dynamic>> fetched = ids.isEmpty
+          ? const <Map<String, dynamic>>[]
+          : await api.getBankDetailsForUsers(ids);
 
       if (!mounted) return;
-      SellerProfileStore.instance.setBankAccounts(accounts);
+      if (fetched.isNotEmpty) {
+        store.setBankAccounts(fetched);
+      } else if (localAccounts.isNotEmpty) {
+        // Keep local saved accounts when remote returns empty.
+        store.setBankAccounts(localAccounts);
+      }
     } catch (_) {
-      // Ignore errors; show empty state.
+      // Keep local accounts on fetch failure.
+      if (localAccounts.isNotEmpty) {
+        store.setBankAccounts(localAccounts);
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

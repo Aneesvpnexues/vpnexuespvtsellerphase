@@ -492,6 +492,19 @@ class _TransactionsCard extends StatelessWidget {
     return '${date.day} ${_months[date.month - 1]} ${date.year}';
   }
 
+  static String _displayTitle(Map<String, dynamic> row) {
+    final String raw = (row['title'] ?? '').toString().trim();
+    final String orderId = (row['order_id'] ?? '').toString().trim();
+    if (orderId.isNotEmpty) {
+      return 'Order $orderId';
+    }
+    final RegExpMatch? match =
+        RegExp(r'^(Order\s+.+?)\s+completed$', caseSensitive: false)
+            .firstMatch(raw);
+    if (match != null) return match.group(1)!.trim();
+    return raw;
+  }
+
   static _Txn _txnFromRow(Map<String, dynamic> row) {
     final bool credit = (row['type'] ?? '').toString() == 'credit';
     final double amount = row['amount'] is num
@@ -502,7 +515,7 @@ class _TransactionsCard extends StatelessWidget {
       icon: credit ? Icons.south_west : Icons.north_east,
       tileColor: credit ? AppColors.listIconTile : AppColors.logoutTile,
       ink: credit ? AppColors.walletCredit : AppColors.logoutInk,
-      title: (row['title'] ?? '').toString(),
+      title: _displayTitle(row),
       date: _formatDate(row['created_at']),
       amount: amountStr,
       credit: credit,
@@ -532,7 +545,7 @@ class _TransactionsCard extends StatelessWidget {
       out.add(<String, dynamic>{
         'type': 'credit',
         'amount': order.items.isNotEmpty ? order.finalTotal : (order.totalAmount + order.deliveryCharges),
-        'title': 'Order ${order.orderId} completed',
+        'title': 'Order ${order.orderId}',
         'order_id': order.orderId,
         'created_at': when?.toUtc().toIso8601String(),
       });

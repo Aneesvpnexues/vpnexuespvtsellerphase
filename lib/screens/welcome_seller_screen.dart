@@ -261,8 +261,13 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _sending = false);
-      _showError(error.message);
-      return;
+      if (error.message.toLowerCase().contains('not configured')) {
+        // No Supabase config in this environment: skip registration check and
+        // continue with the normal OTP flow.
+      } else {
+        _showError(error.message);
+        return;
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -406,6 +411,11 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       }
 
       setState(() => _creating = false);
+      if (error.message.toLowerCase().contains('not configured')) {
+        // No Supabase config in this environment: skip server-side registration
+        // checks and let the local/auth flow continue.
+        return;
+      }
       _showError(error.message);
     } catch (_) {
       if (!mounted) return;

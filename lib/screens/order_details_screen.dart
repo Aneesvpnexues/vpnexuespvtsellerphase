@@ -78,7 +78,7 @@ class OrderDetailsScreen extends StatelessWidget {
   /// pending  -> marks accepted and opens the pickup code (OTP) screen
   /// accepted -> opens the pickup code screen, the OTP there confirms it
   /// confirmed -> marks delivered and opens the completed state
-  void _onSlide(BuildContext context, OrderStatus status, Order order) {
+  Future<void> _onSlide(BuildContext context, OrderStatus status, Order order) async {
     switch (status) {
       case OrderStatus.pending:
         // Local first, then Supabase when signed in (see updateStatus).
@@ -89,9 +89,13 @@ class OrderDetailsScreen extends StatelessWidget {
             order: order,
           ),
         );
-        goToOrderPickupCode(context, orderId: orderId, order: order);
+        await goToOrderPickupCode(context, orderId: orderId, order: order);
+        if (!context.mounted) return;
+        await SellerOrderRepository.instance.refresh(OrderStore.instance);
       case OrderStatus.accepted:
-        goToOrderPickupCode(context, orderId: orderId, order: order);
+        await goToOrderPickupCode(context, orderId: orderId, order: order);
+        if (!context.mounted) return;
+        await SellerOrderRepository.instance.refresh(OrderStore.instance);
       case OrderStatus.confirmed:
         // Capture the completion moment before leaving this screen; the
         // repository stamps it locally and syncs it to Supabase (BUG-002).
@@ -2281,7 +2285,6 @@ class _DeliveryCard extends StatelessWidget {
         : 'No note was added to this order.';
     return Container(
       width: 368,
-      height: 338,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -2312,6 +2315,7 @@ class _DeliveryCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -2319,7 +2323,6 @@ class _DeliveryCard extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 54,
-                  height: 30,
                   child: Center(
                     child: Container(
                       key: const Key('delivery-details-icon'),
@@ -2356,14 +2359,14 @@ class _DeliveryCard extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               width: 336,
-              height: 134,
               decoration: const BoxDecoration(
                 color: AppColors.orderPale,
                 borderRadius: BorderRadius.all(Radius.circular(18)),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
@@ -2423,6 +2426,7 @@ class _DeliveryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Container(
@@ -2442,36 +2446,40 @@ class _DeliveryCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.trOf(
-                                  context,
-                                  'Expected Pickup Date',
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.trOf(
+                                    context,
+                                    'Expected Pickup Date',
+                                  ),
+                                  key: const Key('delivery-pickup-date-label'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.orderSubText.copyWith(
+                                    height: 16 / 12,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  ),
                                 ),
-                                key: const Key('delivery-pickup-date-label'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.orderSubText.copyWith(
-                                  height: 16 / 12,
-                                  leadingDistribution:
-                                      TextLeadingDistribution.even,
+                                const SizedBox(height: 3),
+                                Text(
+                                  dateLabel,
+                                  key: const Key('delivery-pickup-date-value'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.orderDate.copyWith(
+                                    height: 18 / 12,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                dateLabel,
-                                key: const Key('delivery-pickup-date-value'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.orderDate.copyWith(
-                                  height: 18 / 12,
-                                  leadingDistribution:
-                                      TextLeadingDistribution.even,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -2486,7 +2494,6 @@ class _DeliveryCard extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 54,
-                  height: 30,
                   child: Center(
                     child: Container(
                       key: const Key('buyer-note-icon'),
@@ -2523,43 +2530,45 @@ class _DeliveryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Container(
               width: 336,
-              height: 68,
+              padding: const EdgeInsets.all(14),
               decoration: const BoxDecoration(
                 color: AppColors.orderNoteBg,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      key: const Key('buyer-note-panel-icon'),
-                      alignment: Alignment.center,
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        color: AppColors.orderNoteTile,
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
-                      ),
-                      child: const Image(
-                        image: AssetImage('assets/order/ic_notes.png'),
-                        width: 21,
-                        height: 21,
-                      ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    key: const Key('buyer-note-panel-icon'),
+                    alignment: Alignment.center,
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(
+                      color: AppColors.orderNoteTile,
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        note,
-                        key: const Key('buyer-note-text'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.orderNoteText,
-                      ),
+                    child: const Image(
+                      image: AssetImage('assets/order/ic_notes.png'),
+                      width: 21,
+                      height: 21,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          note,
+                          key: const Key('buyer-note-text'),
+                          softWrap: true,
+                          style: AppTextStyles.orderNoteText,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

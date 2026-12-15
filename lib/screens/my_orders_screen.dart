@@ -325,6 +325,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final DateTime now = DateTime.now();
     final String suffix = now.millisecondsSinceEpoch.toString();
     final String orderId = '#NXT${suffix.substring(suffix.length - 6)}';
+    const String pickupCode = '4582';
     final Order order = Order(
       id: now.millisecondsSinceEpoch,
       orderId: orderId,
@@ -342,6 +343,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       buyerPhone: '+919876543210',
       buyerLatitude: 13.0850,
       buyerLongitude: 80.2101,
+      pickupCode: pickupCode == '1234' ? '4582' : pickupCode,
       createdAt: now,
       updatedAt: now,
       items: <OrderItem>[
@@ -704,7 +706,10 @@ class _Order {
 
   Color get iconBg => AppColors.iconCircle;
   Color get iconColor => AppColors.iconDark;
-  double get cardHeight => thumbImages.isEmpty ? 90 : 132;
+  double get cardHeight {
+    final double base = thumbImages.isEmpty ? 104 : 146;
+    return date.isNotEmpty ? base : (thumbImages.isEmpty ? 90 : 132);
+  }
 
   String get store =>
       (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
@@ -1289,24 +1294,48 @@ class _OrderBlock extends StatelessWidget {
             ),
             Positioned(
               left: 70,
-              top: 37,
-              right: 110,
-              child: Text(
-                date.isNotEmpty ? '$orderId . $date' : orderId,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: const TextStyle(
-                  fontSize: 11,
-                  height: 1.15,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.tabGray,
-                ),
+              top: 35,
+              right: 102,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    orderId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.tabGray,
+                    ),
+                  ),
+                  if (date.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          date,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.tabGray,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Positioned(
               left: 70,
-              top: 57,
+              top: date.isNotEmpty ? 68 : 57,
               width: 184,
               child: Text(
                 '$itemCount ${AppStrings.trOf(context, 'items')}',

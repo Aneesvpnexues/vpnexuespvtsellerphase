@@ -118,8 +118,13 @@ class SellerProductRepository {
       imageUrls: mergedUrls,
     );
     final Product updated = await _api.updateProduct(toSave);
-    ProductStore.instance.updateProduct(updated);
-    return updated;
+    // Keep the merged image order/content we just saved (avoids backend
+    // response dropping or reordering images after edit).
+    final Product resolved = mergedUrls.isNotEmpty
+        ? updated.copyWith(imageUrls: mergedUrls)
+        : updated;
+    ProductStore.instance.updateProduct(resolved);
+    return resolved;
   }
 
   /// Deletes the row first, then removes its photos from Cloudinary (or the

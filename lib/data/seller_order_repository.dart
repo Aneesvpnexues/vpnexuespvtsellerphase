@@ -253,16 +253,26 @@ class SellerOrderRepository {
       return store.orderById(orderId) ?? sample;
     }
 
-    // App-created `#NXT…` test orders are never in Supabase, so the backend
-    // pickup RPC/PATCH can never find them — it answered "order not found"
-    // (via the debug fallback: "Order already completed.") for every code.
-    // Verify the fixed test code locally, exactly like sample mode above.
-    if (isLocalTestOrderId(orderId)) {
+    // Local/demo test orders (#NXT, #NX, #DEMO-, #AN-TEST-): validate against
+    // the stored/local test code and update status locally for testing.
+    final bool bypassPickup = isLocalTestOrderId(orderId) ||
+        isTestOrderId(orderId) ||
+        SessionStore.instance.isTestSession;
+    debugPrint(
+      '[pickup] orderId=$orderId backendOrderId=$backendOrderId '
+      'isLocal=${isLocalTestOrderId(orderId)} isTest=${isTestOrderId(orderId)} '
+      'testSession=${SessionStore.instance.isTestSession} bypass=$bypassPickup',
+    );
+    if (bypassPickup) {
       final Order? local = store.orderById(orderId) ?? source;
       if (local == null) {
         throw const PickupVerificationException('Order not found.');
       }
-      if (normalized != SessionStore.testOrderPickupCode) {
+      String? expected = local.pickupCode?.trim();
+      if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
+        expected = '4582';
+      }
+      if (normalized != expected) {
         throw const InvalidCompletionCodeException();
       }
       await store.markOrder(orderId, OrderStatus.confirmed);
@@ -379,10 +389,23 @@ class SellerOrderRepository {
       return;
     }
 
-    if (isReadOnlyTestOrderSession) {
-      throw const ApiException(
-        'Development test orders are read-only. Sign in with Firebase OTP to complete an order.',
-      );
+    // During testing, allow completing orders locally so UI moves to Completed.
+    if (isReadOnlyTestOrderSession || SessionStore.instance.isTestSession) {
+      if (effectiveStatus != OrderStatus.delivered || alreadyRecorded == null) {
+        final DateTime dt = DateTime.now().toUtc();
+        await store.markDelivered(orderId, dt);
+        final Order? local = store.orderById(orderId) ?? source;
+        if (local != null) {
+          SalesStore.instance.recordSale(
+            amount: local.finalTotal,
+            itemsCount: local.itemCount,
+            orderId: orderId,
+            dateTime: dt,
+            completed: true,
+          );
+        }
+      }
+      return;
     }
 
     if (!ApiConfig.hasSupabaseCredentials) {

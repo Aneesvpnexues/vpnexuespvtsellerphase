@@ -1553,7 +1553,7 @@ class _SalesSegmentTrack extends StatelessWidget {
       child: Row(
         children: [
           _SalesSegment(
-            label: 'Today',
+            label: AppStrings.trOf(context, 'Today'),
             selected: period == WalletPeriod.today,
             onTap: () => onChanged(WalletPeriod.today),
           ),
