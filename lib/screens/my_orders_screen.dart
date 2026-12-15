@@ -55,6 +55,7 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   OrderFilter _filter = OrderFilter.all;
   _OrderSort _sort = _OrderSort.newest;
+  late final PageController _pageController;
   late final Set<String> _focusOrderIds;
   OrderStatus? _focusStatus;
 
@@ -75,6 +76,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     } else if (openingStatus != null) {
       _filter = _filterForStatus(openingStatus);
     }
+    _pageController = PageController(initialPage: _filter.index);
     OrderStore.instance.addListener(_onOrdersChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -88,6 +90,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void dispose() {
     OrderStore.instance.removeListener(_onOrdersChanged);
+    _pageController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -196,11 +199,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   }
 
   /// Returns orders matching both the selected tab and search query.
-  List<_Order> get _visibleOrders {
+  List<_Order> get _visibleOrders => _visibleOrdersFor(_filter, applyFocus: true);
+
+  List<_Order> _visibleOrdersFor(OrderFilter filter, {bool applyFocus = false}) {
     final indexed = <(int, _Order)>[
       for (final (index, order) in _orders.indexed)
-        if (_matchesFocus(order) &&
-            _filter.matches(_statusOf(order)) &&
+        if ((!applyFocus || _matchesFocus(order)) &&
+            filter.matches(_statusOf(order)) &&
             _matchesSearch(order))
           (index, order),
     ];
@@ -215,7 +220,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
       if (comparison != 0) return comparison;
 
-      if (_filter == OrderFilter.all) {
+      if (filter == OrderFilter.all) {
         final int priority = _statusPriority(_statusOf(a.$2))
             .compareTo(_statusPriority(_statusOf(b.$2)));
         if (priority != 0) return priority;
@@ -245,6 +250,23 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       // A notification opens a focused slice of one category. Choosing a tab
       // is an explicit request for that category's full list, so the focus
       // must not keep every other tab empty.
+      _focusOrderIds.clear();
+      _focusStatus = null;
+    });
+    if (_pageController.hasClients && _pageController.page?.round() != filter.index) {
+      _pageController.animateToPage(
+        filter.index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _onPageChanged(int index) {
+    final filter = OrderFilter.values[index];
+    if (filter == _filter && _focusOrderIds.isEmpty && _focusStatus == null) return;
+    setState(() {
+      _filter = filter;
       _focusOrderIds.clear();
       _focusStatus = null;
     });
@@ -371,33 +393,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final String? loadError = OrderStore.instance.loadError;
     final bool showStaleBanner = loadError != null && orders.isNotEmpty;
     final double cardsTop = showStaleBanner ? 290 : 264;
-    final List<Widget> orderCards = <Widget>[];
-    double nextCardTop = cardsTop;
-    for (final _Order order in orders) {
-      orderCards.add(
-        Positioned(
-          left: 22,
-          top: nextCardTop,
-          child: _OrderBlock(
-            height: order.cardHeight,
-            store: order.store,
-            orderId: order.orderId,
-            date: order.date,
-            itemCount: order.order.itemCount,
-            iconBg: order.iconBg,
-            iconColor: order.iconColor,
-            thumbImages: order.thumbImages,
-            extra: order.extra,
-            price: order.price,
-            status: _statusOf(order),
-            onTap: () => _openOrder(order),
-          ),
-        ),
-      );
-      nextCardTop += order.cardHeight + 12;
+    double cardsHeight = 0;
+    for (final order in orders) {
+      cardsHeight += order.cardHeight + 12;
     }
+    if (cardsHeight > 0) cardsHeight -= 12;
     // Extra bottom room so the last card clears the fixed bottom nav.
-    final double contentHeight = math.max(930, nextCardTop + 140);
+    final double contentHeight = math.max(930, cardsTop + cardsHeight + 140);
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
@@ -537,73 +539,117 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       ),
                     ),
 
-                    // Order cards.
-                    ...orderCards,
+                    // Order cards / empty state (PageView slide like profile).
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: cardsTop,
+                      bottom: 0,
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: OrderFilter.values.length,
+                        onPageChanged: _onPageChanged,
+                        physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
+                        itemBuilder: (context, index) {
+                          final filter = OrderFilter.values[index];
+                          final bool isCurrent = filter == _filter;
+                          final pageOrders = _visibleOrdersFor(filter, applyFocus: isCurrent);
+                          final List<Widget> pageCards = <Widget>[];
+                          for (var i = 0; i < pageOrders.length; i++) {
+                            final order = pageOrders[i];
+                            pageCards.add(
+                              Padding(
+                                padding: EdgeInsets.only(bottom: i == pageOrders.length - 1 ? 0 : 12),
+                                child: _OrderBlock(
+                                  height: order.cardHeight,
+                                  store: order.store,
+                                  orderId: order.orderId,
+                                  date: order.date,
+                                  itemCount: order.order.itemCount,
+                                  iconBg: order.iconBg,
+                                  iconColor: order.iconColor,
+                                  thumbImages: order.thumbImages,
+                                  extra: order.extra,
+                                  price: order.price,
+                                  status: _statusOf(order),
+                                  onTap: () => _openOrder(order),
+                                ),
+                              ),
+                            );
+                          }
 
-                    // Empty search/filter result.
-                    if (orders.isEmpty)
-                      Positioned(
-                        left: 22,
-                        top: 292,
-                        width: 368,
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Icon(
-                                _searchQuery.isNotEmpty
-                                    ? Icons.search_off_rounded
-                                    : OrderStore.instance.isLoading
-                                    ? Icons.hourglass_top_rounded
-                                    : loadError != null
-                                    ? Icons.cloud_off_rounded
-                                    : Icons.inbox_outlined,
-                                size: 42,
-                                color: AppColors.tabGray,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                _searchQuery.isNotEmpty
-                                    ? 'No orders found'
-                                    : OrderStore.instance.isLoading
-                                    ? 'Loading orders'
-                                    : loadError != null
-                                    ? "Couldn't load orders"
-                                    : 'No orders available',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
+                          if (pageOrders.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 28, 22, 0),
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      _searchQuery.isNotEmpty
+                                          ? Icons.search_off_rounded
+                                          : OrderStore.instance.isLoading
+                                          ? Icons.hourglass_top_rounded
+                                          : loadError != null
+                                          ? Icons.cloud_off_rounded
+                                          : Icons.inbox_outlined,
+                                      size: 42,
+                                      color: AppColors.tabGray,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _searchQuery.isNotEmpty
+                                          ? 'No orders found'
+                                          : OrderStore.instance.isLoading
+                                          ? 'Loading orders'
+                                          : loadError != null
+                                          ? "Couldn't load orders"
+                                          : 'No orders available',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      _searchQuery.isNotEmpty
+                                          ? 'Try another order name or number.'
+                                          : OrderStore.instance.isLoading
+                                          ? "Fetching this seller's orders."
+                                          : loadError != null
+                                          ? 'Check your connection and try again.'
+                                          : 'There are no orders in this category.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.tabGray,
+                                      ),
+                                    ),
+                                    if (_searchQuery.isNotEmpty)
+                                      TextButton(
+                                        onPressed: _clearSearch,
+                                        child: const Text('Clear search'),
+                                      )
+                                    else if (loadError != null)
+                                      TextButton(
+                                        onPressed: _refreshFromSupabase,
+                                        child: const Text('Retry'),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 5),
-                              Text(
-                                _searchQuery.isNotEmpty
-                                    ? 'Try another order name or number.'
-                                    : OrderStore.instance.isLoading
-                                    ? "Fetching this seller's orders."
-                                    : loadError != null
-                                    ? 'Check your connection and try again.'
-                                    : 'There are no orders in this category.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.tabGray,
-                                ),
-                              ),
-                              if (_searchQuery.isNotEmpty)
-                                TextButton(
-                                  onPressed: _clearSearch,
-                                  child: const Text('Clear search'),
-                                )
-                              else if (loadError != null)
-                                TextButton(
-                                  onPressed: _refreshFromSupabase,
-                                  child: const Text('Retry'),
-                                ),
-                            ],
-                          ),
-                        ),
+                            );
+                          }
+
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(22, 0, 22, 140),
+                            physics: const BouncingScrollPhysics(),
+                            child: Column(children: pageCards),
+                          );
+                        },
                       ),
+                    ),
                   ],
                 ),
               ),

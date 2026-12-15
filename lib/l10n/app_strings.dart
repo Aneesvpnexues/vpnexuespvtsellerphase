@@ -94,6 +94,7 @@ class AppStrings extends InheritedWidget {
           'பொருளை வெளியிட முடியவில்லை. மீண்டும் முயலவும்.',
       'Product published': 'பொருள் வெளியிடப்பட்டது',
       'Reach more customers and \ngrow your farm business.': 'மேலும் பல வாடிக்கையாளர்களை அடைந்து\nஉங்கள் பண்ணை வணிகத்தை வளர்த்திடுங்கள்.',
+      'Today': 'இன்று',
       'This week': 'இந்த வாரம்',
       'Accepted': 'ஏற்கப்பட்டது',
       'Pending': 'நிலுவையில் உள்ளது',
@@ -1347,6 +1348,7 @@ class AppStrings extends InheritedWidget {
       'Product published': 'उत्पाद प्रकाशित हुआ',
       'Reach more customers and \ngrow your farm business.':
           'अधिक ग्राहकों तक पहुँचें और\nअपना कृषि कारोबार बढ़ाएँ।',
+      'Today': 'आज',
       'This week': 'इस सप्ताह',
       'Accepted': 'स्वीकार किया गया',
       'Pending': 'लंबित',
@@ -2647,6 +2649,7 @@ class AppStrings extends InheritedWidget {
       'Product published': 'නිෂ්පාදනය පළ කරන ලදී',
       'Reach more customers and \ngrow your farm business.':
           'තවත් පාරිභෝගිකයින් වෙත ළඟා වී\nඔබේ ගොවිපල ව්‍යාපාරය වර්ධනය කරන්න.',
+      'Today': 'අද',
       'This week': 'මෙම සතිය',
       'Accepted': 'පිළිගත්',
       'Pending': 'විසඳීමට ඇති',
@@ -3963,6 +3966,7 @@ class AppStrings extends InheritedWidget {
       'Product published': 'تم نشر المنتج',
       'Reach more customers and \ngrow your farm business.':
           'تواصل مع مزيد من العملاء\nووسّع نشاطك الزراعي.',
+      'Today': 'اليوم',
       'This week': 'هذا الأسبوع',
       'Accepted': 'مقبول',
       'Pending': 'قيد الانتظار',
@@ -4120,6 +4124,7 @@ class AppStrings extends InheritedWidget {
       'Product published': '商品已发布',
       'Reach more customers and \ngrow your farm business.':
           '触达更多顾客，\n拓展您的农场业务。',
+      'Today': '今天',
       'This week': '本周',
       'Accepted': '已接受',
       'Pending': '待处理',
@@ -5369,6 +5374,7 @@ class AppStrings extends InheritedWidget {
       'Product published': 'مصنوعہ شائع ہو گیا',
       'Reach more customers and \ngrow your farm business.':
           'مزید گاہکوں تک پہنچیں\nاور اپنا زرعی کاروبار بڑھائیں۔',
+      'Today': 'آج',
       'This week': 'اس ہفتے',
       'Accepted': 'قبول شدہ',
       'Pending': 'زیرِ التوا',
@@ -5530,6 +5536,7 @@ class AppStrings extends InheritedWidget {
           'ഉൽപ്പന്നം പ്രസിദ്ധീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
       'Product published': 'ഉൽപ്പന്നം പ്രസിദ്ധീകരിച്ചു',
       'Reach more customers and \ngrow your farm business.': 'കൂടുതൽ ഉപഭോക്താക്കളിലേക്ക് എത്തുക.\nനിങ്ങളുടെ കാർഷിക ബിസിനസ് വളർത്തുക.',
+      'Today': 'ഇന്ന്',
       'This week': 'ഈ ആഴ്ച',
       'Accepted': 'സ്വീകരിച്ചു',
       'Pending': 'തീർപ്പാക്കാനുണ്ട്',

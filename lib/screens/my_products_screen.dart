@@ -1,10 +1,8 @@
-
-
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_product_repository.dart';
 import '../l10n/app_strings.dart';
@@ -43,12 +41,27 @@ const List<BoxShadow> _softShadow = [
 class _MyProductsScreenState extends State<MyProductsScreen> {
   _ProductFilter _filter = _ProductFilter.all;
   String _query = '';
-  double _slideDirection = 1.0;
+  late final PageController _pageController;
 
   void _setFilter(_ProductFilter next) {
     if (next == _filter) return;
+    final int target = next.index;
     setState(() {
-      _slideDirection = next.index > _filter.index ? 1.0 : -1.0;
+      _filter = next;
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _onPageChanged(int index) {
+    final next = _ProductFilter.values[index];
+    if (next == _filter) return;
+    setState(() {
       _filter = next;
     });
   }
@@ -56,7 +69,14 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: _filter.index);
     _refreshFromSupabase();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   /// Fetches the seller's listings from Supabase whenever the screen opens,
@@ -72,27 +92,15 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
     }
   }
 
-  int _totalSoldForProduct(Product product) {
-    final String id = product.id.trim();
-    final String name = product.name.trim().toLowerCase();
-    int units = 0;
-    for (final Order order in OrderStore.instance.orders) {
-      if (order.status != OrderStatus.delivered) continue;
-      for (final OrderItem item in order.items) {
-        final bool sameId = id.isNotEmpty && item.productId.toString() == id;
-        final bool sameName =
-            name.isNotEmpty && item.productName.trim().toLowerCase() == name;
-        if (sameId || sameName) units += item.quantity;
-      }
-    }
-    return units;
+  List<Product> _visibleProducts(List<Product> products) {
+    return _visibleProductsFor(products, _filter);
   }
 
-  List<Product> _visibleProducts(List<Product> products) {
+  List<Product> _visibleProductsFor(List<Product> products, _ProductFilter filter) {
     final query = _query.trim().toLowerCase();
     return [
       for (final product in products)
-        if (_filter.matches(product) &&
+        if (filter.matches(product) &&
             (query.isEmpty ||
                 product.name.toLowerCase().contains(query) ||
                 product.category.toLowerCase().contains(query)))
@@ -156,65 +164,52 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                           left: 0,
                           top: 247,
                           right: 0,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 360),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: const Threshold(0.0),
-                            layoutBuilder: (currentChild, previousChildren) {
-                              return currentChild ?? const SizedBox.shrink();
-                            },
-                            transitionBuilder: (child, animation) {
-                              final bool isIncoming =
-                                  child.key == ValueKey<_ProductFilter>(_filter);
-                              const double slideDistance = 0.18;
-                              final Offset begin = isIncoming
-                                  ? Offset(_slideDirection * slideDistance, 0)
-                                  : Offset(-_slideDirection * slideDistance, 0);
-                              return ClipRect(
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: begin,
-                                    end: Offset.zero,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: KeyedSubtree(
-                              key: ValueKey<_ProductFilter>(_filter),
-                              child: RepaintBoundary(
-                                child: SizedBox(
-                                  width: MyProductsScreen.designWidth,
-                                  height: products.isEmpty
-                                      ? (promoTop - 247)
-                                      : products.length * 129.0,
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      if (products.isEmpty)
-                                        Positioned(
-                                          left: 22,
-                                          top: 0,
-                                          child: _EmptyProductsState(
-                                            filtered: allProducts.isNotEmpty,
-                                          ),
-                                        )
-                                      else
-                                        for (var i = 0; i < products.length; i++)
-                                          Positioned(
-                                            left: 22,
-                                            top: i * 129,
-                                            child: _ProductRow(
-                                              product: products[i],
-                                              totalSold: _totalSoldForProduct(
-                                                products[i],
+                          child: SizedBox(
+                            height: products.isEmpty
+                                ? (promoTop - 247)
+                                : products.length * 129.0,
+                            child: PageView.builder(
+                              controller: _pageController,
+                              itemCount: _ProductFilter.values.length,
+                              onPageChanged: _onPageChanged,
+                              physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
+                              itemBuilder: (context, index) {
+                                final filter = _ProductFilter.values[index];
+                                final pageProducts = _visibleProductsFor(allProducts, filter);
+                                return RepaintBoundary(
+                                  child: SingleChildScrollView(
+                                    padding: EdgeInsets.zero,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    child: SizedBox(
+                                      width: MyProductsScreen.designWidth,
+                                      height: pageProducts.isEmpty
+                                          ? 180
+                                          : pageProducts.length * 129.0,
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          if (pageProducts.isEmpty)
+                                            Positioned(
+                                              left: 22,
+                                              top: 40,
+                                              width: 372,
+                                              child: _EmptyProductsState(
+                                                filtered: allProducts.isNotEmpty,
                                               ),
-                                            ),
-                                          ),
-                                    ],
+                                            )
+                                          else
+                                            for (var i = 0; i < pageProducts.length; i++)
+                                              Positioned(
+                                                left: 22,
+                                                top: i * 129,
+                                                child: _ProductRow(product: pageProducts[i]),
+                                              ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -654,10 +649,9 @@ class _EmptyProductsState extends StatelessWidget {
 }
 
 class _ProductRow extends StatelessWidget {
-  const _ProductRow({required this.product, required this.totalSold});
+  const _ProductRow({required this.product});
 
   final Product product;
-  final int totalSold;
 
   /// Quick actions for the listing. Tapping the row opens the details page,
   /// so the ⋮ button is what offers Edit — kept as a bottom sheet so more
@@ -777,7 +771,7 @@ class _ProductRow extends StatelessWidget {
                   Text(
                     product.name,
                     style: AppTextStyles.productName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -815,7 +809,7 @@ class _ProductRow extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              AppStrings.trOf(context, 'Total sold'),
+                              AppStrings.trOf(context, 'This week'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -826,7 +820,7 @@ class _ProductRow extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '$totalSold ${AppStrings.trOf(context, 'sold')}',
+                              AppStrings.trOf(context, '0 sold'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -887,46 +881,23 @@ class _ProductRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Status accent or Publish button if draft.
+                    // Status accent, now a small bar at the foot of the panel.
                     Positioned(
-                      left: 6,
-                      right: 6,
-                      bottom: 8,
-                      child: product.status == ProductStatus.draft
-                          ? GestureDetector(
-                              key: ValueKey('my-product-publish-btn-${product.id}'),
-                              onTap: () => _publishProduct(context),
-                              child: HoverPress.button(
-                                child: Container(
-                                  height: 24,
-                                  decoration: const BoxDecoration(
-                                    color: _ink,
-                                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    AppStrings.trOf(context, 'Publish'),
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.limeCard,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Center(
-                              child: Container(
-                                width: 28,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: accent,
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.circular(2),
-                                  ),
-                                ),
-                              ),
+                      left: 0,
+                      right: 0,
+                      bottom: 10,
+                      child: Center(
+                        child: Container(
+                          width: 28,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: accent,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(2),
                             ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1048,10 +1019,14 @@ class _StatusPill extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Promo card: night scene. Two oil lamps with swaying flames push the darkness
-// back, light the text and button, and cast soft shadows. A crescent moon and
-// twinkling stars sit in the sky. One 2.4 s controller drives everything and
-// loops seamlessly.
+// Promo card: real-time sky. The scene follows the device clock:
+//   06:00 - 14:00  bright day, full sun
+//   14:00 - 17:00  softer light, sun lower and warmer
+//   17:00 - 19:00  sunset, the sun sinks below the hills; its light stays on
+//                  the horizon and on the water
+//   19:00 - 06:00  night, moon and stars
+// Two oil lamps float on the river in every phase (their light is strongest
+// at night). One 7.2 s controller drives all motion and loops seamlessly.
 // ---------------------------------------------------------------------------
 
 const double _tau = 2 * math.pi;
@@ -1071,10 +1046,33 @@ double _lampFlicker(double t, double phase) =>
     0.3 * math.sin(_tau * 8 * t + phase * 2.3) +
     0.2 * math.sin(_tau * 13 * t + phase);
 
-/// Colours for the promo scene, one set per brightness.
-/// Dark = deep night. Light = softer dusk. Both keep the moon, water and lamps.
+/// Part of the day the promo scene is showing.
+enum _DayPhase { day, afternoon, sunset, night }
+
+/// Current phase plus how far through it we are (0..1), from the real clock.
+class _SkyClock {
+  const _SkyClock(this.phase, this.t);
+
+  final _DayPhase phase;
+  final double t;
+
+  /// Pass a [DateTime] to preview a specific time while testing.
+  static _SkyClock now([DateTime? at]) {
+    final DateTime d = at ?? DateTime.now();
+    final double h = d.hour + d.minute / 60.0 + d.second / 3600.0;
+    if (h >= 6 && h < 14) return _SkyClock(_DayPhase.day, (h - 6) / 8);
+    if (h >= 14 && h < 17) {
+      return _SkyClock(_DayPhase.afternoon, (h - 14) / 3);
+    }
+    if (h >= 17 && h < 19) return _SkyClock(_DayPhase.sunset, (h - 17) / 2);
+    return const _SkyClock(_DayPhase.night, 0);
+  }
+}
+
+/// Colours for the promo scene, one set per phase of the day.
 class _PromoPalette {
   const _PromoPalette({
+    required this.phase,
     required this.sky,
     required this.waterTop,
     required this.waterBottom,
@@ -1086,6 +1084,7 @@ class _PromoPalette {
     required this.stars,
   });
 
+  final _DayPhase phase;
   final List<Color> sky;
   final Color waterTop;
   final Color waterBottom;
@@ -1093,10 +1092,11 @@ class _PromoPalette {
   final Color border;
   final List<BoxShadow> shadow;
   final double vignette; // edge darkness 0..1
-  final double glowBoost; // strength of lamp/moon light
+  final double glowBoost; // strength of lamp light 0..1
   final double stars; // star visibility 0..1
 
   static const night = _PromoPalette(
+    phase: _DayPhase.night,
     sky: [Color(0xFF07241A), Color(0xFF0B2A33)],
     waterTop: Color(0xFF0D3A3A),
     waterBottom: Color(0xFF041A19),
@@ -1110,30 +1110,95 @@ class _PromoPalette {
     stars: 1.0,
   );
 
-  static const dusk = _PromoPalette(
-    sky: [Color(0xFF2C5F57), Color(0xFF3F7A73)],
-    waterTop: Color(0xFF2A6A66),
-    waterBottom: Color(0xFF12403D),
-    hill: Color(0xFF173F37),
+  static const day = _PromoPalette(
+    phase: _DayPhase.day,
+    sky: [Color(0xFF2E8B87), Color(0xFF6CC3AE)],
+    waterTop: Color(0xFF3AA39B),
+    waterBottom: Color(0xFF1C6B66),
+    hill: Color(0xFF1F5A44),
     border: Color(0x1A0D3B20),
     shadow: [
       BoxShadow(color: Color(0x1A0D3B20), blurRadius: 16, offset: Offset(0, 6)),
     ],
-    vignette: 0.35,
-    glowBoost: 0.75,
-    stars: 0.55,
+    vignette: 0.12,
+    glowBoost: 0.2,
+    stars: 0.0,
   );
+
+  static const afternoon = _PromoPalette(
+    phase: _DayPhase.afternoon,
+    sky: [Color(0xFF2B6F66), Color(0xFF7FA88A)],
+    waterTop: Color(0xFF2F7F76),
+    waterBottom: Color(0xFF154A45),
+    hill: Color(0xFF1A4637),
+    border: Color(0x1A0D3B20),
+    shadow: [
+      BoxShadow(color: Color(0x1A0D3B20), blurRadius: 16, offset: Offset(0, 6)),
+    ],
+    vignette: 0.28,
+    glowBoost: 0.4,
+    stars: 0.0,
+  );
+
+  static const sunset = _PromoPalette(
+    phase: _DayPhase.sunset,
+    sky: [Color(0xFF23403F), Color(0xFF8A5236)],
+    waterTop: Color(0xFF2F4F4A),
+    waterBottom: Color(0xFF10282A),
+    hill: Color(0xFF0F2420),
+    border: Color(0x1A0D3B20),
+    shadow: [
+      BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
+    ],
+    vignette: 0.45,
+    glowBoost: 0.7,
+    stars: 0.12,
+  );
+
+  static _PromoPalette forPhase(_DayPhase phase) => switch (phase) {
+    _DayPhase.day => day,
+    _DayPhase.afternoon => afternoon,
+    _DayPhase.sunset => sunset,
+    _DayPhase.night => night,
+  };
 }
 
-class _PromoCard extends StatelessWidget {
+class _PromoCard extends StatefulWidget {
   const _PromoCard({required this.onAdd});
 
   final VoidCallback onAdd;
 
   @override
+  State<_PromoCard> createState() => _PromoCardState();
+}
+
+class _PromoCardState extends State<_PromoCard> {
+  late _SkyClock _clock = _SkyClock.now();
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-read the real time twice a minute so the sky changes on its own
+    // (sun sinking, moon rising) while the screen stays open.
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      final _SkyClock next = _SkyClock.now();
+      if (next.phase != _clock.phase || (next.t - _clock.t).abs() > 0.002) {
+        setState(() => _clock = next);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final _PromoPalette p = isDark ? _PromoPalette.night : _PromoPalette.dusk;
+    final _PromoPalette p = _PromoPalette.forPhase(_clock.phase);
     return Container(
       key: const ValueKey('products-promo'),
       width: 368,
@@ -1153,10 +1218,12 @@ class _PromoCard extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
-            // Moon, water, lamps and all light, painted and animated.
+            // Sun/moon, water, lamps and all light, painted and animated.
             Positioned.fill(
               child: IgnorePointer(
-                child: RepaintBoundary(child: _PromoScene(palette: p)),
+                child: RepaintBoundary(
+                  child: _PromoScene(palette: p, phaseT: _clock.t),
+                ),
               ),
             ),
             Positioned(
@@ -1202,7 +1269,7 @@ class _PromoCard extends StatelessWidget {
               top: 91,
               child: GestureDetector(
                 key: const ValueKey('products-add-product'),
-                onTap: onAdd,
+                onTap: widget.onAdd,
                 behavior: HitTestBehavior.opaque,
                 child: HoverPress.button(
                   child: Container(
@@ -1262,14 +1329,17 @@ class _PromoCard extends StatelessWidget {
   }
 }
 
-/// Night scene: full moon, drifting water, two oil lamps floating on it.
-/// Flames sway in the wind, the lamps bob and send ripples, and their light
-/// (plus the moon's) shows on the water and lifts the darkness of the card.
+/// Scene: sun (day) or full moon (night), drifting water, two oil lamps
+/// floating on it. Flames sway in the wind, the lamps bob and send ripples,
+/// and their light (plus the sun's or moon's) shows on the water.
 /// Loops seamlessly every 7.2 s.
 class _PromoScene extends StatefulWidget {
-  const _PromoScene({required this.palette});
+  const _PromoScene({required this.palette, this.phaseT = 0});
 
   final _PromoPalette palette;
+
+  /// Progress through the current phase of the day, 0..1.
+  final double phaseT;
 
   @override
   State<_PromoScene> createState() => _PromoSceneState();
@@ -1303,17 +1373,23 @@ class _PromoSceneState extends State<_PromoScene>
   Widget build(BuildContext context) {
     return SizedBox.expand(
       child: CustomPaint(
-        painter: _ScenePainter(anim: _controller, p: widget.palette),
+        painter: _ScenePainter(
+          anim: _controller,
+          p: widget.palette,
+          phaseT: widget.phaseT,
+        ),
       ),
     );
   }
 }
 
 class _ScenePainter extends CustomPainter {
-  _ScenePainter({required this.anim, required this.p}) : super(repaint: anim);
+  _ScenePainter({required this.anim, required this.p, required this.phaseT})
+    : super(repaint: anim);
 
   final Animation<double> anim;
   final _PromoPalette p;
+  final double phaseT;
 
   static const double _tau = 2 * math.pi;
   static const double _waterTop = 74;
@@ -1331,6 +1407,66 @@ class _ScenePainter extends CustomPainter {
     Offset(298, 10), Offset(356, 12), Offset(205, 52), Offset(350, 54),
     Offset(170, 34),
   ];
+
+  bool get _isNight => p.phase == _DayPhase.night;
+
+  /// Sun centre. It arcs a little through the day, lowers in the afternoon
+  /// and, after 5pm, sinks well below the horizon (hills and water are drawn
+  /// over it, so it slips out of sight by 7pm).
+  Offset get _sunPos => switch (p.phase) {
+    _DayPhase.day => Offset(331, 38 - 14 * math.sin(math.pi * phaseT)),
+    _DayPhase.afternoon => Offset(331, 38 + 14 * phaseT),
+    // Starts where the afternoon ended (y 52) and sinks to y 82, which is
+    // below the horizon (74).
+    _DayPhase.sunset => Offset(331, 52 + 30 * phaseT),
+    _DayPhase.night => _moon,
+  };
+
+  double get _sunR => switch (p.phase) {
+    _DayPhase.day => 16.0,
+    _DayPhase.afternoon => 15.0 - 2.0 * phaseT,
+    _DayPhase.sunset => 13.0 - 3.0 * phaseT,
+    _DayPhase.night => _moonR,
+  };
+
+  /// How strongly the sun's light shows (glow, water reflection).
+  double get _sunVis => switch (p.phase) {
+    _DayPhase.day => 1.0,
+    _DayPhase.afternoon => 0.8,
+    // Stays bright, so the light and the water reflection remain visible.
+    _DayPhase.sunset => 0.9 - 0.25 * phaseT,
+    _DayPhase.night => 1.0,
+  };
+
+  (int, int, int) get _sunTint => switch (p.phase) {
+    _DayPhase.day => (255, 244, 170),
+    _DayPhase.afternoon => (255, 222, 130),
+    _DayPhase.sunset => (255, 140, 70),
+    _DayPhase.night => (255, 244, 200),
+  };
+
+  List<Color> get _sunDisc => switch (p.phase) {
+    _DayPhase.day => const [
+      Color(0xFFFFFDE7),
+      Color(0xFFFFF59D),
+      Color(0xFFFFD54F),
+    ],
+    _DayPhase.afternoon => const [
+      Color(0xFFFFF3C4),
+      Color(0xFFFFD060),
+      Color(0xFFFFA726),
+    ],
+    _DayPhase.sunset => const [
+      Color(0xFFFFD9A0),
+      Color(0xFFFF9040),
+      Color(0xFFE0502A),
+    ],
+    _DayPhase.night => const [
+      Color(0xFFFFFFF6),
+      Color(0xFFFFF1BC),
+      Color(0xFFFFDC85),
+    ],
+  };
 
   double _wind(double t, double ph) =>
       0.65 * math.sin(_tau * 3 * t + ph) + 0.35 * math.sin(_tau * 9 * t + ph * 1.7);
@@ -1353,11 +1489,150 @@ class _ScenePainter extends CustomPainter {
   Color _rgba(int r, int g, int b, double a) =>
       Color.fromRGBO(r, g, b, a.clamp(0.0, 1.0).toDouble());
 
+  /// Sun: warm glow, slowly turning rays (day/afternoon) and a bright disc.
+  void _paintSun(Canvas canvas, double t) {
+    final Offset c = _sunPos;
+    final double vis = _sunVis;
+    final (int, int, int) tint = _sunTint;
+    final double r = _sunR * (1 + 0.02 * math.sin(_tau * 3 * t));
+
+    // Soft glow.
+    canvas.drawCircle(
+      c,
+      62,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(
+          colors: [
+            _rgba(tint.$1, tint.$2, tint.$3, 0.5 * vis),
+            _rgba(tint.$1, tint.$2, tint.$3, 0),
+          ],
+        ).createShader(Rect.fromCircle(center: c, radius: 62)),
+    );
+
+    // Rays turn one twelfth of a turn per loop, so the loop is seamless.
+    if (p.phase == _DayPhase.day || p.phase == _DayPhase.afternoon) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(t * _tau / 12);
+      for (var i = 0; i < 12; i++) {
+        final double a = 0.22 * vis * (0.7 + 0.3 * math.sin(_tau * 3 * t + i));
+        final double ang = _tau * i / 12;
+        canvas.drawLine(
+          Offset(math.cos(ang) * r * 1.5, math.sin(ang) * r * 1.5),
+          Offset(math.cos(ang) * r * 2.3, math.sin(ang) * r * 2.3),
+          Paint()
+            ..strokeWidth = 1.5
+            ..strokeCap = StrokeCap.round
+            ..color = _rgba(tint.$1, tint.$2, tint.$3, a),
+        );
+      }
+      canvas.restore();
+    }
+
+    // Disc.
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.3),
+          colors: _sunDisc,
+          stops: const [0.0, 0.6, 1.0],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+  }
+
+  /// Sunset light: an orange afterglow on the horizon, a warm pool of light
+  /// on the water under the sinking sun, shimmering streaks and small glints.
+  /// It stays visible after the sun disc has dropped behind the hills.
+  void _paintSunsetLight(Canvas canvas, double t) {
+    const double cx = 331;
+    final double k = 1 - 0.3 * phaseT; // fades gently as the sun goes down
+    final double shimmer = 0.9 + 0.1 * math.sin(_tau * 6 * t);
+
+    // Afterglow on the horizon (drawn after the hills, so it is not hidden).
+    canvas.save();
+    canvas.translate(cx, _waterTop - 2);
+    canvas.scale(2.4, 0.55);
+    canvas.drawCircle(
+      Offset.zero,
+      58,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(
+          colors: [
+            _rgba(255, 140, 60, 0.55 * k * shimmer),
+            _rgba(255, 110, 40, 0),
+          ],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 58)),
+    );
+    canvas.restore();
+
+    // Warm pool of light lying on the water.
+    canvas.save();
+    canvas.translate(cx, _waterTop + 12);
+    canvas.scale(1.9, 0.5);
+    canvas.drawCircle(
+      Offset.zero,
+      34,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(
+          colors: [
+            _rgba(255, 150, 70, 0.5 * k * shimmer),
+            _rgba(255, 120, 50, 0),
+          ],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 34)),
+    );
+    canvas.restore();
+
+    // Shimmering light streaks on the water.
+    for (var i = 0; i < 8; i++) {
+      final double y = _waterTop + 3 + i * 4.2;
+      final double x = cx + math.sin(_tau * 3 * t - i * 0.9) * (1.5 + i * 0.5);
+      final double w = math.max(
+        3.0,
+        13 - i * 1.0 + 2.5 * math.sin(_tau * 6 * t + i * 1.7),
+      );
+      final double a =
+          0.5 * (1 - i / 8) * (0.6 + 0.4 * math.sin(_tau * 6 * t + i * 2.1)) * k;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x, y), width: w, height: 1.8),
+          const Radius.circular(1),
+        ),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = _rgba(255, 150, 70, a),
+      );
+    }
+
+    // Small glints twinkling on the ripples.
+    for (var g = 0; g < 7; g++) {
+      final double gx = cx + (g - 3) * 10.0 + math.sin(_tau * 3 * t + g) * 2;
+      final double gy = _waterTop + 7 + (g % 3) * 8.0;
+      final double tw =
+          0.5 + 0.5 * math.sin(_tau * (3 + (g % 3) * 3) * t + g * 1.9);
+      canvas.drawCircle(
+        Offset(gx, gy),
+        0.8 + 0.5 * tw,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = _rgba(255, 214, 160, 0.8 * tw * k),
+      );
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final double t = anim.value;
     final Rect full = Offset.zero & size;
     final double boost = p.glowBoost;
+    final bool night = _isNight;
+    final Offset sunPos = _sunPos;
+    final double sunVis = _sunVis;
+    final (int, int, int) tint = _sunTint;
 
     // Per-lamp animation state.
     final List<double> flick = [for (final l in _lamps) _flicker(t, l.$4)];
@@ -1368,39 +1643,46 @@ class _ScenePainter extends CustomPainter {
     final double intensity = 0.88 + 0.12 * avgFlick;
 
     // ---- Sky: stars -------------------------------------------------------
-    for (var i = 0; i < _stars.length; i++) {
-      final double tw = 0.5 + 0.5 * math.sin(_tau * (3 + (i % 3) * 3) * t + i * 1.3);
-      canvas.drawCircle(
-        _stars[i],
-        0.7 + 0.4 * (i % 2),
-        Paint()..color = _rgba(255, 255, 255, (0.25 + 0.55 * tw) * p.stars),
-      );
+    if (p.stars > 0) {
+      for (var i = 0; i < _stars.length; i++) {
+        final double tw = 0.5 + 0.5 * math.sin(_tau * (3 + (i % 3) * 3) * t + i * 1.3);
+        canvas.drawCircle(
+          _stars[i],
+          0.7 + 0.4 * (i % 2),
+          Paint()..color = _rgba(255, 255, 255, (0.25 + 0.55 * tw) * p.stars),
+        );
+      }
     }
 
-    // ---- Full moon (white mixed with yellow) -------------------------------
-    canvas.drawCircle(
-      _moon,
-      48,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(
-          colors: [_rgba(255, 244, 200, 0.38 * boost), _rgba(255, 244, 200, 0)],
-        ).createShader(Rect.fromCircle(center: _moon, radius: 48)),
-    );
-    canvas.drawCircle(
-      _moon,
-      _moonR,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.3),
-          colors: [Color(0xFFFFFFF6), Color(0xFFFFF1BC), Color(0xFFFFDC85)],
-          stops: [0.0, 0.6, 1.0],
-        ).createShader(Rect.fromCircle(center: _moon, radius: _moonR)),
-    );
-    final Paint crater = Paint()..color = const Color(0x22B89A3C);
-    canvas.drawCircle(_moon + const Offset(-4, -3), 2.6, crater);
-    canvas.drawCircle(_moon + const Offset(4.5, 3), 3.2, crater);
-    canvas.drawCircle(_moon + const Offset(-1, 6.5), 1.8, crater);
+    if (night) {
+      // ---- Full moon (white mixed with yellow) ---------------------------
+      canvas.drawCircle(
+        _moon,
+        48,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = RadialGradient(
+            colors: [_rgba(255, 244, 200, 0.38 * boost), _rgba(255, 244, 200, 0)],
+          ).createShader(Rect.fromCircle(center: _moon, radius: 48)),
+      );
+      canvas.drawCircle(
+        _moon,
+        _moonR,
+        Paint()
+          ..shader = const RadialGradient(
+            center: Alignment(-0.3, -0.3),
+            colors: [Color(0xFFFFFFF6), Color(0xFFFFF1BC), Color(0xFFFFDC85)],
+            stops: [0.0, 0.6, 1.0],
+          ).createShader(Rect.fromCircle(center: _moon, radius: _moonR)),
+      );
+      final Paint crater = Paint()..color = const Color(0x22B89A3C);
+      canvas.drawCircle(_moon + const Offset(-4, -3), 2.6, crater);
+      canvas.drawCircle(_moon + const Offset(4.5, 3), 3.2, crater);
+      canvas.drawCircle(_moon + const Offset(-1, 6.5), 1.8, crater);
+    } else {
+      // ---- Sun (drawn before the hills so they can hide it) --------------
+      _paintSun(canvas, t);
+    }
 
     // ---- Distant hills (silhouette shadow on the horizon) -------------------
     canvas.drawPath(
@@ -1464,10 +1746,12 @@ class _ScenePainter extends CustomPainter {
         ).createShader(fade),
     );
 
-    // ---- Moon reflection on the water --------------------------------------
+    // ---- Moon / sun reflection on the water --------------------------------
+    final Offset body = night ? _moon : sunPos;
+    final double refl = night ? boost : sunVis;
     for (var i = 0; i < 10; i++) {
       final double y = _waterTop + 4 + i * 4.6;
-      final double x = _moon.dx + math.sin(_tau * 3 * t - i * 0.9) * (2 + i * 0.6);
+      final double x = body.dx + math.sin(_tau * 3 * t - i * 0.9) * (2 + i * 0.6);
       final double w = math.max(4.0, 16 - i * 0.9 + 3 * math.sin(_tau * 6 * t + i * 1.7));
       final double a = 0.34 * (1 - i / 10) * (0.6 + 0.4 * math.sin(_tau * 6 * t + i * 2.1));
       canvas.drawRRect(
@@ -1477,9 +1761,12 @@ class _ScenePainter extends CustomPainter {
         ),
         Paint()
           ..blendMode = BlendMode.plus
-          ..color = _rgba(255, 244, 200, a * boost),
+          ..color = _rgba(tint.$1, tint.$2, tint.$3, a * refl),
       );
     }
+
+    // ---- Sunset light: afterglow + small light on the water ----------------
+    if (p.phase == _DayPhase.sunset) _paintSunsetLight(canvas, t);
 
     // ---- Lamps on the water: shadow, ripples, light reflection -------------
     for (var i = 0; i < _lamps.length; i++) {
@@ -1555,6 +1842,23 @@ class _ScenePainter extends CustomPainter {
           stops: const [0.0, 0.55, 1.0],
         ).createShader(Rect.fromCircle(center: const Offset(270, 70), radius: 240)),
     );
+
+    // ---- Sunlight washes over the card (day phases only) -------------------
+    if (!night) {
+      canvas.drawRect(
+        full,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = RadialGradient(
+            colors: [
+              _rgba(tint.$1, tint.$2, tint.$3, 0.22 * sunVis),
+              _rgba(tint.$1, tint.$2, tint.$3, 0.07 * sunVis),
+              _rgba(tint.$1, tint.$2, tint.$3, 0),
+            ],
+            stops: const [0.0, 0.5, 1.0],
+          ).createShader(Rect.fromCircle(center: sunPos, radius: 190)),
+      );
+    }
 
     // ---- Light from the lamps lifts the darkness --------------------------
     canvas.drawRect(
@@ -1669,5 +1973,6 @@ class _ScenePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ScenePainter old) => old.p != p;
+  bool shouldRepaint(covariant _ScenePainter old) =>
+      old.p != p || old.phaseT != phaseT;
 }

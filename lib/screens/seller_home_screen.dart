@@ -507,7 +507,10 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
           final OrderStatus s = OrderStore.instance.statusOf(o.orderId, fallback: o.status);
           return OrderFilter.active.matches(s);
         }).length;
-        final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+        final String lang = Localizations.localeOf(context).languageCode;
+        final bool isTa = lang == 'ta';
+        final bool isMl = lang == 'ml';
+        final bool isSi = lang == 'si';
 
         return Container(
           width: 362,
@@ -551,33 +554,24 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
               ),
               Positioned(
                 left: 20,
-                right: isTa
-                    ? 175
-                    : (Localizations.localeOf(context).languageCode == 'si'
-                          ? 110
-                          : 20),
+                right: isTa ? 175 : (isSi || isMl ? 110 : 20),
                 top: 75,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: TweenAnimationBuilder<int>(
-                    tween: IntTween(begin: 0, end: activeCount),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => Text(
-                      '$value ${AppStrings.trOf(context, 'active orders')}',
-                      style: AppTextStyles.homeHeroBig.copyWith(height: 1.2),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
+                  child: Text(
+                    '$activeCount ${AppStrings.trOf(context, 'active orders')}',
+                    style: AppTextStyles.homeHeroBig.copyWith(height: 1.2),
+                    maxLines: 1,
+                    softWrap: false,
                   ),
                 ),
               ),
               Positioned(
                 left: 23,
                 top: 113,
-                right: isTa ? 175 : 23,
-                bottom: isTa ? 48 : null,
+                right: (isTa || isMl) ? 150 : 23,
+                bottom: (isTa || isMl) ? 52 : null,
                 child: Text(
                   activeCount > 0
                       ? AppStrings.trOf(
@@ -586,16 +580,16 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                         )
                       : AppStrings.trOf(context, 'No active orders right now'),
                   style: AppTextStyles.homeHeroDesc.copyWith(
-                    height: isTa ? 1.35 : 1.45,
+                    height: (isTa || isMl) ? 1.35 : 1.45,
                   ),
-                  maxLines: isTa ? 2 : null,
-                  overflow: isTa ? TextOverflow.ellipsis : TextOverflow.clip,
+                  maxLines: (isTa || isMl) ? 2 : 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               Positioned(
                 left: 20,
-                top: isTa ? 168 : 162,
-                right: 150,
+                top: (isTa || isMl) ? 170 : 162,
+                right: 140,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: GestureDetector(
