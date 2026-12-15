@@ -86,11 +86,14 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   final FocusNode _descriptionFocus = FocusNode();
 
   final List<ProductPhoto> _photos = [];
+  final List<String> _existingImageUrls = <String>[];
   int _currentPage = 0;
   bool _isPicking = false;
   bool _isPhotoAnimating = false;
   bool _isSaving = false;
   final PageController _photoController = PageController(viewportFraction: 0.6);
+
+  int get _totalPhotoCount => _existingImageUrls.length + _photos.length;
 
   /// Delivery preference toggles for this product.
   bool _buyerPickup = false;
@@ -134,6 +137,9 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     _quantity = product.quantity;
     _selectedUnit = _units.contains(product.unit) ? product.unit : 'kg';
     _photos.addAll(product.photos);
+    _existingImageUrls.addAll(
+      product.imageUrls.where((String url) => url.trim().isNotEmpty),
+    );
     _buyerPickup = product.buyerPickupEnabled;
     _delivery = product.deliveryEnabled;
   }
@@ -145,7 +151,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   /// Calculates completion steps (1 to 5) based on filled sections.
   int get _completedSteps {
     int steps = 1; // Step 1: Base / Status & Category ready
-    if (_photos.isNotEmpty) steps++;
+    if (_totalPhotoCount > 0) steps++;
     if (_name.text.trim().isNotEmpty && _category >= 0) steps++;
     final parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
@@ -156,7 +162,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   String get _currentStepLabel {
-    if (_photos.isEmpty) return 'Product Photos';
+    if (_totalPhotoCount == 0) return 'Product Photos';
     if (_name.text.trim().isEmpty) return 'Basic Information';
     final parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
@@ -167,15 +173,15 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   int get _photoPageCount {
-    if (_photos.isEmpty) return 0;
-    return _photos.length < AddProductsScreen.maxPhotos
-        ? _photos.length + 1
-        : _photos.length;
+    if (_totalPhotoCount == 0) return 0;
+    return _totalPhotoCount < AddProductsScreen.maxPhotos
+        ? _totalPhotoCount + 1
+        : _totalPhotoCount;
   }
 
   Future<void> _addPhoto() async {
     if (_isPicking || _isPhotoAnimating) return;
-    if (_photos.length >= AddProductsScreen.maxPhotos) {
+    if (_totalPhotoCount >= AddProductsScreen.maxPhotos) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -218,8 +224,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     }
 
     if (!mounted) return;
-    final added = photo != null && _photos.length < AddProductsScreen.maxPhotos;
-    final target = _photos.length;
+    final added = photo != null && _totalPhotoCount < AddProductsScreen.maxPhotos;
+    final target = _totalPhotoCount;
     setState(() {
       _isPicking = false;
       if (added) {
@@ -300,15 +306,19 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   void _removeCurrentPhoto() {
-    if (_photos.isEmpty ||
-        _currentPage >= _photos.length ||
+    if (_totalPhotoCount == 0 ||
+        _currentPage >= _totalPhotoCount ||
         _isPhotoAnimating ||
         (_photoController.hasClients &&
             _photoController.position.isScrollingNotifier.value)) {
       return;
     }
     setState(() {
-      _photos.removeAt(_currentPage);
+      if (_currentPage < _existingImageUrls.length) {
+        _existingImageUrls.removeAt(_currentPage);
+      } else {
+        _photos.removeAt(_currentPage - _existingImageUrls.length);
+      }
       final pageCount = _photoPageCount;
       if (pageCount == 0) {
         _currentPage = 0;
@@ -316,7 +326,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         _currentPage = pageCount - 1;
       }
     });
-    if (_photos.isEmpty) return;
+    if (_totalPhotoCount == 0) return;
     final target = _currentPage;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_photoController.hasClients) return;
@@ -325,7 +335,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   void _showPhoto(int offset) {
-    if (_photos.isEmpty || _isPhotoAnimating) return;
+    if (_totalPhotoCount == 0 || _isPhotoAnimating) return;
     final pageCount = _photoPageCount;
     if (pageCount <= 1) return;
     if (_photoController.hasClients &&
@@ -340,11 +350,15 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   void _previewPhoto(int index) {
-    if (index < 0 || index >= _photos.length) return;
+    if (index < 0 || index >= _totalPhotoCount) return;
+    final bool isExisting = index < _existingImageUrls.length;
     showDialog<void>(
       context: context,
       barrierColor: const Color(0xA6000000),
-      builder: (context) => _PhotoPreviewDialog(photo: _photos[index]),
+      builder: (context) => _PhotoPreviewDialog(
+        photo: isExisting ? null : _photos[index - _existingImageUrls.length],
+        imageUrl: isExisting ? _existingImageUrls[index] : null,
+      ),
     );
   }
 
@@ -372,6 +386,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
       description: draft.description,
       status: draft.status,
       photos: List<ProductPhoto>.unmodifiable(_photos),
+      imageUrls: List<String>.unmodifiable(_existingImageUrls),
       buyerPickupEnabled: draft.buyerPickupEnabled,
       deliveryEnabled: draft.deliveryEnabled,
     );
@@ -628,6 +643,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                             top: 148,
                             child: _PhotosCard(
                               photos: _photos,
+                              existingImageUrls: _existingImageUrls,
                               controller: _photoController,
                               currentPage: _currentPage,
                               isPicking: _isPicking,
@@ -1609,6 +1625,7 @@ class _ProgressCard extends StatelessWidget {
 class _PhotosCard extends StatelessWidget {
   const _PhotosCard({
     required this.photos,
+    required this.existingImageUrls,
     required this.controller,
     required this.currentPage,
     required this.isPicking,
@@ -1621,6 +1638,7 @@ class _PhotosCard extends StatelessWidget {
   });
 
   final List<ProductPhoto> photos;
+  final List<String> existingImageUrls;
   final PageController controller;
   final int currentPage;
   final bool isPicking;
@@ -1636,10 +1654,11 @@ class _PhotosCard extends StatelessWidget {
     final String lang = Localizations.localeOf(context).languageCode;
     final bool isTa = lang == 'ta';
     final bool useTallHeader = isTa || lang == 'ml';
-    final hasPhotos = photos.isNotEmpty;
-    final pageCount = photos.length < AddProductsScreen.maxPhotos
-        ? photos.length + 1
-        : photos.length;
+    final int total = existingImageUrls.length + photos.length;
+    final hasPhotos = total > 0;
+    final pageCount = total < AddProductsScreen.maxPhotos
+        ? total + 1
+        : total;
     final activeDot = currentPage < AddProductsScreen.maxPhotos
         ? currentPage
         : AddProductsScreen.maxPhotos - 1;
@@ -1832,9 +1851,29 @@ class _PhotosCard extends StatelessWidget {
                         itemCount: pageCount,
                         onPageChanged: onPageChanged,
                         itemBuilder: (context, index) {
-                          if (index == photos.length) {
+                          final int total = existingImageUrls.length + photos.length;
+                          if (index == total) {
                             return Center(child: _AddPhotoTile(onTap: onAdd));
                           }
+                          final bool isExisting = index < existingImageUrls.length;
+                          final Widget image = isExisting
+                              ? Image.network(
+                                  existingImageUrls[index],
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                    color: const Color(0xFFE6EFE1),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.image_not_supported_outlined,
+                                      color: Color(0xFF6E8C5D),
+                                    ),
+                                  ),
+                                )
+                              : Image.memory(
+                                  photos[index - existingImageUrls.length].bytes,
+                                  fit: BoxFit.cover,
+                                );
                           return Center(
                             child: SizedBox(
                               key: ValueKey('product-photo-$index'),
@@ -1848,10 +1887,7 @@ class _PhotosCard extends StatelessWidget {
                                       behavior: HitTestBehavior.opaque,
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(16),
-                                        child: Image.memory(
-                                          photos[index].bytes,
-                                          fit: BoxFit.cover,
-                                        ),
+                                        child: image,
                                       ),
                                     ),
                                   ),
@@ -1965,9 +2001,10 @@ class _PhotoRemoveButton extends StatelessWidget {
 }
 
 class _PhotoPreviewDialog extends StatelessWidget {
-  const _PhotoPreviewDialog({required this.photo});
+  const _PhotoPreviewDialog({this.photo, this.imageUrl});
 
-  final ProductPhoto photo;
+  final ProductPhoto? photo;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -1988,11 +2025,23 @@ class _PhotoPreviewDialog extends StatelessWidget {
                 ColoredBox(
                   color: AppColors.darkGreenInk,
                   child: InteractiveViewer(
-                    child: Image.memory(
-                      photo.bytes,
-                      key: const ValueKey('photo-preview-image'),
-                      fit: BoxFit.contain,
-                    ),
+                    child: (imageUrl != null && imageUrl!.trim().isNotEmpty)
+                        ? Image.network(
+                            imageUrl!.trim(),
+                            key: const ValueKey('photo-preview-image'),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
+                          )
+                        : Image.memory(
+                            photo?.bytes ?? Uint8List(0),
+                            key: const ValueKey('photo-preview-image'),
+                            fit: BoxFit.contain,
+                          ),
                   ),
                 ),
                 Positioned(
