@@ -14,6 +14,7 @@ import 'location_confirm_screen.dart';
 import 'seller_home_screen.dart';
 import 'verify_detaile.dart';
 
+import '../widgets/app_notice.dart';
 /// "STEP 03 — Tell us about your business" — static replica of Zeplin
 /// "Android Compact - 88" (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1adb0eb1c415e3347477b).
@@ -152,16 +153,12 @@ class _Step03BusinessDetailsScreenState
       // real message. Nothing is marked complete and no success is faked.
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      AppNotice.show(context, error.message);
       return;
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Could not save business profile. Please try again.'))),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Could not save business profile. Please try again.'));
       return;
     }
     if (!mounted) return;

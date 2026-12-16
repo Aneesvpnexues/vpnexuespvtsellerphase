@@ -96,15 +96,11 @@ class _SellerHomeView extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: SizedBox(
-                      height: SellerHomeScreen.designHeight + -10,
-                      child: DesignCanvas(
-                        designWidth: SellerHomeScreen.designWidth,
-                        designHeight: SellerHomeScreen.designHeight + -10,
-                        trimTop: SellerHomeScreen.trimTop,
-                        child: Stack(
+                  child: DesignCanvas(
+                    designWidth: SellerHomeScreen.designWidth,
+                    designHeight: SellerHomeScreen.designHeight + 90,
+                    trimTop: SellerHomeScreen.trimTop,
+                    child: Stack(
                           children: [
                             // Header greeting
                             const Positioned(
@@ -230,8 +226,6 @@ class _SellerHomeView extends StatelessWidget {
                           ],
                         ),
                       ),
-                    ),
-                  ),
                 ),
 
                 // Fixed bottom navigation
@@ -1279,15 +1273,17 @@ class _SalesCardState extends State<_SalesCard> with TickerProviderStateMixin {
         final double orderSales = OrderStore.instance.deliveredSalesForPeriod(
           period,
         );
-        final double totalSales = math.max(walletSales, orderSales);
+        // Use the richer source for this period (wallet credits can exist when an
+        // order record is missing/not marked delivered locally, and vice versa).
+        final bool useOrderSales = orderSales >= walletSales;
+        final double totalSales = useOrderSales ? orderSales : walletSales;
         final _SalesWindow comparisonWindow = _SalesWindow.forPeriod(period);
-        final bool usesWalletLedger = walletSales > 0;
-        final double previousSales = usesWalletLedger
-            ? store.earnedBetween(
+        final double previousSales = useOrderSales
+            ? OrderStore.instance.deliveredSalesBetween(
                 comparisonWindow.previousStart,
                 comparisonWindow.previousEnd,
               )
-            : OrderStore.instance.deliveredSalesBetween(
+            : store.earnedBetween(
                 comparisonWindow.previousStart,
                 comparisonWindow.previousEnd,
               );

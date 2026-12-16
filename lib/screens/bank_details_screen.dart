@@ -12,6 +12,7 @@ import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
 import 'add_bank_account_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// Bank Details — Zeplin "Android Compact - 162"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1af83accbf212263edabb).
 ///
@@ -114,22 +115,12 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (added != true || !mounted) return;
     await _loadBankAccounts();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(context, 'Bank account added successfully'),
-          ),
-        ),
-      );
+    AppNotice.show(context, AppStrings.trOf(context, 'Bank account added successfully'),);
   }
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _setPrimary(int index) async {
@@ -1030,9 +1021,7 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _addAccount() async {

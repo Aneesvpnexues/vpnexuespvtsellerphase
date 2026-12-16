@@ -165,16 +165,15 @@ class SupabaseKycRepository implements KycRepository {
     required String filename,
     String? contentType,
   }) async {
-    // Server-side guard, not just a hidden UI button: an already submitted
-    // document must never be replaced while it is under review.
+    // Guard: allow replace for rejected or under-review docs (user may need to
+    // fix a missing/broken storage file). Verified docs stay locked.
     final List<KycDocumentInfo> existing = await loadDocuments();
     for (final KycDocumentInfo document in existing) {
       if (document.slot == slot &&
-          document.state != KycDocumentState.rejected) {
+          document.state == KycDocumentState.verified) {
         throw ApiException(
           409,
-          'This document is already uploaded and under review. '
-          'It cannot be uploaded again.',
+          'This document is already verified and cannot be uploaded again.',
         );
       }
     }
@@ -233,7 +232,11 @@ class SupabaseKycRepository implements KycRepository {
       if (blocked) rethrow;
     }
     // Fallback: short-lived signed URL on the private bucket. Never public.
-    return _storage.signedUrl(id);
+    final String? signed = await _storage.signedUrl(id);
+    if (signed != null && signed.isNotEmpty) return signed;
+    throw api_error.ApiException(
+      'Document file is missing from storage. Please contact support or re-upload.',
+    );
   }
 }
 

@@ -12,6 +12,7 @@ import '../widgets/artboard.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 typedef ProductEditor = Future<Product> Function(Product product);
 
 /// Edit an existing product. Prefills details and allows updating product
@@ -93,9 +94,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   int get _photoCount => _existingImageUrls.length + _newPhotos.length;

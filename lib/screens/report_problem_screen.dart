@@ -11,6 +11,7 @@ import '../widgets/design_canvas.dart';
 import '../widgets/label_text.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 /// Signature for the report photo picker so tests can inject a fake.
 typedef ReportPhotoPicker = Future<Uint8List?> Function();
 
@@ -194,9 +195,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<Uint8List?> _pickFromGallery() async {

@@ -52,9 +52,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   key: ValueKey<String>(item.id),
                   title: _titleFor(context, item),
                   subtitle: _subtitleFor(context, item),
-                  icon: item.kind == NotificationKind.newOrders
-                      ? Icons.shopping_bag_outlined
-                      : Icons.verified_user_outlined,
+                  icon: switch (item.kind) {
+                    NotificationKind.newOrders => Icons.shopping_bag_outlined,
+                    NotificationKind.storeVerified => Icons.verified_user_outlined,
+                    NotificationKind.lowStock => Icons.inventory_2_outlined,
+                  },
                   onTap: () => _openNotification(context, item),
                 ),
             ],
@@ -72,6 +74,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             : AppStrings.trOf(context, '${item.orderCount} new orders');
       case NotificationKind.storeVerified:
         return AppStrings.trOf(context, 'Your store is verified');
+      case NotificationKind.lowStock:
+        return item.orderCount == 1
+            ? AppStrings.trOf(context, '1 product is running low')
+            : AppStrings.trOf(
+                context,
+                '{count} products are running low',
+              ).replaceAll('{count}', '${item.orderCount}');
     }
   }
 
@@ -84,6 +93,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         );
       case NotificationKind.storeVerified:
         return AppStrings.trOf(context, 'You can now accept orders.');
+      case NotificationKind.lowStock:
+        return AppStrings.trOf(
+          context,
+          'Restock soon to avoid going out of stock.',
+        );
     }
   }
 
@@ -105,6 +119,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         );
       case NotificationKind.storeVerified:
         goToVerificationKyc(context);
+      case NotificationKind.lowStock:
+        goToProducts(context);
     }
   }
 }

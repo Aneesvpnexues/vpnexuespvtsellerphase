@@ -12,6 +12,7 @@ import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 /// "Add another bank account" ? settings flow for adding an extra payout
 /// account.
 ///
@@ -72,15 +73,7 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-        ),
-      );
+    AppNotice.show(context, message);
   }
 
   Future<void> _selectBank() async {

@@ -11,6 +11,7 @@ import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/keyboard_aware_canvas.dart';
 
+import '../widgets/app_notice.dart';
 /// "STEP 02 — What best describes you?" — static replica of Zeplin
 /// "Android Compact - 82" (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1ad4e1c5d509d0c2f6b7c).
@@ -80,15 +81,7 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
     if (_saving) return;
     final int? index = _selectedIndex;
     if (index == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Choose the option that best describes you.'),
-            ),
-          ),
-        );
+      AppNotice.show(context, AppStrings.trOf(context, 'Choose the option that best describes you.'),);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -100,22 +93,12 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      AppNotice.show(context, error.message);
       return;
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Could not save your seller type. Please try again.'),
-            ),
-          ),
-        );
+      AppNotice.show(context, AppStrings.trOf(context, 'Could not save your seller type. Please try again.'),);
       return;
     }
     if (!mounted) return;

@@ -6,6 +6,7 @@ import '../data/currency.dart';
 import '../data/order_date_format.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
+import '../data/seller_profile_store.dart';
 import '../services/buyer_contact_launcher.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
@@ -47,12 +48,27 @@ class OrderDetailsScreen extends StatelessWidget {
   /// used until the local status store moves it.
   final OrderStatus initialStatus;
 
+  static final Set<String> _detailFetchRequested = <String>{};
+
   /// The order behind [orderId], or null when this seller has no such order.
   ///
   /// No demo catalog fallback: an unknown id shows the not-found state rather
   /// than borrowing a sample order's buyer or items (BUG-013 / BUG-014).
   Order? _resolveOrder() {
-    return OrderStore.instance.orderById(orderId);
+    final Order? existing = OrderStore.instance.orderById(orderId);
+    if (existing == null || !existing.hasItems) {
+      if (_detailFetchRequested.add(orderId)) {
+        unawaited(
+          SellerOrderRepository.instance.refreshOrderById(orderId).whenComplete(() {
+            final Order? refreshed = OrderStore.instance.orderById(orderId);
+            if (refreshed == null || !refreshed.hasItems) {
+              _detailFetchRequested.remove(orderId);
+            }
+          }),
+        );
+      }
+    }
+    return existing;
   }
 
   Future<void> _confirmReject(BuildContext context) async {
@@ -626,7 +642,7 @@ class OrderDetail {
           rate: 50,
         ),
       ],
-      expectedPickupDate: '25 Mar 2024',
+      expectedPickupDate: '',
       buyerNote: 'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
     ),
     OrderDetail(
@@ -652,7 +668,7 @@ class OrderDetail {
           rate: 40,
         ),
       ],
-      expectedPickupDate: '14 Mar 2024',
+      expectedPickupDate: '',
       buyerNote: 'Please pack the leaves separately.\nReach before 11 AM.',
     ),
     OrderDetail(
@@ -696,7 +712,7 @@ class OrderDetail {
           rate: 40,
         ),
       ],
-      expectedPickupDate: '13 Mar 2024',
+      expectedPickupDate: '',
       buyerNote: 'Deliver to the mess kitchen gate.\nCall on arrival.',
     ),
     OrderDetail(
@@ -734,7 +750,7 @@ class OrderDetail {
           rate: 50,
         ),
       ],
-      expectedPickupDate: '15 Mar 2024',
+      expectedPickupDate: '',
       buyerNote: 'Need clean retail packaging.\nNo plastic covers please.',
     ),
     OrderDetail(
@@ -766,7 +782,7 @@ class OrderDetail {
           rate: 20,
         ),
       ],
-      expectedPickupDate: '12 Mar 2024',
+      expectedPickupDate: '',
       buyerNote: 'Same quality expected for next week\'s order.',
     ),
   ];
@@ -1060,10 +1076,17 @@ class _OrderHero extends StatelessWidget {
                             'ORDER {id}',
                           ).replaceAll('{id}', orderId),
                           style: AppTextStyles.orderId,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _StatusPill(label: _statusPillLabel(status)),
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: _StatusPill(label: _statusPillLabel(status)),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -1106,8 +1129,8 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 19,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: const BoxConstraints(minHeight: 19),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: const BoxDecoration(
         color: AppColors.orderDark,
         borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -1117,12 +1140,14 @@ class _StatusPill extends StatelessWidget {
         children: [
           const _Dot(size: 5, color: AppColors.orderDivider),
           const SizedBox(width: 4),
-          Text(
-            AppStrings.trOf(context, label),
-            maxLines: 1,
-            softWrap: false,
-            style: AppTextStyles.orderPillLabel.copyWith(
-              color: AppColors.orderDivider,
+          Flexible(
+            child: Text(
+              AppStrings.trOf(context, label),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.orderPillLabel.copyWith(
+                color: AppColors.orderDivider,
+              ),
             ),
           ),
         ],
@@ -1900,8 +1925,8 @@ class _ItemsCard extends StatelessWidget {
   static const double designHeight = 260;
 
   static double heightFor(int itemCount, {bool isTa = false}) {
-    final double pitch = isTa ? 80.0 : 63.0;
-    return itemCount <= 0 ? 130.0 : (58.0 + pitch * itemCount + 13.0);
+    final double pitch = isTa ? 82.0 : 66.0;
+    return itemCount <= 0 ? 130.0 : (62.0 + pitch * itemCount + 14.0);
   }
 
   @override
@@ -2378,17 +2403,29 @@ class _DeliveryCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                AppStrings.trOf(
-                                  context,
-                                  isDelivery
-                                      ? 'Delivery partner will drop the order at\nyour delivery address'
-                                      : 'Buyer will pick up the order from your\nlocation',
-                                ),
-                                key: const Key('delivery-details-description'),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.orderSubText,
+                              Builder(
+                                builder: (context) {
+                                  final String pickupLocation = SellerProfileStore.instance.savedLocation.trim();
+                                  final String pickupText = pickupLocation.isEmpty
+                                      ? AppStrings.trOf(
+                                          context,
+                                          'Buyer will pick up the order from your location',
+                                        )
+                                      : AppStrings.trOf(
+                                          context,
+                                          'Buyer will pick up the order from your location: {address}',
+                                        ).replaceAll('{address}', pickupLocation);
+                                  return Text(
+                                    isDelivery
+                                        ? AppStrings.trOf(
+                                            context,
+                                            'Delivery partner will drop the order at your delivery address',
+                                          )
+                                        : pickupText,
+                                    key: const Key('delivery-details-description'),
+                                    style: AppTextStyles.orderSubText,
+                                  );
+                                },
                               ),
                             ],
                           ),

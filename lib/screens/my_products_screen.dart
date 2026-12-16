@@ -15,6 +15,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 import '../widgets/product_image_view.dart';
 
+import '../widgets/app_notice.dart';
 /// My Products list (redesigned visuals).
 ///
 /// Layout grid, keys, data flow, navigation, product image placement and the
@@ -560,9 +561,9 @@ class _ProductRow extends StatelessWidget {
     try {
       final Product updated = product.copyWith(status: ProductStatus.active);
       await SellerProductRepository().updateProduct(updated);
-      messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+      AppNotice.show(context, successMessage);
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage)));
+      AppNotice.show(context, errorMessage);
     }
   }
 
@@ -680,7 +681,7 @@ class _ProductRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: Color(0x7A000000),
                         ),
                       ),
@@ -713,7 +714,7 @@ class _ProductRow extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: Color(0x7A000000),
                                     height: 1.0,
                                   ),
@@ -724,7 +725,7 @@ class _ProductRow extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     height: 1.0,
                                   ),
@@ -911,7 +912,7 @@ class _StatusPill extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               AppStrings.trOf(context, label),
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),

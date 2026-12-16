@@ -20,6 +20,7 @@ import 'l10n/locale_service.dart';
 import 'services/cold_start_router.dart';
 import 'services/geo_service.dart';
 import 'services/network_service.dart';
+import 'widgets/app_notice.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -163,6 +164,7 @@ class SellerApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           navigatorKey: rootNavigatorKey,
           scaffoldMessengerKey: NetworkService.instance.messengerKey,
+          navigatorObservers: [AppNotice.routeObserver],
           theme: ThemeData(fontFamily: 'Inter'),
           // Decided before this build runs, from the stores hydrated in
           // `main()`: the splash artwork only on a fresh install, Welcome

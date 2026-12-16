@@ -20,6 +20,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 import '../widgets/slide_drag_detector.dart';
 
+import '../widgets/app_notice.dart';
 /// Order pickup code entry — replica of Zeplin "Android Compact - 141"
 /// (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1ae10ae8ab8b653609477).
@@ -882,9 +883,7 @@ class _BuyerCard extends StatelessWidget {
     String localizedMessage,
   ) {
     BuyerContactLauncher.lastError.value = rawMessage;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(localizedMessage)));
+    AppNotice.show(messenger.context, localizedMessage);
   }
 
   Future<void> _contact(BuildContext context, {required bool call}) async {

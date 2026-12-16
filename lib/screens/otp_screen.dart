@@ -26,6 +26,7 @@ import 'location_confirm_screen.dart';
 import 'location_screen.dart';
 import 'seller_home_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// "Enter OTP" screen — replica of Zeplin "Android Compact - 50".
 ///
 /// Built against a 412x917 artboard. Every offset below is taken straight from
@@ -132,9 +133,7 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   /// Keeps the displayed code in sync and starts verification the moment the
@@ -174,11 +173,7 @@ class _OtpScreenState extends State<OtpScreen> {
       onCodeSent: () {
         if (!mounted) return;
         setState(_startResendCountdown);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(AppStrings.trOf(context, 'New code sent.'))),
-          );
+        AppNotice.show(context, AppStrings.trOf(context, 'New code sent.'));
       },
       onError: (String message) {
         if (!mounted) return;
@@ -476,16 +471,12 @@ class _OtpScreenState extends State<OtpScreen> {
         // be retried on the next login.
         final String msg = error.message.toLowerCase();
         if (mounted && !msg.contains('not configured')) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(error.message)));
+          AppNotice.show(context, error.message);
         }
       } catch (error) {
         final String msg = error.toString().toLowerCase();
         if (mounted && !msg.contains('not configured')) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(error.toString())));
+          AppNotice.show(context, error.toString());
         }
       }
     }

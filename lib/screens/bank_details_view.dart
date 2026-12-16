@@ -11,6 +11,7 @@ import '../widgets/design_canvas.dart';
 import '../widgets/page_header.dart';
 import 'add_bank_account_screen.dart';
 
+import '../widgets/app_notice.dart';
 class BankDetailsViewScreen extends StatefulWidget {
   const BankDetailsViewScreen({super.key});
 
@@ -112,13 +113,7 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
       if (mounted) setState(() {});
       if (!mounted) return;
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Bank account removed successfully'),
-            ),
-          ),
-        );
+        AppNotice.show(context, AppStrings.trOf(context, 'Bank account removed successfully'),);
       }
     });
   }

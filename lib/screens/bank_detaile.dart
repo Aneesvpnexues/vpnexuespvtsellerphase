@@ -14,6 +14,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 import 'seller_home_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// "Add your bank details" — editable replica of Zeplin "Android Compact - 106"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1adb1cc78003f7066066b).
 ///
@@ -166,15 +167,7 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-        ),
-      );
+    AppNotice.show(context, message);
   }
 
   Future<void> _selectBank() async {

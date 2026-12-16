@@ -8,6 +8,8 @@ import '../services/app_environment.dart';
 
 enum ProductStatus { active, outOfStock, draft }
 
+const int kLowStockThreshold = 5;
+
 extension ProductStatusLabel on ProductStatus {
   String get label {
     switch (this) {
@@ -97,6 +99,9 @@ class Product {
   }
 
   String get quantityLabel => '$quantity $unit available';
+
+  bool get isLowStock =>
+      status == ProductStatus.active && quantity > 0 && quantity <= kLowStockThreshold;
 
   String get priceLabel {
     final String amount = price == price.roundToDouble()

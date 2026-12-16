@@ -10,6 +10,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/label_text.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 /// Language — static replica of Zeplin "Android Compact - 197"
 /// (project 6a8d49709e27bd8b35213d35, screen 6adb2ec73352937a6e2a0a2e).
 ///
@@ -262,9 +263,7 @@ class _AppLanguageScreenState extends State<AppLanguageScreen> {
                   child: _ApplyButton(
                     onTap: () {
                       if (_selected == 'ar' || _selected == 'ur') {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(AppStrings.trOf(context, 'This language will be available soon.'))),
-                        );
+                        AppNotice.show(context, AppStrings.trOf(context, 'This language will be available soon.'));
                         return;
                       }
                       // Switches MaterialApp's locale first, then leaves the

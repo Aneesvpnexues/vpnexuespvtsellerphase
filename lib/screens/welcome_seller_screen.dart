@@ -18,6 +18,7 @@ import '../widgets/inline_error.dart';
 import 'location_screen.dart';
 import 'otp_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// "Welcome Seller!" screen — static replica of Zeplin "Android Compact - 49"
 /// (project 6a8d49709e27bd8b35213d35, screen 6aad0633d41c4e26df3c1017) with
 /// its Sign Up state.
@@ -199,9 +200,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   /// Login tab: checks that the number already has an account BEFORE asking

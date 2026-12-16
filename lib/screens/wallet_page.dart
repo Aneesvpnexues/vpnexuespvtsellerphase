@@ -11,6 +11,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 /// Wallet page: balance card, period totals, filters and transactions.
 /// Opened from Profile / Business "Wallet & Transactions". Figures come from
 /// [WalletStore] (Supabase `seller_transactions`).
@@ -170,7 +171,17 @@ class _BalanceCard extends StatelessWidget {
         final double balance = hasLedger
             ? store.withdrawalBalance
             : OrderStore.instance.deliveredSalesForPeriod(null);
-        final double pending = store.pendingFromOrders;
+        final double pending = OrderStore.instance.orders.fold<double>(0.0, (
+          double sum,
+          Order order,
+        ) {
+          final OrderStatus status =
+              OrderStore.instance.statusOf(order.orderId, fallback: order.status);
+          final bool isPending = status == OrderStatus.pending ||
+              status == OrderStatus.accepted ||
+              status == OrderStatus.confirmed;
+          return isPending ? sum + order.totalAmount : sum;
+        });
         final String code = GeoService.instance.countryCode ?? '';
         return Container(
           decoration: BoxDecoration(
@@ -205,7 +216,7 @@ class _BalanceCard extends StatelessWidget {
                           const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.balanceSoft),
                           Flexible(
                             child: Text(
-                              AppStrings.trOf(context, 'Available balance'),
+                              AppStrings.trOf(context, 'Available balance (all-time)'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.balanceLabel.copyWith(color: AppColors.balanceSoft),
@@ -247,11 +258,11 @@ class _BalanceCard extends StatelessWidget {
                               background: AppColors.limeAccent,
                               foreground: AppColors.withdrawText,
                               onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(AppStrings.trOf(context, 'Withdrawals coming soon')),
-                                    duration: const Duration(seconds: 2),
-                                  ),
+                                AppNotice.show(
+                                  context,
+                                  AppStrings.trOf(context, 'Withdrawals coming soon'),
+                                  type: AppNoticeType.info,
+                                  duration: const Duration(seconds: 2),
                                 );
                               },
                             ),

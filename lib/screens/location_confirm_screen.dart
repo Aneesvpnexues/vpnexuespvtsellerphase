@@ -20,6 +20,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/keyboard_aware_canvas.dart';
 import 'seller_type_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// "STEP 01 â€” Is this your location?" â€” Zeplin "Android Compact - 261".
 ///
 /// Sits between [Step01LocationScreen] and [Step02SellerTypeScreen]. The map
@@ -263,13 +264,7 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
     final LatLng? hit = await OsmGeocoder.instance.search(query);
     if (!mounted || seq != _geocodeSeq) return;
     if (hit == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text("Couldn't find this address on the map"),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      AppNotice.show(context, "Couldn't find this address on the map");
       return;
     }
     _moveTo(hit);
@@ -477,14 +472,7 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
   bool _saving = false;
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    AppNotice.show(context, message);
   }
 
   /// Saves the confirmed pick and only then opens STEP 02: nothing

@@ -258,8 +258,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
       final KycRepository? repository = widget.repository;
       if (id == null || id.isEmpty) {
         throw const KycDocumentException(
-          KycDocumentErrorKind.inaccessible,
-          'Document is being processed. Please try again shortly.',
+          KycDocumentErrorKind.missing,
+          'Document file is missing from storage. Please contact support or re-upload.',
         );
       }
       if (repository == null) {
@@ -268,12 +268,22 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
           'Could not open the document. Please try again.',
         );
       }
-      url = (await repository.viewUrl(id))?.trim();
+      try {
+        url = (await repository.viewUrl(id))?.trim();
+      } on api_error.ApiException catch (e) {
+        final msg = e.message.trim();
+        final lower = msg.toLowerCase();
+        final bool missing = lower.contains('missing') || lower.contains('not found');
+        throw KycDocumentException(
+          missing ? KycDocumentErrorKind.missing : KycDocumentErrorKind.inaccessible,
+          msg.isEmpty ? 'Could not open the document. Please try again.' : msg,
+        );
+      }
     }
     if (url == null || url.isEmpty) {
       throw const KycDocumentException(
-        KycDocumentErrorKind.inaccessible,
-        'Document is being processed. Please try again shortly.',
+        KycDocumentErrorKind.missing,
+        'Document file is missing from storage. Please contact support or re-upload.',
       );
     }
 
@@ -294,8 +304,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
 
     if (response.statusCode == 404) {
       throw const KycDocumentException(
-        KycDocumentErrorKind.inaccessible,
-        'Unable to load document. Please try again.',
+        KycDocumentErrorKind.missing,
+        'Document file is missing from storage. Please contact support or re-upload.',
       );
     }
     if (response.statusCode == 401 || response.statusCode == 403) {

@@ -17,6 +17,7 @@ import '../widgets/label_text.dart';
 import '../widgets/page_header.dart';
 import 'kyc_document_viewer_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// Verification KYC Screen (Profile → Verification (KYC)).
 ///
 /// Document rows come from Supabase (`seller_verify_your_details`), the same
@@ -844,11 +845,7 @@ class _DocSheetState extends State<_DocSheet> {
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppNotice.show(context, message);
   }
 
   Future<bool> _confirmReplace() async {
@@ -880,11 +877,13 @@ class _DocSheetState extends State<_DocSheet> {
   /// One action: pick, validate and upload/replace in a single step.
   Future<void> _attach({required bool replacing}) async {
     if (_saving || _viewing) return;
-    if (!_isEmpty && !_isRejected && !_needsReupload) {
+    // Allow replace for under-review docs (seller may need to fix a broken/missing file).
+    // Only verified/approved docs stay locked.
+    if (_document?.state == KycDocumentState.verified) {
       _showMessage(
         AppStrings.trOf(
           context,
-          'This document is already under review and cannot be uploaded again.',
+          'This document is already verified and cannot be uploaded again.',
         ),
       );
       return;
@@ -1286,9 +1285,9 @@ class _DocSheetState extends State<_DocSheet> {
                     ),
             ),
           ),
-          // Under review / verified documents cannot be uploaded again, but a
-          // legacy row with no stored file can be recovered by re-uploading.
-          if (_isRejected || _needsReupload) ...[
+          // Allow replace for under-review docs too (e.g. missing/broken storage file).
+          // Verified docs remain view-only.
+          if (_isRejected || _needsReupload || _document?.state == KycDocumentState.pendingVerification) ...[
             const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
@@ -1299,7 +1298,11 @@ class _DocSheetState extends State<_DocSheet> {
                 child: Text(
                   AppStrings.trOf(
                     context,
-                    _isRejected ? 'Replace Document' : 'Re-upload Document',
+                    _isRejected
+                        ? 'Replace Document'
+                        : _document?.state == KycDocumentState.pendingVerification
+                            ? 'Replace Document'
+                            : 'Re-upload Document',
                   ),
                 ),
               ),

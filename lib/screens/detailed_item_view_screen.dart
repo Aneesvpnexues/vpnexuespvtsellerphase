@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+import '../widgets/app_notice.dart';
 class DetailedItemViewScreen extends StatelessWidget {
   const DetailedItemViewScreen({super.key, required this.itemName, required this.itemDetails, required this.price});
 
@@ -62,9 +63,7 @@ class DetailedItemViewScreen extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Action executed successfully!')),
-                      );
+                      AppNotice.show(context, 'Action executed successfully!');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.darkCard,

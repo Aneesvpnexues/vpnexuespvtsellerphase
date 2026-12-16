@@ -15,6 +15,7 @@ import 'products_stock_help_screen.dart';
 import 'report_problem_screen.dart';
 import 'ticket_details_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// Help & Support home (Zeplin "Android Compact - 199/221/222").
 ///
 /// Layout follows `review_ratings_page.dart`: a `CustomScrollView` with a
@@ -119,11 +120,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(_tr('Could not open this right now.'))),
-          );
+        AppNotice.show(context, _tr('Could not open this right now.'));
       }
     }
   }

@@ -6,7 +6,6 @@ import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_order_repository.dart';
-import '../data/sales_store.dart';
 import '../screens/add_products_screen.dart';
 import '../screens/bank_detaile.dart';
 import '../screens/business_details_screen.dart';
@@ -214,14 +213,10 @@ Future<void> goToOrderPickupCode(
 }
 
 /// Opens the completed confirmation state (Zeplin 259) after the correct
-/// pickup code has been entered, recording the sale into [SalesStore] so
-/// the home Sales Overview reflects the purchase.
+/// pickup code has been entered.
 ///
-/// [order] carries the real total and line count when the caller has it,
-/// and the sale is always attributed to the order's own id. Without an
-/// [order] the sale falls back to [amount]/[itemsCount] under [orderId];
-/// with neither, nothing is recorded. An order whose lines were not
-/// loaded prices from its stored totals, mirroring the repository guard.
+/// Sale recording is handled by delivery-completion/repository flows (not by
+/// navigation) to avoid double/mis-timed local sales.
 void goToOrderConfirmation(
   BuildContext context, {
   double? amount,
@@ -233,24 +228,6 @@ void goToOrderConfirmation(
   final String resolvedOrderId = order?.orderId.isNotEmpty == true
       ? order!.orderId
       : orderId;
-  final double resolvedAmount = order != null
-      ? (order.items.isNotEmpty
-            ? order.finalTotal
-            : order.totalAmount + order.deliveryCharges)
-      : (amount ?? 0);
-  final int resolvedItemsCount = order?.items.isNotEmpty == true
-      ? order!.itemCount
-      : (itemsCount ?? order?.itemCount ?? 0);
-  final OrderStatus? resolvedStatus =
-      order?.status ?? OrderStore.instance.orderById(resolvedOrderId)?.status;
-  if (resolvedOrderId.isNotEmpty && resolvedStatus == OrderStatus.delivered) {
-    SalesStore.instance.recordSale(
-      amount: resolvedAmount,
-      itemsCount: resolvedItemsCount,
-      orderId: resolvedOrderId,
-      dateTime: dateTime ?? DateTime.now(),
-    );
-  }
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),

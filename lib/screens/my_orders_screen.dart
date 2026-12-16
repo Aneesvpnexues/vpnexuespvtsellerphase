@@ -18,6 +18,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/order_item_image.dart';
 import 'order_details_screen.dart';
 
+import '../widgets/app_notice.dart';
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({
     super.key,
@@ -201,10 +202,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   /// Returns orders matching both the selected tab and search query.
   List<_Order> get _visibleOrders => _visibleOrdersFor(_filter, applyFocus: true);
 
+  bool _isBrokenEmptyOrder(_Order order) {
+    // Hide orders that have no products/items.
+    final Order? full = OrderStore.instance.orderById(order.orderId);
+    final int itemCount = full?.itemCount ?? order.order.itemCount;
+    return itemCount <= 0;
+  }
+
   List<_Order> _visibleOrdersFor(OrderFilter filter, {bool applyFocus = false}) {
     final indexed = <(int, _Order)>[
       for (final (index, order) in _orders.indexed)
         if ((!applyFocus || _matchesFocus(order)) &&
+            !_isBrokenEmptyOrder(order) &&
             filter.matches(_statusOf(order)) &&
             _matchesSearch(order))
           (index, order),
@@ -378,14 +387,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       _searchQuery = '';
       _searchController.clear();
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Test order created. Slide to accept to send it to the delivery '
-          'partner.',
-        ),
-      ),
-    );
+    AppNotice.show(context, 'Test order created. Slide to accept to send it to the delivery '
+          'partner.',);
     _openOrder(_Order(order));
   }
 

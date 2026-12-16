@@ -27,9 +27,13 @@ class AboutVpnexuesScreen extends StatefulWidget {
 class _AboutVpnexuesScreenState extends State<AboutVpnexuesScreen> {
   _AboutTab _tab = _AboutTab.services;
 
-  double get _designHeight => _tab == _AboutTab.farms
-      ? AboutVpnexuesScreen.farmsHeight
-      : AboutVpnexuesScreen.designHeight;
+  double _designHeight(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    final double base = _tab == _AboutTab.farms
+        ? AboutVpnexuesScreen.farmsHeight
+        : AboutVpnexuesScreen.designHeight;
+    return isTa ? base + 140 : base;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class _AboutVpnexuesScreenState extends State<AboutVpnexuesScreen> {
         bottom: false,
         child: DesignCanvas(
           designWidth: AboutVpnexuesScreen.designWidth,
-          designHeight: _designHeight,
+          designHeight: _designHeight(context),
           trimTop: AboutVpnexuesScreen.trimTop,
           child: Stack(
             children: <Widget>[
@@ -49,11 +53,11 @@ class _AboutVpnexuesScreenState extends State<AboutVpnexuesScreen> {
                 top: 73,
                 child: LabelText(
                   AppStrings.trOf(context, 'About VP NEXUES'),
-                  const TextStyle(
+                  TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
+                    letterSpacing: Localizations.localeOf(context).languageCode == 'ta' ? 0 : 0.2,
                     color: Colors.black,
                   ),
                   width: 165,
@@ -166,7 +170,7 @@ class _HeroCard extends StatelessWidget {
                         fontFamily: 'Inter',
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.1,
+                        letterSpacing: 0,
                         color: Color(0xFFB7E96D),
                       ),
                     ),
@@ -253,7 +257,7 @@ class _HeroCard extends StatelessWidget {
                                 fontFamily: 'Inter',
                                 fontSize: 8,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.1,
+                                letterSpacing: 0,
                                 height: 1.2,
                                 color: Colors.white,
                               ),
@@ -343,7 +347,7 @@ class _StatCard extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 0.1,
+                letterSpacing: 0,
                 height: 1.1,
                 color: Color(0xFF0D3B20),
               ),
@@ -360,7 +364,7 @@ class _StatCard extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 9.5,
                 fontWeight: FontWeight.w400,
-                letterSpacing: 0.1,
+                letterSpacing: 0,
                 height: 1.1,
                 color: Color(0xFF5E5E5E),
               ),
@@ -447,7 +451,7 @@ class _SegmentedTabs extends StatelessWidget {
                             fontFamily: 'Inter',
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 0.1,
+                            letterSpacing: 0,
                             height: 1.2,
                             color: selected == tab
                                 ? const Color(0xFF144326)
@@ -784,7 +788,7 @@ class _ContactRow extends StatelessWidget {
                         fontFamily: 'Inter',
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.1,
+                        letterSpacing: 0,
                         color: Color(0xFF2E6B34),
                       ),
                     ),
@@ -914,7 +918,7 @@ class _FarmsPanel extends StatelessWidget {
               fontFamily: 'Inter',
               fontSize: 10,
               fontWeight: FontWeight.w400,
-              letterSpacing: 0.1,
+              letterSpacing: 0,
               height: 19.5 / 10,
               leadingDistribution: TextLeadingDistribution.even,
               color: Color(0xFF8A8A8A),

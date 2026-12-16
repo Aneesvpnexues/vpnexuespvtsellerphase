@@ -15,6 +15,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
 import '../widgets/seller_avatar.dart';
+import '../widgets/app_notice.dart';
 // import 'bank_detaile.dart';
 // import 'business_details_screen.dart';
 // import 'seller_home_screen.dart';
@@ -77,9 +78,7 @@ void initState() {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   /// TEMPORARILY local-only avatar save: the Cloudinary + Supabase upload

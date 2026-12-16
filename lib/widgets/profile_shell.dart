@@ -38,6 +38,14 @@ import 'seller_avatar.dart';
 /// Tab taps call [onAccountTab]/[onBusinessTab]/[onAppTab]. Row taps are
 /// left to the list card content. Balance-card figures come from
 /// [WalletStore] (Supabase `seller_transactions`).
+double _periodEarnings(WalletPeriod period) {
+  final double walletEarned = WalletStore.instance.earnedIn(period);
+  final double orderEarned = OrderStore.instance.deliveredSalesForPeriod(period);
+  // Use the richer source for this period so wallet-credited orders and
+  // locally delivered orders are both reflected consistently.
+  return orderEarned >= walletEarned ? orderEarned : walletEarned;
+}
+
 class ProfileShell extends StatefulWidget {
   const ProfileShell({
     super.key,
@@ -390,8 +398,7 @@ class _BalanceCard extends StatelessWidget {
         final WalletStore store = WalletStore.instance;
         final double dy = isTa ? 18 : 0;
 
-        final double earned =
-            OrderStore.instance.deliveredSalesForPeriod(store.period);
+        final double periodEarned = _periodEarnings(store.period);
         final int orderCount = OrderStore.instance
             .dashboardCountsForPeriod(store.period)
             .complete;
@@ -514,17 +521,17 @@ class _BalanceCard extends StatelessWidget {
                 ),
               ),
 
-              // Price (counts up)
+              // Price (counts up) - same period earnings as summary/stats.
               Positioned(
                 left: 22,
                 top: 52 + dy,
                 child: _AnimatedAmount(
-                  value: earned,
+                  value: periodEarned,
                   countryCode: GeoService.instance.countryCode,
                 ),
               ),
 
-              // Sub text
+              // Sub text (selected-period earnings)
               Positioned(
                 left: 24,
                 top: 110 + dy,
@@ -535,7 +542,7 @@ class _BalanceCard extends StatelessWidget {
                         .replaceAll(
                           '{amount}',
                           formatCurrency(
-                            earned,
+                            periodEarned,
                             countryCode: GeoService.instance.countryCode,
                           ),
                         )
@@ -551,7 +558,7 @@ class _BalanceCard extends StatelessWidget {
                 top: 125 + dy,
                 child: _AnimatedChartLine(
                   period: store.period,
-                  hasData: earned > 0,
+                  hasData: periodEarned > 0,
                 ),
               ),
 
@@ -1099,8 +1106,7 @@ class _StatsRow extends StatelessWidget {
       ]),
       builder: (context, _) {
         final WalletStore store = WalletStore.instance;
-        final double earned =
-            OrderStore.instance.deliveredSalesForPeriod(store.period);
+        final double earned = _periodEarnings(store.period);
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -17,6 +17,7 @@ import '../widgets/artboard.dart';
 import '../widgets/continue_button.dart';
 import '../widgets/page_header.dart';
 
+import '../widgets/app_notice.dart';
 typedef DocumentPicker = Future<PickedDocument?> Function();
 
 /// A document selected from the device's file browser.
@@ -198,9 +199,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _pickDocument(_DocumentSlot slot) async {
@@ -212,13 +211,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
         document = await (widget.documentPicker ?? _pickDocumentFromDevice)();
       } catch (_) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppStrings.trOf(context, 'Could not open the file picker.'),
-              ),
-            ),
-          );
+          AppNotice.show(context, AppStrings.trOf(context, 'Could not open the file picker.'),);
         }
       }
 
@@ -231,16 +224,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
         if (!mounted) return;
         if (issue != null) {
           setState(() => _pickingSlot = null);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppStrings.trOf(
+          AppNotice.show(context, AppStrings.trOf(
                   context,
                   KycDocumentValidator.messageFor(issue),
-                ),
-              ),
-            ),
-          );
+                ),);
           return;
         }
       }

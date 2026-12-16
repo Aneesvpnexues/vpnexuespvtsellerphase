@@ -83,6 +83,19 @@ class SellerOrderRepository {
   /// fetch keeps the last real rows and records [OrderStore.loadError] so the
   /// list can show a stale-data banner instead of pretending the data is
   /// current.
+  /// Refreshes one order (full details, including items) into [OrderStore].
+  Future<void> refreshOrderById(String orderId) async {
+    final String id = orderId.trim();
+    if (id.isEmpty) return;
+    try {
+      final Order? order = await _api.fetchOrderById(id);
+      if (order == null) return;
+      OrderStore.instance.upsertOrderDetails(order);
+    } catch (error) {
+      debugPrint('Could not refresh order $id: $error');
+    }
+  }
+
   Future<void> refresh(OrderStore store) async {
     if (store.sampleMode) return;
 

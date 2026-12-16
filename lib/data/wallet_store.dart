@@ -199,7 +199,10 @@ class WalletStore extends ChangeNotifier {
       case WalletPeriod.today:
         final DateTime dayStart = DateTime(now.year, now.month, now.day);
         return _txns
-            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(dayStart))
+            .where(
+              (Map<String, dynamic> t) =>
+                  !_createdAt(t).toLocal().isBefore(dayStart),
+            )
             .toList(growable: false);
       case WalletPeriod.week:
         final DateTime weekStart = DateTime(
@@ -208,19 +211,23 @@ class WalletStore extends ChangeNotifier {
           now.day - (now.weekday - 1),
         );
         return _txns
-            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart))
+            .where(
+              (Map<String, dynamic> t) =>
+                  !_createdAt(t).toLocal().isBefore(weekStart),
+            )
             .toList(growable: false);
       case WalletPeriod.month:
         return _txns
-            .where(
-              (Map<String, dynamic> t) =>
-                  _createdAt(t).year == now.year &&
-                  _createdAt(t).month == now.month,
-            )
+            .where((Map<String, dynamic> t) {
+              final DateTime local = _createdAt(t).toLocal();
+              return local.year == now.year && local.month == now.month;
+            })
             .toList(growable: false);
       case WalletPeriod.year:
         return _txns
-            .where((Map<String, dynamic> t) => _createdAt(t).year == now.year)
+            .where(
+              (Map<String, dynamic> t) => _createdAt(t).toLocal().year == now.year,
+            )
             .toList(growable: false);
     }
   }

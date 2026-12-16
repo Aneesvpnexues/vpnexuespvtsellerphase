@@ -14,6 +14,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/hover_press.dart';
 
+import '../widgets/app_notice.dart';
 typedef ProductShare = Future<void> Function(Product product);
 typedef ProductUpdater = Future<Product> Function(Product product);
 typedef ProductDeleter = Future<void> Function(String id);
@@ -174,9 +175,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Future<void> _openEditProduct() async {
     final Product? product = _product;
     if (product == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This sample product cannot be edited.')),
-      );
+      AppNotice.show(context, 'This sample product cannot be edited.');
       return;
     }
     await goToEditProduct(context, product);
@@ -199,9 +198,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Future<void> _deleteProduct() async {
     final Product? product = _product;
     if (product == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This sample product cannot be deleted.')),
-      );
+      AppNotice.show(context, 'This sample product cannot be deleted.');
       return;
     }
     final bool? confirmed = await showDialog<bool>(
@@ -233,9 +230,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       await (widget.productDeleter ?? _deleteRemote)(product.id);
       if (!mounted) return;
       ProductStore.instance.removeProduct(product.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Product deleted'))),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Product deleted'));
       Navigator.of(context).maybePop();
     } on ApiException catch (error) {
       if (mounted) _showError(error.message);
@@ -253,17 +248,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _shareProduct(BuildContext buttonContext) async {
     final Product? product = _product;
     if (product == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This sample product cannot be shared.')),
-      );
+      AppNotice.show(context, 'This sample product cannot be shared.');
       return;
     }
 
@@ -291,9 +282,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not share this product.')),
-      );
+      AppNotice.show(context, 'Could not share this product.');
     }
   }
 

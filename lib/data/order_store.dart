@@ -481,51 +481,64 @@ class Order {
   /// True when [items] carries at least one line.
   bool get hasItems => items.isNotEmpty;
 
-  factory Order.fromJson(Map<String, dynamic> json) => Order(
+  factory Order.fromJson(Map<String, dynamic> json) {
+    final List<dynamic> rawItems = (json['order_items'] as List<dynamic>?) ??
+        (json['items'] as List<dynamic>?) ??
+        (json['orderItems'] as List<dynamic>?) ??
+        const <dynamic>[];
+    final List<OrderItem> items = <OrderItem>[
+      for (final Object? raw in rawItems)
+        if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
+    ];
+    final double parsedTotal =
+        _firstDouble(json, const <String>['total_amount', 'totalAmount']) ?? 0.0;
+    final double parsedDelivery =
+        _firstDouble(json, const <String>['delivery_charges', 'delivery_fee', 'deliveryCharges']) ??
+            0.0;
+    final double itemsSubtotal =
+        items.fold<double>(0.0, (double sum, OrderItem item) => sum + item.lineTotal);
+    final double resolvedTotal = parsedTotal > 0
+        ? parsedTotal
+        : (itemsSubtotal > 0 ? itemsSubtotal + parsedDelivery : 0.0);
+
+    return Order(
     id: _parseNumericId(json['id']),
-    orderId: json['order_id'] as String? ?? '',
-    buyerId: json['buyer_id'] as String? ?? '',
-    sellerId: json['seller_id'] as String? ?? '',
-    totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+    orderId: (json['order_id'] ?? json['orderId'] ?? '').toString(),
+    buyerId: (json['buyer_id'] ?? json['buyerId'] ?? '').toString(),
+    sellerId: (json['seller_id'] ?? json['sellerId'] ?? '').toString(),
+    totalAmount: resolvedTotal,
     // Buyer rows keep the customer app's `delivery_fee`; Seller rows use
     // `delivery_charges`. Read both so the same order totals render the same
     // in either app.
-    deliveryCharges:
-        _firstDouble(json, const <String>[
-          'delivery_charges',
-          'delivery_fee',
-        ]) ??
-        0.0,
-    status: OrderStatus.parseStatus(json['status'] as String?),
+    deliveryCharges: parsedDelivery,
+    status: OrderStatus.parseStatus((json['status'] ?? '').toString()),
     pickupType: _pickupTypeFromJson(json),
     expectedPickupDate: json['expected_pickup_date'] != null
-        ? DateTime.parse(json['expected_pickup_date'])
-        : null,
-    buyerNote: json['buyer_note'] as String?,
-    sellerNote: json['seller_note'] as String?,
-    buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? true,
+        ? DateTime.tryParse(json['expected_pickup_date'].toString())
+        : (json['expectedPickupDate'] != null
+            ? DateTime.tryParse(json['expectedPickupDate'].toString())
+            : null),
+    buyerNote: (json['buyer_note'] ?? json['buyerNote']) as String?,
+    sellerNote: (json['seller_note'] ?? json['sellerNote']) as String?,
+    buyerPickupEnabled: json['buyer_pickup_enabled'] as bool? ?? json['buyerPickupEnabled'] as bool? ?? true,
     deliveryEnabled:
         json['delivery_enabled'] as bool? ??
+        json['deliveryEnabled'] as bool? ??
         (_pickupTypeFromJson(json) == PickupType.delivery),
-    // Embedded `order_items(*)` rows — dropping these (as this parser used
-    // to) is what made Order Details fall back to a fixed item list.
-    items: <OrderItem>[
-      for (final Object? raw
-          in (json['order_items'] as List<dynamic>? ?? const <dynamic>[]))
-        if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
-    ],
+    // Embedded order_items rows (also accept `items` aliases).
+    items: items,
     createdAt: json['created_at'] != null
-        ? DateTime.parse(json['created_at'])
-        : null,
+        ? DateTime.tryParse(json['created_at'].toString())
+        : (json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null),
     updatedAt: json['updated_at'] != null
-        ? DateTime.parse(json['updated_at'])
-        : null,
+        ? DateTime.tryParse(json['updated_at'].toString())
+        : (json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'].toString()) : null),
     statusChangedAt: json['status_changed_at'] != null
-        ? DateTime.parse(json['status_changed_at'] as String)
-        : null,
+        ? DateTime.tryParse(json['status_changed_at'].toString())
+        : (json['statusChangedAt'] != null ? DateTime.tryParse(json['statusChangedAt'].toString()) : null),
     deliveredAt: json['delivered_at'] != null
-        ? DateTime.parse(json['delivered_at'] as String)
-        : null,
+        ? DateTime.tryParse(json['delivered_at'].toString())
+        : (json['deliveredAt'] != null ? DateTime.tryParse(json['deliveredAt'].toString()) : null),
     pickupCode: _optionalText(json, const <String>[
       'pickup_code',
       'completion_code',
@@ -555,6 +568,7 @@ class Order {
       json['buyer_longitude'] ?? json['delivery_longitude'],
     ),
   );
+  }
 
   Order copyWith({
     int? id,
@@ -847,6 +861,26 @@ class OrderStore extends ChangeNotifier {
 
   /// Publishes the orders currently shown in My Orders. Unchanged feeds do
   /// not notify, so a list rebuild cannot loop back into itself.
+  /// Upserts a full order (details) into the loaded orders list.
+  void upsertOrderDetails(Order order) {
+    if (order.orderId.isEmpty) return;
+    final List<Order> next = List<Order>.from(_orders);
+    final int index = next.indexWhere((Order o) => o.orderId == order.orderId);
+    if (index == -1) {
+      next.insert(0, order);
+    } else {
+      final Order existing = next[index];
+      next[index] = order.copyWith(
+        items: order.hasItems ? order.items : existing.items,
+        totalAmount: order.totalAmount > 0 ? order.totalAmount : existing.totalAmount,
+        deliveryCharges: order.deliveryCharges > 0 ? order.deliveryCharges : existing.deliveryCharges,
+      );
+    }
+    _orders = List<Order>.unmodifiable(next);
+    _applyStatusesToOrders();
+    notifyListeners();
+  }
+
   void setFeed(List<OrderSummary> feed) {
     final bool unchanged =
         _feed.length == feed.length &&

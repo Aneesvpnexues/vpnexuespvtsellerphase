@@ -19,6 +19,7 @@ import 'my_orders_screen.dart';
 import 'profile_screen.dart';
 import 'report_problem_screen.dart';
 
+import '../widgets/app_notice.dart';
 export '../data/product_store.dart' show ProductPhoto;
 
 typedef ProductPhotoPicker = Future<ProductPhoto?> Function();
@@ -182,13 +183,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   Future<void> _addPhoto() async {
     if (_isPicking || _isPhotoAnimating) return;
     if (_totalPhotoCount >= AddProductsScreen.maxPhotos) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(context, 'You can add up to 5 photos.'),
-          ),
-        ),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'You can add up to 5 photos.'));
       return;
     }
 
@@ -204,36 +199,32 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
 
     setState(() => _isPicking = true);
 
-    ProductPhoto? photo;
+    final List<ProductPhoto> picked = <ProductPhoto>[];
     try {
       if (picker != null) {
-        photo = await picker();
+        final photo = await picker();
+        if (photo != null) picked.add(photo);
       } else {
-        photo = await _pickPhoto(chosenSource!);
+        picked.addAll(await _pickPhotos(chosenSource!));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Could not open the photo picker.'),
-            ),
-          ),
-        );
+        AppNotice.show(context, AppStrings.trOf(context, 'Could not open the photo picker.'));
       }
     }
 
     if (!mounted) return;
-    final added = photo != null && _totalPhotoCount < AddProductsScreen.maxPhotos;
-    final target = _totalPhotoCount;
+    final int available = AddProductsScreen.maxPhotos - _totalPhotoCount;
+    final List<ProductPhoto> toAdd = picked.take(available).toList();
+    final int target = _totalPhotoCount;
     setState(() {
       _isPicking = false;
-      if (added) {
-        _photos.add(photo!);
+      if (toAdd.isNotEmpty) {
+        _photos.addAll(toAdd);
         _currentPage = target;
       }
     });
-    if (added) {
+    if (toAdd.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_photoController.hasClients) return;
         if (_photoController.page?.round() == target) return;
@@ -291,6 +282,27 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     return ProductPhoto(bytes: await file.readAsBytes());
   }
 
+  Future<List<ProductPhoto>> _pickPhotos(ImageSource source) async {
+    if (source == ImageSource.gallery) {
+      final remaining = AddProductsScreen.maxPhotos - _totalPhotoCount;
+      if (remaining <= 0) return const <ProductPhoto>[];
+      final files = await ImagePicker().pickMultiImage(
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (files.isEmpty) return const <ProductPhoto>[];
+      final selected = files.take(remaining).toList();
+      final photos = <ProductPhoto>[];
+      for (final file in selected) {
+        photos.add(ProductPhoto(bytes: await file.readAsBytes()));
+      }
+      return photos;
+    }
+
+    final photo = await _pickPhoto(source);
+    return photo == null ? const <ProductPhoto>[] : <ProductPhoto>[photo];
+  }
+
   Future<void> _animateToPage(int target) async {
     if (_isPhotoAnimating || !_photoController.hasClients) return;
     _isPhotoAnimating = true;
@@ -331,6 +343,32 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_photoController.hasClients) return;
       _photoController.jumpToPage(target);
+    });
+  }
+
+  void _reorderPhotos(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (oldIndex < 0 || oldIndex >= _totalPhotoCount) return;
+    if (newIndex < 0 || newIndex >= _totalPhotoCount) return;
+    if (oldIndex == newIndex) return;
+    setState(() {
+      final List<Object> combined = <Object>[
+        ..._existingImageUrls,
+        ..._photos,
+      ];
+      final Object item = combined.removeAt(oldIndex);
+      combined.insert(newIndex, item);
+      _existingImageUrls
+        ..clear()
+        ..addAll(combined.whereType<String>());
+      _photos
+        ..clear()
+        ..addAll(combined.whereType<ProductPhoto>());
+      _currentPage = newIndex;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_photoController.hasClients) return;
+      _photoController.jumpToPage(newIndex);
     });
   }
 
@@ -397,23 +435,11 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     final String name = _name.text.trim();
     if (name.isEmpty) {
       _nameFocus.requestFocus();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(context, 'Please enter a product name.'),
-          ),
-        ),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Please enter a product name.'));
       return;
     }
     if (_category < 0 || _category >= _categories.length) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(context, 'Please select a product category.'),
-          ),
-        ),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Please select a product category.'));
       return;
     }
     final String rawPrice = _price.text
@@ -423,29 +449,17 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     final double? price = double.tryParse(rawPrice);
     if (price == null || !price.isFinite || price <= 0) {
       _priceFocus.requestFocus();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(
+      AppNotice.show(context, AppStrings.trOf(
               context,
               'Please enter a valid price greater than 0.',
-            ),
-          ),
-        ),
-      );
+            ));
       return;
     }
     if (_quantity <= 0 && _status == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.trOf(
+      AppNotice.show(context, AppStrings.trOf(
               context,
               'Quantity must be greater than 0 for Active products.',
-            ),
-          ),
-        ),
-      );
+            ));
       return;
     }
 
@@ -490,25 +504,24 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         );
       }
       if (!mounted) return;
+      if (!mounted) return;
       final bool deviceOnly = saved?.isLocal ?? false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            deviceOnly
-                ? AppStrings.trOf(
-                    context,
-                    'Saved on this device only — not yet synced to your '
-                    'Supabase account. Check your connection and add '
-                    'it again.',
-                  )
-                : AppStrings.trOf(
-                    context,
-                    _isEditing
-                        ? 'Product updated successfully!'
-                        : 'Product added successfully!',
-                  ),
-          ),
-        ),
+      AppNotice.show(
+        context,
+        deviceOnly
+            ? AppStrings.trOf(
+                context,
+                'Saved on this device only - not yet synced to your '
+                'Supabase account. Check your connection and add '
+                'it again.',
+              )
+            : AppStrings.trOf(
+                context,
+                _isEditing
+                    ? 'Product updated successfully!'
+                    : 'Product added successfully!',
+              ),
+        type: deviceOnly ? AppNoticeType.error : AppNoticeType.success,
       );
       Navigator.of(context).maybePop();
     } catch (e) {
@@ -517,8 +530,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         final String message = e is ApiException
             ? e.message
             : 'Failed to save product. Please try again.';
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        AppNotice.show(context, message);
       }
     }
   }
@@ -660,12 +672,13 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   setState(() => _currentPage = index);
                                 }
                               },
+                              onReorder: _reorderPhotos,
                             ),
                           ),
                           // 2. Basic information card.
                           Positioned(
                             left: 24,
-                            top: 428 + taShift + mlShift,
+                            top: 428 + taShift + mlShift + (_totalPhotoCount > 0 ? 58.0 : 0.0),
                             child: SizedBox(
                               width: 364,
                               child: Column(
@@ -1662,6 +1675,7 @@ class _PhotosCard extends StatelessWidget {
     required this.onNext,
     required this.onPrevious,
     required this.onPageChanged,
+    required this.onReorder,
   });
 
   final List<ProductPhoto> photos;
@@ -1675,6 +1689,7 @@ class _PhotosCard extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final ValueChanged<int> onPageChanged;
+  final void Function(int oldIndex, int newIndex) onReorder;
 
   @override
   Widget build(BuildContext context) {
@@ -1690,9 +1705,10 @@ class _PhotosCard extends StatelessWidget {
         ? currentPage
         : AddProductsScreen.maxPhotos - 1;
     final double taExtra = useTallHeader ? 30.0 : 0.0;
+    final double reorderExtra = hasPhotos ? 58.0 : 0.0;
     return Container(
       width: 364,
-      height: 264 + taExtra,
+      height: 264 + taExtra + reorderExtra,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -2009,6 +2025,84 @@ class _PhotosCard extends StatelessWidget {
               }),
             ),
           ),
+          if (hasPhotos)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 246 + taExtra,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Hold and drag to reorder photos',
+                    style: AppTextStyles.profileMenuSub.copyWith(fontSize: 10),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 38,
+                    child: ReorderableListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      buildDefaultDragHandles: false,
+                      padding: EdgeInsets.zero,
+                      physics: const BouncingScrollPhysics(),
+                      onReorder: onReorder,
+                      itemCount: total,
+                      proxyDecorator: (child, index, animation) {
+                        return Material(
+                          color: Colors.transparent,
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(8),
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final bool isExisting = index < existingImageUrls.length;
+                        final Widget thumb = isExisting
+                            ? Image.network(
+                                existingImageUrls[index],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                  color: const Color(0xFFE6EFE1),
+                                  alignment: Alignment.center,
+                                  child: const Icon(Icons.image, size: 16),
+                                ),
+                              )
+                            : Image.memory(
+                                photos[index - existingImageUrls.length].bytes,
+                                fit: BoxFit.cover,
+                              );
+                        return ReorderableDelayedDragStartListener(
+                          key: ValueKey('photo-thumb-$index-${isExisting ? existingImageUrls[index] : photos[index - existingImageUrls.length].hashCode}'),
+                          index: index,
+                          child: GestureDetector(
+                            onTap: () => onPreview(index),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              margin: const EdgeInsets.only(right: 8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: index == currentPage
+                                      ? AppColors.darkGreenInk
+                                      : AppColors.fieldBorder,
+                                  width: index == currentPage ? 2 : 1,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: thumb,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -2462,13 +2556,14 @@ class _QtyStepperState extends State<_QtyStepper> {
   Widget build(BuildContext context) {
     return Container(
       width: 332,
-      height: 41,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 15),
       decoration: BoxDecoration(
         color: AppColors.darkGreenInk,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(50),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           GestureDetector(
             key: const Key('qty-minus'),
@@ -2478,8 +2573,8 @@ class _QtyStepperState extends State<_QtyStepper> {
             onLongPressCancel: _stopRepeating,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.fabLime,
@@ -2487,7 +2582,7 @@ class _QtyStepperState extends State<_QtyStepper> {
               ),
               child: const Icon(
                 Icons.remove,
-                size: 16,
+                size: 18,
                 color: AppColors.darkGreenInk,
               ),
             ),
@@ -2513,8 +2608,8 @@ class _QtyStepperState extends State<_QtyStepper> {
             onLongPressCancel: _stopRepeating,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.fabLime,
@@ -2522,7 +2617,7 @@ class _QtyStepperState extends State<_QtyStepper> {
               ),
               child: const Icon(
                 Icons.add,
-                size: 16,
+                size: 18,
                 color: AppColors.darkGreenInk,
               ),
             ),

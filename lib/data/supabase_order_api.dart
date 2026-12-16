@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../services/app_environment.dart';
@@ -16,6 +17,13 @@ import 'session_store.dart';
 typedef IdTokenProvider = Future<String?> Function();
 
 class SupabaseOrderApi {
+  int _parseNumericId(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
+
   SupabaseOrderApi({
     http.Client? client,
     String? supabaseUrl,
@@ -143,17 +151,26 @@ class SupabaseOrderApi {
 
     _ensureConfigured();
     _ensureOrderReadAccess();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
-      queryParameters: <String, String>{
-        'select': '*,order_items!order_items_order_id_fkey(*)',
-        'seller_id': 'eq.${_userId!}',
-        'order': 'created_at.desc',
-      },
-    );
-    final http.Response response = await _client.get(
-      uri,
-      headers: _readHeaders,
-    );
+    Future<http.Response> getOrders(String select) {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+        queryParameters: <String, String>{
+          'select': select,
+          'seller_id': 'eq.${_userId!}',
+          'order': 'created_at.desc',
+        },
+      );
+      return _client.get(uri, headers: _readHeaders);
+    }
+
+    http.Response response = await getOrders('*,order_items!order_items_order_id_fkey(*)');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      // Fallback when FK name differs or embed naming fails.
+      response = await getOrders('*,order_items(*)');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      // Final fallback: load orders without embedded items.
+      response = await getOrders('*');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         apiErrorMessage(response, 'Could not load orders.'),
@@ -193,18 +210,25 @@ class SupabaseOrderApi {
   Future<Order?> fetchOrderById(String orderId) async {
     _ensureConfigured();
     _ensureOrderReadAccess();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
-      queryParameters: <String, String>{
-        'select': '*,order_items!order_items_order_id_fkey(*)',
-        'order_id': 'eq.$orderId',
-        'seller_id': 'eq.${_userId!}',
-        'limit': '1',
-      },
-    );
-    final http.Response response = await _client.get(
-      uri,
-      headers: _readHeaders,
-    );
+    Future<http.Response> getOrder(String select) {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+        queryParameters: <String, String>{
+          'select': select,
+          'order_id': 'eq.$orderId',
+          'seller_id': 'eq.${_userId!}',
+          'limit': '1',
+        },
+      );
+      return _client.get(uri, headers: _readHeaders);
+    }
+
+    http.Response response = await getOrder('*,order_items!order_items_order_id_fkey(*)');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response = await getOrder('*,order_items(*)');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response = await getOrder('*');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         apiErrorMessage(response, 'Could not load order.'),
@@ -215,7 +239,41 @@ class SupabaseOrderApi {
     if (decoded is List &&
         decoded.isNotEmpty &&
         decoded.first is Map<String, dynamic>) {
-      return _orderFromJson(decoded.first as Map<String, dynamic>);
+      Order order = _orderFromJson(decoded.first as Map<String, dynamic>);
+      if (!order.hasItems) {
+        final List<OrderItem> items = await _fetchOrderItemsFallback(order);
+        if (items.isNotEmpty) {
+          final double subtotal = items.fold<double>(0.0, (s, i) => s + i.lineTotal);
+          order = Order(
+            id: order.id,
+            orderId: order.orderId,
+            buyerId: order.buyerId,
+            sellerId: order.sellerId,
+            totalAmount: order.totalAmount > 0 ? order.totalAmount : subtotal + order.deliveryCharges,
+            deliveryCharges: order.deliveryCharges,
+            status: order.status,
+            pickupType: order.pickupType,
+            expectedPickupDate: order.expectedPickupDate,
+            buyerNote: order.buyerNote,
+            sellerNote: order.sellerNote,
+            buyerPickupEnabled: order.buyerPickupEnabled,
+            deliveryEnabled: order.deliveryEnabled,
+            items: items,
+            createdAt: order.createdAt,
+            updatedAt: order.updatedAt,
+            statusChangedAt: order.statusChangedAt,
+            deliveredAt: order.deliveredAt,
+            pickupCode: order.pickupCode,
+            buyerName: order.buyerName,
+            buyerLocation: order.buyerLocation,
+            buyerPhone: order.buyerPhone,
+            buyerType: order.buyerType,
+            buyerLatitude: order.buyerLatitude,
+            buyerLongitude: order.buyerLongitude,
+          );
+        }
+      }
+      return order;
     }
     return null;
   }
@@ -693,6 +751,44 @@ class SupabaseOrderApi {
         statusCode: response.statusCode,
       );
     }
+  }
+
+  Future<List<OrderItem>> _fetchOrderItemsFallback(Order order) async {
+    _ensureConfigured();
+    Future<List<OrderItem>> fetchBy(String column, String value) async {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/order_items').replace(
+        queryParameters: <String, String>{
+          'select': '*',
+          column: 'eq.$value',
+        },
+      );
+      final http.Response response = await _client.get(uri, headers: _readHeaders);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <OrderItem>[];
+      }
+      final Object? decoded = _decode(response.body);
+      if (decoded is! List) return const <OrderItem>[];
+      return <OrderItem>[
+        for (final Object? raw in decoded)
+          if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
+      ];
+    }
+
+    final String orderId = order.orderId.trim();
+    if (orderId.isNotEmpty) {
+      final List<OrderItem> byText = await fetchBy('order_id', orderId);
+      if (byText.isNotEmpty) return byText;
+      final String normalized = orderId.startsWith('#') ? orderId.substring(1) : orderId;
+      if (normalized != orderId && normalized.isNotEmpty) {
+        final List<OrderItem> byNormalized = await fetchBy('order_id', normalized);
+        if (byNormalized.isNotEmpty) return byNormalized;
+      }
+    }
+    if (order.id > 0) {
+      final List<OrderItem> byNumeric = await fetchBy('order_id', order.id.toString());
+      if (byNumeric.isNotEmpty) return byNumeric;
+    }
+    return const <OrderItem>[];
   }
 
   /// One parser for every orders response, so `delivered_at` can never be
