@@ -1891,16 +1891,10 @@ class _BuyerCard extends StatelessWidget {
 class _ItemsCard extends StatelessWidget {
   const _ItemsCard({required this.order});
 
-  /// The order whose lines this card draws.
   final Order order;
 
-  /// Height of the card in the design for three rows — the reference the
-  /// Zeplin artboard was drawn against.
   static const double designHeight = 260;
 
-  /// Card height for [itemCount] rows: first row at y=58, rows pitched 63,
-  /// 17 of padding below the last row. Equals [designHeight] at 3 rows, so
-  /// the shipped layout is pixel-identical.
   static double heightFor(int itemCount, {bool isTa = false}) {
     final double pitch = isTa ? 80.0 : 63.0;
     return itemCount <= 0 ? 130.0 : (58.0 + pitch * itemCount + 13.0);
@@ -1912,31 +1906,16 @@ class _ItemsCard extends StatelessWidget {
     final List<OrderItem> items = order.items;
     return Container(
       width: isTa ? double.infinity : 368,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
         border: Border.all(color: const Color(0x12000000)),
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A9E9E9E),
-            offset: Offset(0, 2),
-            blurRadius: 4,
-          ),
-          BoxShadow(
-            color: Color(0x179E9E9E),
-            offset: Offset(0, 7),
-            blurRadius: 7,
-          ),
-          BoxShadow(
-            color: Color(0x0D9E9E9E),
-            offset: Offset(0, 16),
-            blurRadius: 10,
-          ),
-          BoxShadow(
-            color: Color(0x039E9E9E),
-            offset: Offset(0, 29),
-            blurRadius: 11,
-          ),
+          BoxShadow(color: Color(0x1A9E9E9E), offset: Offset(0, 2), blurRadius: 4),
+          BoxShadow(color: Color(0x179E9E9E), offset: Offset(0, 7), blurRadius: 7),
+          BoxShadow(color: Color(0x0D9E9E9E), offset: Offset(0, 16), blurRadius: 10),
+          BoxShadow(color: Color(0x039E9E9E), offset: Offset(0, 29), blurRadius: 11),
         ],
       ),
       child: Column(
@@ -1944,6 +1923,7 @@ class _ItemsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 alignment: Alignment.center,
@@ -1965,6 +1945,7 @@ class _ItemsCard extends StatelessWidget {
                   AppStrings.trOf(context, 'Order Items'),
                   style: AppTextStyles.orderCardTitle,
                   maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -1972,14 +1953,11 @@ class _ItemsCard extends StatelessWidget {
           const SizedBox(height: 14),
           if (items.isEmpty)
             SizedBox(
-              width: 331,
+              width: double.infinity,
               height: 59,
               child: Center(
                 child: Text(
-                  AppStrings.trOf(
-                    context,
-                    'No items were added to this order.',
-                  ),
+                  AppStrings.trOf(context, 'No items were added to this order.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 12,
@@ -1989,19 +1967,16 @@ class _ItemsCard extends StatelessWidget {
               ),
             )
           else
-            for (int i = 0; i < items.length; i++)
-              ...[
-                if (i > 0) const SizedBox(height: 4),
-                _ItemRow(item: items[i]),
-              ],
+            for (int i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(height: 6),
+              _ItemRow(item: items[i]),
+            ],
         ],
       ),
     );
   }
 }
 
-/// One product line: photo, name, quantity, rate and line total — all read
-/// from the [OrderItem] so the row shows what was actually ordered.
 class _ItemRow extends StatelessWidget {
   const _ItemRow({required this.item});
 
@@ -2016,15 +1991,16 @@ class _ItemRow extends StatelessWidget {
         ? ''
         : '${formatAmount(item.rate)}/${item.unit}';
     return Container(
-      width: isTa ? double.infinity : 336,
-      height: isTa ? 76 : 59,
-      padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
+      width: double.infinity,
+      constraints: BoxConstraints(minHeight: isTa ? 80 : 59),
+      padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(14)),
         border: Border.all(color: const Color(0x12000000)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.all(Radius.circular(10)),
@@ -2036,29 +2012,24 @@ class _ItemRow extends StatelessWidget {
               fallback: const ColoredBox(
                 color: Color(0xFFE6EFE1),
                 child: Center(
-                  child: Icon(
-                    Icons.eco_outlined,
-                    size: 20,
-                    color: Color(0xFF6E8C5D),
-                  ),
+                  child: Icon(Icons.eco_outlined, size: 20, color: Color(0xFF6E8C5D)),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  maxLines: isTa ? 2 : 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  softWrap: true,
                   style: AppTextStyles.orderItemName,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   item.quantityLabel,
                   maxLines: 1,
@@ -2068,27 +2039,26 @@ class _ItemRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 54,
-            child: Text(
-              rate,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.orderItemMeta,
-              textAlign: TextAlign.right,
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isTa ? 70 : 60),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                rate,
+                maxLines: 1,
+                style: AppTextStyles.orderItemMeta,
+                textAlign: TextAlign.right,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 0,
-            child: Text(
-              formatAmount(item.lineTotal),
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.orderItemPrice,
-            ),
+          const SizedBox(width: 6),
+          Text(
+            formatAmount(item.lineTotal),
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            style: AppTextStyles.orderItemPrice,
           ),
         ],
       ),
@@ -2159,6 +2129,7 @@ class _SummaryCard extends StatelessWidget {
                   AppStrings.trOf(context, 'Order Summary'),
                   style: AppTextStyles.orderCardTitle,
                   maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

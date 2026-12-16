@@ -801,7 +801,7 @@ class _OtpScreenState extends State<OtpScreen> {
             bottom: false,
             child: KeyboardAwareCanvas(
               designWidth: OtpScreen.designWidth,
-              keyboardDesignHeight: 980,
+              keyboardDesignHeight: 1100,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(24, topGap, 24, 132),
                 child: Column(
@@ -854,7 +854,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       ),
                     ),
                     SizedBox(
-                      height: AppEnvironment.testAuthBypassEnabled ? 58 : 112,
+                      height: AppEnvironment.testAuthBypassEnabled ? 24 : 112,
                     ),
                     _VerifyButton(
                       enabled: _code.length == OtpFieldRow.boxCount,
