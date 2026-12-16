@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/image_urls.dart';
 import '../data/product_image_url.dart';
 
 /// Renders one order line's product photo from either a bundled asset
@@ -50,8 +51,9 @@ class OrderItemImage extends StatelessWidget {
       );
     }
 
+    final String resolved = ImageUrls.remap(url, width: thumbWidth);
     return Image.network(
-      optimizeProductImageUrl(url, width: thumbWidth),
+      optimizeProductImageUrl(resolved, width: thumbWidth),
       width: width,
       height: height,
       fit: fit,

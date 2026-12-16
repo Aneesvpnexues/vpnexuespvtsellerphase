@@ -218,7 +218,7 @@ class ApiConfig {
       _configuredIncludeUnassignedOrders;
 
   static const String _defaultApiBaseUrl =
-      'https://vpnexues-seller-backend.onrender.com';
+      'https://vpnexues-backend-lhju.onrender.com';
 
   static String get apiBaseUrl {
     final configured = _configuredApiBaseUrl.trim();

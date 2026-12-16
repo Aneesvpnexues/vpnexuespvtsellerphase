@@ -36,7 +36,111 @@ class SupabaseOrderApi {
 
   void setUserId(String? userId) => _userId = userId?.trim();
 
+  static const String _demoSellerId = '66666666-6666-6666-6666-666666666666';
+
+  String get _centralBase => '${ApiConfig.apiBaseUrl}/api/v1';
+
+  String get _sellerIdForOrders {
+    final uid = AuthFlow.instance.firebaseUid?.trim();
+    // In this deployment seller businesses are keyed by seller_business id (UUID).
+    // If the logged-in id is not a UUID, fall back to the demo seller business.
+    final isUuid = uid != null &&
+        RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+            .hasMatch(uid);
+    return isUuid ? uid : _demoSellerId;
+  }
+
+  Map<String, dynamic> _snapshotMap(Object? raw) {
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    if (raw is String && raw.trim().isNotEmpty) {
+      final decoded = _decode(raw);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    }
+    return const <String, dynamic>{};
+  }
+
+  List<dynamic> _itemsList(Object? raw) {
+    if (raw is List) return raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      final decoded = _decode(raw);
+      if (decoded is List) return decoded;
+    }
+    if (raw is Map) {
+      // JDBC/PGobject can surface json/jsonb as {type, value, null}
+      final value = raw['value'];
+      if (value is List) return value;
+      if (value is String && value.trim().isNotEmpty) {
+        final decoded = _decode(value);
+        if (decoded is List) return decoded;
+      }
+    }
+    return const <dynamic>[];
+  }
+
   Future<List<Order>> fetchOrders() async {
+    // Try central backend first (interconnected mode)
+    try {
+      final sellerId = _sellerIdForOrders;
+      final uri = Uri.parse('$_centralBase/seller/orders?sellerId=$sellerId');
+      final response = await _client.get(uri, headers: {'Accept': 'application/json'});
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = _decode(response.body);
+        if (decoded is List) {
+          final List<Order> orders = <Order>[];
+          for (final item in decoded) {
+            if (item is Map<String, dynamic>) {
+              final itemsRaw = _itemsList(item['items']);
+              final mappedItems = itemsRaw.whereType<Map>().map((m) {
+                final mm = Map<String, dynamic>.from(m);
+                final snap = _snapshotMap(mm['product_snapshot']);
+                final unitPriceMinor = (mm['unit_price_minor'] is num) ? (mm['unit_price_minor'] as num).toDouble() : 0.0;
+                final qty = (mm['quantity'] is num) ? (mm['quantity'] as num).toInt() : int.tryParse('${mm['quantity']}') ?? 1;
+                final name = (mm['product_name'] ?? mm['productName'] ?? snap['productName'] ?? snap['name'] ?? 'Item').toString();
+                final imageUrl = (mm['image_url'] ?? mm['imageUrl'] ?? snap['imageUrl'] ?? snap['image_url'] ?? '').toString().trim();
+                return OrderItem(
+                  id: _parseNumericId(mm['id']),
+                  orderId: 0,
+                  productId: _parseNumericId(mm['listing_id'] ?? mm['product_id']),
+                  quantity: qty,
+                  unit: 'kg',
+                  rate: unitPriceMinor / 100.0,
+                  totalPrice: ((mm['total_minor'] is num) ? (mm['total_minor'] as num).toDouble() : (unitPriceMinor * qty)) / 100.0,
+                  productName: name,
+                  imageUrl: imageUrl.isEmpty ? null : imageUrl,
+                );
+              }).toList();
+              final total = ((item['total_minor'] is num) ? (item['total_minor'] as num).toDouble() : 0.0) / 100.0;
+              final buyerName = (item['buyer_name'] ?? item['buyerName'] ?? '').toString().trim();
+              final buyerPhone = (item['buyer_phone'] ?? item['buyerPhone'] ?? '').toString().trim();
+              final orderNumber = (item['order_number'] ?? item['order_id'] ?? '').toString();
+              final fulfilmentId = (item['fulfilment_id'] ?? '').toString();
+              final displayOrderId = orderNumber.isNotEmpty ? orderNumber : fulfilmentId;
+              orders.add(Order(
+                id: 0,
+                orderId: displayOrderId,
+                buyerId: (item['buyer_id'] ?? '').toString(),
+                buyerName: buyerName.isEmpty ? null : buyerName,
+                buyerPhone: buyerPhone.isEmpty ? null : buyerPhone,
+                sellerId: sellerId,
+                totalAmount: total,
+                deliveryCharges: 0,
+                status: _mapCentralStatus((item['fulfilment_status'] ?? item['order_status'] ?? 'pending').toString()),
+                pickupType: PickupType.buyerPickup,
+                items: mappedItems,
+                createdAt: DateTime.tryParse((item['created_at'] ?? '').toString()),
+                updatedAt: DateTime.tryParse((item['created_at'] ?? '').toString()),
+              ));
+            }
+          }
+          return orders;
+        }
+      } else {
+        debugPrint('Central seller orders fetch failed: ${response.statusCode} ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Central seller orders fetch failed, falling back: $e');
+    }
+
     _ensureConfigured();
     _ensureOrderReadAccess();
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
@@ -68,6 +172,22 @@ class SupabaseOrderApi {
       }
     }
     return orders;
+  }
+
+  OrderStatus _mapCentralStatus(String s) {
+    switch (s.toUpperCase()) {
+      case 'PENDING': return OrderStatus.pending;
+      case 'ACCEPTED':
+      case 'CONFIRMED':
+      case 'PREPARING': return OrderStatus.confirmed;
+      case 'READY_FOR_PICKUP':
+      case 'PICKED_UP':
+      case 'OUT_FOR_DELIVERY':
+      case 'DELIVERED': return OrderStatus.delivered;
+      case 'REJECTED':
+      case 'CANCELLED': return OrderStatus.cancelled;
+      default: return OrderStatus.pending;
+    }
   }
 
   Future<Order?> fetchOrderById(String orderId) async {
@@ -237,6 +357,31 @@ class SupabaseOrderApi {
     required OrderStatus status,
     OrderStatus? expectedStatus,
   }) async {
+    // Central backend mode: treat orderId as fulfilment/order id string
+    try {
+      final id = orderId.toString();
+      final uri = Uri.parse('$_centralBase/seller/fulfilments/$id/status');
+      final resp = await _client.post(uri, headers: {'Content-Type':'application/json','Accept':'application/json'}, body: jsonEncode({'status': status.value.toUpperCase()}));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        // return a minimal updated order; UI refreshes list anyway
+        return Order(
+          id: 0,
+          orderId: id,
+          buyerId: '',
+          sellerId: _demoSellerId,
+          totalAmount: 0,
+          deliveryCharges: 0,
+          status: status,
+          pickupType: PickupType.buyerPickup,
+          items: const [],
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+      }
+    } catch (e) {
+      debugPrint('Central status update failed, falling back: $e');
+    }
+
     _ensureConfigured();
     _ensureOrderWriteAccess();
 
