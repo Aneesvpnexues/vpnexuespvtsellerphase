@@ -42,7 +42,14 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    final SellerProfileStore store = SellerProfileStore.instance;
+    _accounts = List<Map<String, dynamic>>.from(store.bankAccounts);
+    _activeIndex =
+        _accounts.isEmpty ? 0 : store.activeBankIndex.clamp(0, _accounts.length - 1);
     _signedIn = _sessionIds().isNotEmpty;
+    // Show local data immediately for signed-in users; fall back to mock only
+    // when signed out.
+    _loaded = !_signedIn || _accounts.isNotEmpty;
     _loadBankAccounts();
   }
 
@@ -53,30 +60,47 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
 
   Future<void> _loadBankAccounts() async {
     final List<String> ids = _sessionIds();
-    // Signed out — the design replica mock below is intentional.
+    // Signed out: the design replica mock below is intentional.
     if (ids.isEmpty) return;
+    final SellerProfileStore store = SellerProfileStore.instance;
+    final List<Map<String, dynamic>> localAccounts =
+        List<Map<String, dynamic>>.from(store.bankAccounts);
     try {
       final SupabaseProductApi api = SupabaseProductApi();
-      final SellerProfileStore store = SellerProfileStore.instance;
       // Seed the API with the signed-in identity: the Firebase UID may be
       // the only known id (not yet mirrored in the store).
-      if (ids.isNotEmpty) api.userId = ids.first;
-      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
+      if (ids.isNotEmpty) {
+        api.userId = ids.first;
+      } else if (store.userId.isNotEmpty) {
+        api.userId = store.userId;
+      }
+      final List<Map<String, dynamic>> rows =
+          await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
-      store.setBankAccounts(rows);
+      // Prefer remote rows when available. If remote is empty, keep local
+      // saved accounts so a sync/fetch miss never hides a real account.
+      final List<Map<String, dynamic>> resolved =
+          rows.isNotEmpty ? rows : localAccounts;
+      if (rows.isNotEmpty) {
+        store.setBankAccounts(rows);
+      }
       setState(() {
-        _accounts = rows;
-        _activeIndex = rows.isEmpty ? 0 : store.activeBankIndex;
+        _accounts = resolved;
+        _activeIndex = resolved.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, resolved.length - 1);
         _loaded = true;
       });
     } catch (_) {
-      // A signed-in load failure must never show the fake design account as
-      // if it were the seller's own saved data — show the empty state
-      // instead (reopening the page retries the fetch).
+      // Keep local accounts on fetch failure; never replace real local data
+      // with an empty/fake state.
       if (!mounted) return;
       setState(() {
-        _accounts = const [];
+        _accounts = localAccounts;
+        _activeIndex = localAccounts.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, localAccounts.length - 1);
         _loaded = true;
       });
     }
@@ -162,15 +186,21 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (mounted) await _loadBankAccounts();
   }
 
-  String _field(Map<String, dynamic>? row, String key, String fallback) {
-    final String value = row == null ? '' : (row[key] ?? '').toString().trim();
-    return value.isEmpty ? fallback : value;
+  String _field(Map<String, dynamic>? row, String key, String fallback,
+      {List<String> aliases = const <String>[]}) {
+    if (row == null) return fallback;
+    for (final String k in <String>[key, ...aliases]) {
+      final String value = (row[k] ?? '').toString().trim();
+      if (value.isNotEmpty) return value;
+    }
+    return fallback;
   }
 
   String _accountTail(Map<String, dynamic>? row, String fallback) {
     final String number = row == null
         ? ''
-        : (row['account_number'] ?? '').toString().replaceAll(' ', '');
+        : _field(row, 'account_number', '',
+            aliases: const <String>['accountNumber']).replaceAll(' ', '');
     if (number.length < 4) return fallback;
     return number.substring(number.length - 4);
   }
@@ -201,8 +231,20 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     final String tail = mock ? '3421' : _accountTail(active, '----');
     final String holder = mock
         ? 'Ramesh Kumar'
-        : _field(active, 'account_houlder_name', '-');
-    final String ifsc = mock ? 'SBINOOO1234' : _field(active, 'IFSC_code', '-');
+        : _field(
+            active,
+            'account_houlder_name',
+            '-',
+            aliases: const <String>['account_holder_name', 'holder_name', 'accountHolderName'],
+          );
+    final String ifsc = mock
+        ? 'SBINOOO1234'
+        : _field(
+            active,
+            'IFSC_code',
+            '-',
+            aliases: const <String>['ifsc_code', 'ifsc', 'IFSC'],
+          );
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,

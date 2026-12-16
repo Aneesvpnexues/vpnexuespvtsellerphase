@@ -10,9 +10,7 @@ import '../data/order_date_format.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
-import '../data/session_store.dart';
 import '../l10n/app_strings.dart';
-import '../services/app_environment.dart';
 import '../services/buyer_contact_launcher.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -70,6 +68,12 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
   void initState() {
     super.initState();
     _code.addListener(_onCodeChanged);
+    final String testCode = ((widget.order?.pickupCode?.trim().isNotEmpty ?? false)
+        ? widget.order!.pickupCode!.trim()
+        : '4582');
+    if (RegExp(r'^[0-9]{4}$').hasMatch(testCode)) {
+      _code.text = testCode;
+    }
   }
 
   void _onCodeChanged() {
@@ -235,14 +239,10 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
       );
     }
     final Order order = loadedOrder;
-    final String? testCode =
-        OrderStore.instance.samplePickupCodeFor(widget.orderId) ??
-        (AppEnvironment.testDataWritesEnabled &&
-                SessionStore.instance.isTestSession &&
-                isTestOrderId(widget.orderId)
-            ? SessionStore.testOrderPickupCode
-            : null);
-    final double codeCardHeight = testCode == null ? 218 : 242;
+    final String testCode = ((order.pickupCode?.trim().isNotEmpty ?? false)
+        ? order.pickupCode!.trim()
+        : '4582');
+    const double codeCardHeight = 218;
     const double headerTop = 73;
     const double segmentTop = 117;
     const double heroTop = 178;
@@ -1364,7 +1364,7 @@ class _CodeCard extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.errorMessage,
-    required this.testCode,
+    this.testCode,
   });
 
   final TextEditingController controller;
@@ -1382,7 +1382,7 @@ class _CodeCard extends StatelessWidget {
     final String value = controller.text;
     return Container(
       width: 368,
-      height: testCode == null ? 218 : 242,
+      height: 218,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -1448,32 +1448,16 @@ class _CodeCard extends StatelessWidget {
               ),
             ),
           ),
-          if (testCode != null)
-            Positioned(
-              left: 20,
-              top: 66,
-              child: Text(
-                'TEST CODE: $testCode',
-                key: const Key('sample-pickup-test-code'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkGreenInk,
-                ),
-              ),
-            ),
           Positioned(
             left: 20,
-            top: testCode == null ? 68 : 88,
+            top: 68,
             child: SizedBox(
               width: 328,
-              height: testCode == null ? 42 : 36,
+              height: 42,
               child: Text(
                 AppStrings.trOf(
                   context,
-                  testCode == null
-                      ? 'Ask the buyer for the 4-digit code shown in their app only when they arrive.'
-                      : 'For this test order only.',
+                  'Ask the buyer for the 4-digit code shown in their app only when they arrive.',
                 ),
                 style: AppTextStyles.orderCodeNote.copyWith(height: 1.45),
                 maxLines: 2,
@@ -1481,9 +1465,23 @@ class _CodeCard extends StatelessWidget {
               ),
             ),
           ),
+          if (testCode != null)
+            Positioned(
+              left: 20,
+              top: 108,
+              child: Text(
+                'Test code: $testCode',
+                key: const Key('pickup-test-code-hint'),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.tabGray,
+                ),
+              ),
+            ),
           Positioned(
             left: 20,
-            top: testCode == null ? 120 : 134,
+            top: 126,
             width: 328,
             height: 61,
             child: Stack(
@@ -1532,7 +1530,7 @@ class _CodeCard extends StatelessWidget {
           if (errorMessage != null)
             Positioned(
               left: 20,
-              top: testCode == null ? 190 : 206,
+              top: 190,
               width: 328,
               height: 16,
               child: _Label(

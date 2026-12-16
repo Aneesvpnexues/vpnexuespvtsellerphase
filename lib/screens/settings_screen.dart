@@ -1,8 +1,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../data/kyc_store.dart';
 import '../data/notification_preferences_store.dart';
 import '../data/notification_store.dart';
+import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/review_store.dart';
 import '../data/sales_store.dart';
@@ -80,6 +82,8 @@ Positioned(
                     ProductStore.instance.clear();
                     SellerProfileStore.instance.reset();
                     WalletStore.instance.reset();
+                    await OrderStore.instance.clear();
+                    KycStore.instance.clear();
                     await NotificationStore.instance.clear();
                     SalesStore.instance.clear();
                     ReviewStore.instance.clearAll();

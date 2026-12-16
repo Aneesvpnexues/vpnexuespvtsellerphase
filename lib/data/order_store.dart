@@ -412,6 +412,7 @@ class Order {
     this.updatedAt,
     this.statusChangedAt,
     this.deliveredAt,
+    this.pickupCode,
     this.buyerName,
     this.buyerLocation,
     this.buyerPhone,
@@ -446,6 +447,9 @@ class Order {
   /// trigger on the status transition; the app only falls back to a local
   /// timestamp while offline (BUG-002).
   final DateTime? deliveredAt;
+
+  /// 4-digit pickup/completion code for demo/test orders (stored on record).
+  final String? pickupCode;
   final String? buyerName;
   final String? buyerLocation;
   final String? buyerPhone;
@@ -522,6 +526,10 @@ class Order {
     deliveredAt: json['delivered_at'] != null
         ? DateTime.parse(json['delivered_at'] as String)
         : null,
+    pickupCode: _optionalText(json, const <String>[
+      'pickup_code',
+      'completion_code',
+    ]),
     // The buyer app writes `customer_name` / `customer_phone` /
     // `delivery_address`; the Seller app reads the denormalised `buyer_*`
     // copies. Fall back so a buyer-created order is never blank in the
@@ -567,6 +575,7 @@ class Order {
     DateTime? updatedAt,
     DateTime? statusChangedAt,
     DateTime? deliveredAt,
+    String? pickupCode,
     String? buyerName,
     String? buyerLocation,
     String? buyerPhone,
@@ -592,6 +601,7 @@ class Order {
     updatedAt: updatedAt ?? this.updatedAt,
     statusChangedAt: statusChangedAt ?? this.statusChangedAt,
     deliveredAt: deliveredAt ?? this.deliveredAt,
+    pickupCode: pickupCode ?? this.pickupCode,
     buyerName: buyerName ?? this.buyerName,
     buyerLocation: buyerLocation ?? this.buyerLocation,
     buyerPhone: buyerPhone ?? this.buyerPhone,
@@ -645,13 +655,20 @@ class OrderStore extends ChangeNotifier {
 
   bool get sampleMode => _sampleMode;
 
-  /// Returns the visible test code only for an order in the isolated local
-  /// sample catalog. Real seller orders never receive a client-side code.
+  /// Returns the test pickup code for an order in the isolated local sample
+  /// catalog (stored on the order when available).
   String? samplePickupCodeFor(String orderId) {
-    if (!_sampleMode || orderById(orderId) == null) return null;
+    if (!_sampleMode) return null;
+    final Order? order = orderById(orderId);
+    if (order == null) return null;
+    final String? stored = order.pickupCode?.trim();
+    if (stored != null && RegExp(r'^[0-9]{4}$').hasMatch(stored)) {
+      return stored;
+    }
     final String digits = orderId.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 4) return null;
-    return digits.substring(digits.length - 4);
+    final int seed = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;
+    final int code = 1000 + (seed % 9000);
+    return code.toString().padLeft(4, '0');
   }
 
   List<Order> get orders =>
@@ -928,15 +945,16 @@ class OrderStore extends ChangeNotifier {
         status ?? _activeStatus[order.orderId] ?? order.status;
     final DateTime? statusTime =
         order.statusChangedAt ?? _activeStatusTimes[order.orderId];
+    final DateTime? deliveredAt =
+        order.deliveredAt ?? _activeDeliveryTimes[order.orderId];
+
+    // Completed/delivered orders must always show the actual completion time.
+    // Prefer deliveredAt even if status resolution is stale.
+    if (effective == OrderStatus.delivered || deliveredAt != null) {
+      return deliveredAt ?? statusTime;
+    }
     if (effective == OrderStatus.pending) {
       return order.createdAt ?? statusTime;
-    }
-    if (effective == OrderStatus.delivered) {
-      return order.deliveredAt ??
-          _activeDeliveryTimes[order.orderId] ??
-          statusTime ??
-          order.updatedAt ??
-          order.createdAt;
     }
     return statusTime ?? order.createdAt;
   }
@@ -1227,18 +1245,21 @@ class OrderStore extends ChangeNotifier {
     } else {
       statusTime = _statusTimes[id];
     }
-    _localStatus[id] = remote.status;
-
     final List<Order> updated = List<Order>.of(_orders);
     final Order local = _orders[index];
+    final OrderStatus localStatus = _localStatus[id] ?? local.status;
+    final OrderStatus mergedStatus = localStatus.index > remote.status.index
+        ? localStatus
+        : remote.status;
+    _localStatus[id] = mergedStatus;
     // Status PATCH / RPC responses carry the row but not its embedded
     // `order_items`, so an empty list means "not returned", not "no items".
     // Keep the loaded lines or the order would suddenly count zero items.
     updated[index] = remote.copyWith(
       items: remote.hasItems ? remote.items : local.items,
-      status: _localStatus[id],
-      statusChangedAt: statusTime,
-      deliveredAt: completion,
+      status: mergedStatus,
+      statusChangedAt: statusTime ?? _statusTimes[id],
+      deliveredAt: completion ?? _deliveryTimes[id],
     );
     _orders = List<Order>.unmodifiable(updated);
     notifyListeners();
@@ -1264,13 +1285,44 @@ class OrderStore extends ChangeNotifier {
     if (_sampleMode) return;
     _loadError = null;
     if (authoritative) {
-      // A full seller-scoped fetch is authoritative even when it returns an
-      // empty list: stale local moves must not outlive it.
+      // A full seller-scoped fetch is authoritative, but keep local statuses
+      // that are ahead of the remote row (e.g. test/demo local completion).
       _discardSavedOverrides = true;
-      _localStatus.clear();
-      _deliveryTimes.clear();
-      _statusTimes.clear();
-      _orders = List<Order>.unmodifiable(orders);
+      final Map<String, OrderStatus> nextStatus = <String, OrderStatus>{};
+      final Map<String, DateTime> nextDelivery = <String, DateTime>{};
+      final Map<String, DateTime> nextStatusTimes = <String, DateTime>{};
+      _orders = List<Order>.unmodifiable(
+        orders.map((Order order) {
+          final OrderStatus? local = _localStatus[order.orderId];
+          final DateTime? localDelivery = _deliveryTimes[order.orderId];
+          final DateTime? localStatusTime = _statusTimes[order.orderId];
+          final bool keepLocal = local != null && local.index > order.status.index;
+          final OrderStatus effective = keepLocal ? local : order.status;
+          if (keepLocal) {
+            nextStatus[order.orderId] = effective;
+            if (localDelivery != null) nextDelivery[order.orderId] = localDelivery;
+            if (localStatusTime != null) {
+              nextStatusTimes[order.orderId] = localStatusTime;
+            }
+          }
+          return keepLocal
+              ? order.copyWith(
+                  status: effective,
+                  statusChangedAt: localStatusTime ?? order.statusChangedAt,
+                  deliveredAt: order.deliveredAt ?? localDelivery,
+                )
+              : order;
+        }),
+      );
+      _localStatus
+        ..clear()
+        ..addAll(nextStatus);
+      _deliveryTimes
+        ..clear()
+        ..addAll(nextDelivery);
+      _statusTimes
+        ..clear()
+        ..addAll(nextStatusTimes);
     } else {
       _orders = List<Order>.unmodifiable(
         orders.map((Order order) {

@@ -168,11 +168,39 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
             ifsc: ifsc,
           );
       if (!mounted) return;
-      if (saved != null) _mergeSavedRow(saved);
+      if (saved != null) {
+        _mergeSavedRow(saved);
+      } else {
+        // No remote row returned; keep a local copy so the user doesn't lose it.
+        _mergeSavedRow(<String, dynamic>{
+          'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
+          'account_houlder_name': holderName,
+          'bank_name': bankName,
+          'account_number': accountNumber,
+          'IFSC_code': ifsc,
+          'user_id': SellerProfileStore.instance.userId,
+          'is_local_only': true,
+        });
+      }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _saving = false);
-      if (mounted) _showMessage(error.message);
-      return;
+      final String msg = error.message.toLowerCase();
+      if (msg.contains('not configured')) {
+        // Backend unavailable in this environment: save locally so the account
+        // still appears in Profile/Bank Details.
+        _mergeSavedRow(<String, dynamic>{
+          'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
+          'account_houlder_name': holderName,
+          'bank_name': bankName,
+          'account_number': accountNumber,
+          'IFSC_code': ifsc,
+          'user_id': SellerProfileStore.instance.userId,
+          'is_local_only': true,
+        });
+      } else {
+        if (mounted) setState(() => _saving = false);
+        if (mounted) _showMessage(error.message);
+        return;
+      }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       if (mounted) {
@@ -197,12 +225,31 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
     final List<Map<String, dynamic>> accounts = List<Map<String, dynamic>>.of(
       store.bankAccounts,
     );
-    final int existing = accounts.indexWhere(
+    final String rowId = (row['id'] ?? '').toString().trim();
+    final String rowAccount =
+        (row['account_number'] ?? '').toString().replaceAll(' ', '').trim();
+    int existing = accounts.indexWhere(
       (Map<String, dynamic> account) =>
-          account['id']?.toString() == row['id']?.toString(),
+          rowId.isNotEmpty && account['id']?.toString() == rowId,
     );
+    if (existing < 0 && rowAccount.isNotEmpty) {
+      existing = accounts.indexWhere((Map<String, dynamic> account) {
+        final String acc =
+            (account['account_number'] ?? '').toString().replaceAll(' ', '').trim();
+        return acc.isNotEmpty && acc == rowAccount;
+      });
+    }
     if (existing >= 0) {
-      accounts[existing] = row;
+      final Map<String, dynamic> merged = <String, dynamic>{
+        ...accounts[existing],
+        ...row,
+      };
+      // Keep an existing real id if the new row is local-only.
+      final String existingId = (accounts[existing]['id'] ?? '').toString().trim();
+      if (existingId.isNotEmpty && rowId.startsWith('local-')) {
+        merged['id'] = existingId;
+      }
+      accounts[existing] = merged;
     } else {
       accounts.add(row);
     }

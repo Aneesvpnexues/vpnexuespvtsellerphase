@@ -259,9 +259,10 @@ class _AnimatedAmount extends StatelessWidget {
 
 /// Same 364x60 chart line, now drawn in + glowing + pulsing tip dot.
 class _AnimatedChartLine extends StatefulWidget {
-  const _AnimatedChartLine({required this.period});
+  const _AnimatedChartLine({required this.period, required this.hasData});
 
   final WalletPeriod period;
+  final bool hasData;
 
   @override
   State<_AnimatedChartLine> createState() => _AnimatedChartLineState();
@@ -295,7 +296,7 @@ class _AnimatedChartLineState extends State<_AnimatedChartLine>
   @override
   void didUpdateWidget(covariant _AnimatedChartLine oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.period != widget.period) {
+    if (oldWidget.period != widget.period || oldWidget.hasData != widget.hasData) {
       _pulse.stop();
       _pulse.reset();
       _draw
@@ -324,6 +325,7 @@ class _AnimatedChartLineState extends State<_AnimatedChartLine>
           progress: _drawCurve.value,
           pulse: _pulse.value,
           period: widget.period,
+          hasData: widget.hasData,
         ),
       ),
     );
@@ -547,7 +549,10 @@ class _BalanceCard extends StatelessWidget {
               Positioned(
                 left: 0,
                 top: 125 + dy,
-                child: _AnimatedChartLine(period: store.period),
+                child: _AnimatedChartLine(
+                  period: store.period,
+                  hasData: earned > 0,
+                ),
               ),
 
               // Withdraw button
@@ -701,37 +706,48 @@ class _ChartLinePainter extends CustomPainter {
     required this.progress,
     required this.pulse,
     required this.period,
+    required this.hasData,
   });
 
   final double progress; // 0..1 line draw
   final double pulse; // 0..1 repeating tip pulse
   final WalletPeriod period;
+  final bool hasData;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Shape varies by selected period so the chart reflects period changes.
-    final path = switch (period) {
-      WalletPeriod.today => Path()
-        ..moveTo(22, size.height * 0.78)
-        ..cubicTo(size.width * 0.18, size.height * 0.70, size.width * 0.28, size.height * 0.55, size.width * 0.40, size.height * 0.50)
-        ..cubicTo(size.width * 0.52, size.height * 0.45, size.width * 0.58, size.height * 0.60, size.width * 0.68, size.height * 0.34)
-        ..cubicTo(size.width * 0.78, size.height * 0.18, size.width * 0.84, size.height * 0.26, size.width * 0.93, size.height * 0.14),
-      WalletPeriod.week => Path()
-        ..moveTo(22, size.height * 0.72)
-        ..cubicTo(size.width * 0.18, size.height * 0.55, size.width * 0.28, size.height * 0.62, size.width * 0.40, size.height * 0.58)
-        ..cubicTo(size.width * 0.52, size.height * 0.54, size.width * 0.55, size.height * 0.22, size.width * 0.68, size.height * 0.24)
-        ..cubicTo(size.width * 0.78, size.height * 0.26, size.width * 0.82, size.height * 0.38, size.width * 0.93, size.height * 0.10),
-      WalletPeriod.month => Path()
-        ..moveTo(22, size.height * 0.68)
-        ..cubicTo(size.width * 0.16, size.height * 0.40, size.width * 0.26, size.height * 0.74, size.width * 0.40, size.height * 0.46)
-        ..cubicTo(size.width * 0.52, size.height * 0.24, size.width * 0.60, size.height * 0.52, size.width * 0.72, size.height * 0.30)
-        ..cubicTo(size.width * 0.82, size.height * 0.16, size.width * 0.86, size.height * 0.20, size.width * 0.93, size.height * 0.12),
-      WalletPeriod.year => Path()
-        ..moveTo(22, size.height * 0.76)
-        ..cubicTo(size.width * 0.18, size.height * 0.62, size.width * 0.26, size.height * 0.66, size.width * 0.36, size.height * 0.44)
-        ..cubicTo(size.width * 0.48, size.height * 0.20, size.width * 0.58, size.height * 0.42, size.width * 0.68, size.height * 0.28)
-        ..cubicTo(size.width * 0.80, size.height * 0.14, size.width * 0.86, size.height * 0.22, size.width * 0.93, size.height * 0.08),
-    };
+    // When there are no earnings for the selected period, keep the chart flat
+    // (no fake upward trend). Otherwise show a period-shaped trend.
+    final Path path;
+    if (!hasData) {
+      final double y = size.height * 0.82;
+      path = Path()
+        ..moveTo(22, y)
+        ..lineTo(size.width * 0.93, y);
+    } else {
+      path = switch (period) {
+        WalletPeriod.today => Path()
+          ..moveTo(22, size.height * 0.78)
+          ..cubicTo(size.width * 0.18, size.height * 0.70, size.width * 0.28, size.height * 0.55, size.width * 0.40, size.height * 0.50)
+          ..cubicTo(size.width * 0.52, size.height * 0.45, size.width * 0.58, size.height * 0.60, size.width * 0.68, size.height * 0.34)
+          ..cubicTo(size.width * 0.78, size.height * 0.18, size.width * 0.84, size.height * 0.26, size.width * 0.93, size.height * 0.14),
+        WalletPeriod.week => Path()
+          ..moveTo(22, size.height * 0.72)
+          ..cubicTo(size.width * 0.18, size.height * 0.55, size.width * 0.28, size.height * 0.62, size.width * 0.40, size.height * 0.58)
+          ..cubicTo(size.width * 0.52, size.height * 0.54, size.width * 0.55, size.height * 0.22, size.width * 0.68, size.height * 0.24)
+          ..cubicTo(size.width * 0.78, size.height * 0.26, size.width * 0.82, size.height * 0.38, size.width * 0.93, size.height * 0.10),
+        WalletPeriod.month => Path()
+          ..moveTo(22, size.height * 0.68)
+          ..cubicTo(size.width * 0.16, size.height * 0.40, size.width * 0.26, size.height * 0.74, size.width * 0.40, size.height * 0.46)
+          ..cubicTo(size.width * 0.52, size.height * 0.24, size.width * 0.60, size.height * 0.52, size.width * 0.72, size.height * 0.30)
+          ..cubicTo(size.width * 0.82, size.height * 0.16, size.width * 0.86, size.height * 0.20, size.width * 0.93, size.height * 0.12),
+        WalletPeriod.year => Path()
+          ..moveTo(22, size.height * 0.76)
+          ..cubicTo(size.width * 0.18, size.height * 0.62, size.width * 0.26, size.height * 0.66, size.width * 0.36, size.height * 0.44)
+          ..cubicTo(size.width * 0.48, size.height * 0.20, size.width * 0.58, size.height * 0.42, size.width * 0.68, size.height * 0.28)
+          ..cubicTo(size.width * 0.80, size.height * 0.14, size.width * 0.86, size.height * 0.22, size.width * 0.93, size.height * 0.08),
+      };
+    }
 
     final metric = path.computeMetrics().first;
     final double drawnLen = metric.length * progress;
@@ -782,7 +798,10 @@ class _ChartLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ChartLinePainter old) =>
-      old.progress != progress || old.pulse != pulse || old.period != period;
+      old.progress != progress ||
+      old.pulse != pulse ||
+      old.period != period ||
+      old.hasData != hasData;
 }
 
 class _SellerCard extends StatelessWidget {
@@ -1121,16 +1140,19 @@ class _StatsRow extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    this.width,
     required this.value,
     required this.label,
   });
 
+  final double? width;
   final String value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: width,
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(

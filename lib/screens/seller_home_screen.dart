@@ -583,7 +583,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                     height: tallScript ? 1.3 : 1.35,
                     fontSize: tallScript ? 12.5 : 13.5,
                   ),
-                  maxLines: 2,
+                  maxLines: tallScript ? 2 : 3,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1561,7 +1561,7 @@ class _SalesSegmentTrack extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _SalesSegment(
-                label: 'Today',
+                label: AppStrings.trOf(context, 'Today'),
                 selected: period == WalletPeriod.today,
                 onTap: () => onChanged(WalletPeriod.today),
               ),

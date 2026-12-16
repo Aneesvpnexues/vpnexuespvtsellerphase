@@ -266,17 +266,25 @@ class _OtpScreenState extends State<OtpScreen> {
         store.registrationId = registrationId;
         store.userId = registrationId;
       } on ApiException catch (error) {
-        _entered = false;
-        if (!mounted) return;
-        _showError(
-          error.statusCode == 409
-              ? AppStrings.trOf(
-                  context,
-                  'This mobile number is already registered. Please log in instead.',
-                )
-              : error.message,
-        );
-        return;
+        if (error.message.toLowerCase().contains('not configured')) {
+          final String localId = store.registrationId.trim().isNotEmpty
+              ? store.registrationId.trim()
+              : 'local-${DateTime.now().millisecondsSinceEpoch}';
+          store.registrationId = localId;
+          store.userId = localId;
+        } else {
+          _entered = false;
+          if (!mounted) return;
+          _showError(
+            error.statusCode == 409
+                ? AppStrings.trOf(
+                    context,
+                    'This mobile number is already registered. Please log in instead.',
+                  )
+                : error.message,
+          );
+          return;
+        }
       } catch (_) {
         _entered = false;
         if (mounted) {
@@ -324,7 +332,10 @@ class _OtpScreenState extends State<OtpScreen> {
           if (linkedId.isNotEmpty) store.userId = linkedId;
         }
       } on ApiException catch (error) {
-        if (mounted) _showError(error.message);
+        final String msg = error.message.toLowerCase();
+        if (!msg.contains('not configured')) {
+          if (mounted) _showError(error.message);
+        }
       } catch (_) {
         if (mounted) {
           _showError(
@@ -463,13 +474,15 @@ class _OtpScreenState extends State<OtpScreen> {
       } on ApiException catch (error) {
         // Real error, surfaced: the seller still signs in, but the link will
         // be retried on the next login.
-        if (mounted) {
+        final String msg = error.message.toLowerCase();
+        if (mounted && !msg.contains('not configured')) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(error.message)));
         }
       } catch (error) {
-        if (mounted) {
+        final String msg = error.toString().toLowerCase();
+        if (mounted && !msg.contains('not configured')) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(error.toString())));

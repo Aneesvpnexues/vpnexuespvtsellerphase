@@ -311,9 +311,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     final int photoCount = product == null
         ? 3
-        : photos.isNotEmpty
-        ? photos.length
-        : imageUrls.length;
+        : imageUrls.where((String url) => url.trim().isNotEmpty).length +
+            photos.length;
     final int activePhoto = _photoIndex < photoCount ? _photoIndex : 0;
 
     final String category = product?.category ?? 'Vegetables';
@@ -595,38 +594,39 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         fit: BoxFit.cover,
       );
     }
-    if (photos.isNotEmpty) {
+    final List<String> urls = imageUrls
+        .where((String url) => url.trim().isNotEmpty)
+        .toList(growable: false);
+    final int total = urls.length + photos.length;
+    if (total > 0) {
       return PageView.builder(
         key: const ValueKey('product-details-photo-carousel'),
         controller: _photoController,
-        itemCount: photos.length,
+        itemCount: total,
         onPageChanged: (index) => setState(() => _photoIndex = index),
-        itemBuilder: (context, index) =>
-            Image.memory(photos[index].bytes, fit: BoxFit.cover),
-      );
-    }
-    if (imageUrls.isNotEmpty) {
-      return PageView.builder(
-        key: const ValueKey('product-details-photo-carousel'),
-        controller: _photoController,
-        itemCount: imageUrls.length,
-        onPageChanged: (index) => setState(() => _photoIndex = index),
-        itemBuilder: (context, index) => Image.network(
-          // Hero image is full-width, so ask the CDN for a 1000px copy that
-          // stays sharp on high-DPR screens without shipping the original.
-          optimizeProductImageUrl(imageUrls[index], width: 1000),
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            debugPrint(
-              '[product_details] Image.network error index=$index url=${imageUrls[index]} error=$error',
+        itemBuilder: (context, index) {
+          if (index < urls.length) {
+            final String url = urls[index];
+            return Image.network(
+              // Hero image is full-width, so ask the CDN for a 1000px copy that
+              // stays sharp on high-DPR screens without shipping the original.
+              optimizeProductImageUrl(url, width: 1000),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                debugPrint(
+                  '[product_details] Image.network error index=$index url=$url error=$error',
+                );
+                return _photoFallback(context, category);
+              },
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return _photoFallback(context, category, loading: true);
+              },
             );
-            return _photoFallback(context, category);
-          },
-          loadingBuilder: (context, child, progress) {
-            if (progress == null) return child;
-            return _photoFallback(context, category, loading: true);
-          },
-        ),
+          }
+          final ProductPhoto photo = photos[index - urls.length];
+          return Image.memory(photo.bytes, fit: BoxFit.cover);
+        },
       );
     }
     return _photoFallback(context, category);

@@ -33,7 +33,7 @@ class SessionStore extends ChangeNotifier {
   /// Four-digit code used only by the debug test-data
   /// workflow to advance a designated test order from Accepted to Confirmed.
   /// This is not a login OTP and is never accepted in a Firebase session.
-  static const String testOrderPickupCode = '1234';
+  static const String testOrderPickupCode = '4582';
 
   /// [method] of a session opened by the Login (OTP) flow: the seller
   /// continues straight on the home page, on this launch and on relaunch.

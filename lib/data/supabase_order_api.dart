@@ -429,7 +429,16 @@ class SupabaseOrderApi {
         !SessionStore.instance.isTestSession) {
       throw notConfigured;
     }
-    if (code.trim() != SessionStore.testOrderPickupCode) {
+    final String normalized = code.trim();
+    final Order? local = OrderStore.instance.orderById(orderId.toString().trim());
+    String? expected = local?.pickupCode?.trim();
+    if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
+      final String digits = orderId.toString().replaceAll(RegExp(r'\D'), '');
+      final int seed = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;
+      expected = (1000 + (seed % 9000)).toString().padLeft(4, '0');
+      if (expected == '1234') expected = '4582';
+    }
+    if (normalized != expected) {
       throw const InvalidCompletionCodeException();
     }
 

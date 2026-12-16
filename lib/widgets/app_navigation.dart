@@ -200,12 +200,12 @@ void goToProductDetails(BuildContext context, {Product? product}) {
 }
 
 /// Opens the pickup code entry state (Zeplin 154) for [orderId].
-void goToOrderPickupCode(
+Future<void> goToOrderPickupCode(
   BuildContext context, {
   String orderId = '#NX4582',
   Order? order,
-}) {
-  Navigator.of(context).push(
+}) async {
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderPickupCode),
       builder: (_) => OrderPickupCodeScreen(orderId: orderId, order: order),
@@ -241,7 +241,9 @@ void goToOrderConfirmation(
   final int resolvedItemsCount = order?.items.isNotEmpty == true
       ? order!.itemCount
       : (itemsCount ?? order?.itemCount ?? 0);
-  if (resolvedOrderId.isNotEmpty) {
+  final OrderStatus? resolvedStatus =
+      order?.status ?? OrderStore.instance.orderById(resolvedOrderId)?.status;
+  if (resolvedOrderId.isNotEmpty && resolvedStatus == OrderStatus.delivered) {
     SalesStore.instance.recordSale(
       amount: resolvedAmount,
       itemsCount: resolvedItemsCount,

@@ -379,7 +379,16 @@ class ProductStore extends ChangeNotifier {
     // The record is written in list order (newest first), so restoring at
     // the front keeps that order.
     _products.insertAll(0, restored);
-    if (_products.length + 1 > _nextId) _nextId = _products.length + 1;
+
+    int maxId = 0;
+    for (final product in _products) {
+      if (product.id.startsWith('P')) {
+        final int idNum = int.tryParse(product.id.substring(1)) ?? 0;
+        if (idNum > maxId) maxId = idNum;
+      }
+    }
+    final int nextFromMax = maxId + 1;
+    if (nextFromMax > _nextId) _nextId = nextFromMax;
     notifyListeners();
   }
 
@@ -439,6 +448,10 @@ class ProductStore extends ChangeNotifier {
       _products.insert(0, product);
     } else {
       _products[index] = product;
+    }
+    if (product.id.startsWith('P')) {
+      final int idNum = int.tryParse(product.id.substring(1)) ?? 0;
+      if (idNum >= _nextId) _nextId = idNum + 1;
     }
     notifyListeners();
     _persist();
