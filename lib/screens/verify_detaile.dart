@@ -449,19 +449,15 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
     setState(() => _saving = true);
 
     try {
-      // Upload newly picked files to the private Supabase KYC bucket and store
-      // their file names + storage paths. Existing on-record documents are not
+      // Upload newly picked files to Cloudinary and store their secure URLs
+      // + file names in Supabase. Existing on-record documents are not
       // overwritten when the seller did not pick a new file in this visit.
       if (_documents.isNotEmpty) {
         final SupabaseKycStorage storage = SupabaseKycStorage();
-        final SellerProfileStore store = SellerProfileStore.instance;
-        final String ownerId = store.userId.trim().isNotEmpty
-            ? store.userId.trim()
-            : store.registrationId.trim();
 
-        String? aadhaarPath;
-        String? panPath;
-        String? businessPath;
+        String? aadhaarUrl;
+        String? panUrl;
+        String? businessUrl;
 
         Future<String?> uploadSlot(_DocumentSlot slot) async {
           final PickedDocument? doc = _documents[slot];
@@ -477,8 +473,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
             _DocumentSlot.pan => KycDocumentSlot.pan,
             _DocumentSlot.business => KycDocumentSlot.business,
           };
-          return storage.upload(
-            ownerId: ownerId,
+          return storage.uploadToCloudinary(
             slot: kycSlot,
             filename: doc.name,
             bytes: bytes,
@@ -486,17 +481,17 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
           );
         }
 
-        aadhaarPath = await uploadSlot(_DocumentSlot.aadhaar);
-        panPath = await uploadSlot(_DocumentSlot.pan);
-        businessPath = await uploadSlot(_DocumentSlot.business);
+        aadhaarUrl = await uploadSlot(_DocumentSlot.aadhaar);
+        panUrl = await uploadSlot(_DocumentSlot.pan);
+        businessUrl = await uploadSlot(_DocumentSlot.business);
 
         await SupabaseProductApi().saveVerifyDetails(
           aadhaarFileName: _fileNameOf(_DocumentSlot.aadhaar),
           panFileName: _fileNameOf(_DocumentSlot.pan),
           businessFileName: _fileNameOf(_DocumentSlot.business),
-          aadhaarStoragePath: aadhaarPath,
-          panStoragePath: panPath,
-          businessStoragePath: businessPath,
+          aadhaarUrl: aadhaarUrl,
+          panUrl: panUrl,
+          businessUrl: businessUrl,
           kycStatus: 'submitted',
         );
       }

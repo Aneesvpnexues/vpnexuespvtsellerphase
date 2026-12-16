@@ -186,7 +186,24 @@ class KycDocumentInfo {
       }
     }
     if (filename == null) {
-      return KycDocumentInfo(slot: slot, state: KycDocumentState.notSubmitted);
+      final bool hasDoc = pathKeys.any(
+            (String k) => (row[k] ?? '').toString().trim().isNotEmpty,
+          ) ||
+          nameKeys.any((String k) {
+            final String v = (row[k] ?? '').toString().trim();
+            return v.startsWith('https://') || v.startsWith('http://');
+          });
+      if (!hasDoc) {
+        return KycDocumentInfo(
+          slot: slot,
+          state: KycDocumentState.notSubmitted,
+        );
+      }
+      filename = switch (slot) {
+        KycDocumentSlot.aadhaar => 'Aadhaar',
+        KycDocumentSlot.pan => 'PAN',
+        KycDocumentSlot.business => 'Business document',
+      };
     }
 
     String? storagePath;
@@ -206,6 +223,7 @@ class KycDocumentInfo {
     }
     // Fallback: older rows stored a kyc-documents object URL in the
     // document column rather than a dedicated `*_storage_path`.
+    // Also supports direct Cloudinary/https URLs stored as the document URL.
     if (storagePath == null) {
       final List<String> fallbackKeys = switch (slot) {
         KycDocumentSlot.aadhaar => const <String>['aadhaar_card'],
@@ -213,11 +231,14 @@ class KycDocumentInfo {
         KycDocumentSlot.business => const <String>['business_registration'],
       };
       for (final String key in fallbackKeys) {
-        final String? extracted = _extractKycObjectPath(
-          (row[key] ?? '').toString(),
-        );
+        final String raw = (row[key] ?? '').toString().trim();
+        final String? extracted = _extractKycObjectPath(raw);
         if (extracted != null) {
           storagePath = extracted;
+          break;
+        }
+        if (raw.startsWith('https://') || raw.startsWith('http://')) {
+          storagePath = raw;
           break;
         }
       }

@@ -94,14 +94,6 @@ class SupabaseKycRepository implements KycRepository {
         .toList(growable: false);
   }
 
-  String get _ownerId {
-    for (final String id in _identityCandidates) {
-      // Prefer the stable Firebase UID when both identities are available.
-      if (id.length == 28) return id;
-    }
-    if (_identityCandidates.isNotEmpty) return _identityCandidates.first;
-    throw ApiException(401, 'Please sign in again before uploading documents.');
-  }
 
   @override
   Future<List<KycDocumentInfo>> loadDocuments() async {
@@ -140,8 +132,7 @@ class SupabaseKycRepository implements KycRepository {
       }
     }
 
-    final String path = await _storage.upload(
-      ownerId: _ownerId,
+    final String url = await _storage.uploadToCloudinary(
       slot: slot,
       filename: filename,
       bytes: bytes,
@@ -154,16 +145,16 @@ class SupabaseKycRepository implements KycRepository {
       aadhaarFileName: payload['aadhaarFileName'],
       panFileName: payload['panFileName'],
       businessFileName: payload['businessFileName'],
-      aadhaarStoragePath: slot == KycDocumentSlot.aadhaar ? path : null,
-      panStoragePath: slot == KycDocumentSlot.pan ? path : null,
-      businessStoragePath: slot == KycDocumentSlot.business ? path : null,
+      aadhaarUrl: slot == KycDocumentSlot.aadhaar ? url : null,
+      panUrl: slot == KycDocumentSlot.pan ? url : null,
+      businessUrl: slot == KycDocumentSlot.business ? url : null,
       kycStatus: 'submitted',
     );
 
     return KycDocumentInfo(
       slot: slot,
       state: KycDocumentState.pendingVerification,
-      id: path,
+      id: url,
       filename: safeName,
       sizeBytes: bytes.length,
       createdAt: DateTime.now().toUtc(),
@@ -174,6 +165,10 @@ class SupabaseKycRepository implements KycRepository {
   Future<String?> viewUrl(String documentId) async {
     final String id = documentId.trim();
     if (id.isEmpty) return null;
+    // Cloudinary/public URL (new KYC flow): open directly.
+    if (id.startsWith('https://') || id.startsWith('http://')) {
+      return id;
+    }
     // Secure path first (BUG-020 hardening, additive): the
     // `kyc-document-view` Edge Function authenticates the caller, checks the
     // document belongs to them, and signs with the service role. This never

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../data/api_config.dart';
 import '../data/api_error.dart';
@@ -246,6 +246,111 @@ class SupabaseKycStorage {
       if (segment.isEmpty || segment == '.' || segment == '..') return null;
     }
     return segments.map(Uri.encodeComponent).join('/');
+  }
+
+  /// Uploads a KYC document to Cloudinary (unsigned preset) and returns the
+  /// secure URL. This avoids Supabase Storage bucket setup on new projects.
+  Future<String> uploadToCloudinary({
+    required KycDocumentSlot slot,
+    required String filename,
+    required Uint8List bytes,
+    String? contentType,
+  }) async {
+    if (bytes.isEmpty) {
+      throw const ApiException('That document is empty. Please pick another.');
+    }
+    if (bytes.length > maxBytes) {
+      throw const ApiException(
+        'That document is larger than 10 MB. Please pick a smaller file.',
+      );
+    }
+    final String cloudName = ApiConfig.cloudinaryCloudName.trim();
+    final String preset = ApiConfig.cloudinaryUploadPreset.trim();
+    if (cloudName.isEmpty || preset.isEmpty) {
+      throw const ApiException('Cloudinary is not configured.');
+    }
+    final String folder = ApiConfig.cloudinaryFolder.trim();
+    final Uri uri =
+        Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+
+    final http.MultipartRequest request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = preset;
+    if (folder.isNotEmpty) {
+      request.fields['folder'] = '$folder/kyc';
+    }
+    final String mime = (contentType ?? '').trim().isNotEmpty
+        ? contentType!.trim()
+        : _mimeFromName(filename);
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: filename,
+        contentType: _mediaType(mime),
+      ),
+    );
+
+    http.Response response;
+    try {
+      final http.StreamedResponse streamed =
+          await _client.send(request).timeout(_timeout);
+      response = await http.Response.fromStream(streamed);
+    } catch (_) {
+      throw const ApiException(
+        'Could not upload the document. Check your connection and try again.',
+      );
+    }
+
+    Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      decoded = null;
+    }
+    final Map<String, dynamic> map = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final Object? error = map['error'];
+      final String message = error is Map
+          ? (error['message'] ?? '').toString().trim()
+          : (map['message'] ?? '').toString().trim();
+      throw ApiException(
+        message.isNotEmpty
+            ? message
+            : 'Could not upload the document. Please try again.',
+        statusCode: response.statusCode,
+      );
+    }
+
+    final String url =
+        (map['secure_url'] ?? map['url'] ?? '').toString().trim();
+    if (url.isEmpty) {
+      throw const ApiException(
+        'The image service returned an invalid response.',
+      );
+    }
+    return url;
+  }
+
+  static String _mimeFromName(String filename) {
+    final String ext = filename.split('.').last.toLowerCase();
+    return switch (ext) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' || 'heif' => 'image/heic',
+      'pdf' => 'application/pdf',
+      _ => 'image/jpeg',
+    };
+  }
+
+  static MediaType _mediaType(String mime) {
+    final parts = mime.split('/');
+    if (parts.length == 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
+      return MediaType(parts[0], parts[1]);
+    }
+    return MediaType('application', 'octet-stream');
   }
 
   void close() => _client.close();
