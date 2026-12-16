@@ -104,7 +104,7 @@ class ApiConfig {
       cloudinaryCloudName.isNotEmpty && cloudinaryUploadPreset.isNotEmpty;
 
   static const String _defaultApiBaseUrl =
-      'https://vpnexues-seller-backend.onrender.com';
+      'https://vpnexues-backend-lhju.onrender.com';
 
   static String get apiBaseUrl {
     final configured = _configuredApiBaseUrl.trim();

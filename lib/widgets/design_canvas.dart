@@ -34,6 +34,7 @@ class DesignCanvas extends StatelessWidget {
           Artboard.defaultMaxScale,
         );
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Center(
             child: SizedBox(
               width: designWidth * scale,

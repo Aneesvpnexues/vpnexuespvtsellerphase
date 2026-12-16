@@ -1688,12 +1688,12 @@ class _ItemRow extends StatelessWidget {
                 height: 49,
                 thumbWidth: 160,
                 fallback: const ColoredBox(
-                  color: Color(0xFFE6EFE1),
+                  color: Color(0xFFF3F3F3),
                   child: Center(
                     child: Icon(
-                      Icons.eco_outlined,
+                      Icons.image_outlined,
                       size: 20,
-                      color: Color(0xFF6E8C5D),
+                      color: Color(0xFF9A9A9A),
                     ),
                   ),
                 ),

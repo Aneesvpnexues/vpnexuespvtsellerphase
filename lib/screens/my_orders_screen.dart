@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../data/currency.dart';
-import '../data/demo_orders.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
 import '../l10n/app_strings.dart';
@@ -156,34 +155,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return true;
   }
 
-  void _seedDemoOrdersIfNeeded() {
-    if (OrderStore.instance.orders.isNotEmpty) return;
-    final DateTime now = DateTime.now();
-    final List<Order> demoOrders = <Order>[
-      for (int i = 0; i < _orders.length; i++)
-        _demoToStoreOrder(_orders[i], i, now),
-    ];
-    OrderStore.instance.setOrders(demoOrders);
-  }
-
-  Order _demoToStoreOrder(_Order order, int index, DateTime now) {
-    final OrderStatus status = OrderStatus.parseLabel(order.status);
-    final DateTime createdAt = now.subtract(Duration(days: index));
-    return Order(
-      id: index + 1,
-      orderId: order.orderId,
-      buyerId: 'demo-buyer-$index',
-      sellerId: 'demo-seller',
-      totalAmount: order.amount.toDouble(),
-      deliveryCharges: 0,
-      status: status,
-      pickupType: PickupType.buyerPickup,
-      createdAt: createdAt,
-      updatedAt: createdAt,
-      buyerName: order.store,
-    );
-  }
-
   /// Checks whether an order matches the search query.
   ///
   /// Searches across:
@@ -303,11 +274,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: DesignCanvas(
-                designWidth: MyOrdersScreen.designWidth,
-                designHeight: contentHeight,
-                trimTop: MyOrdersScreen.trimTop,
-                child: Stack(
+              child: RefreshIndicator(
+                onRefresh: _refreshFromSupabase,
+                color: const Color(0xFF1D9BF0),
+                child: DesignCanvas(
+                  designWidth: MyOrdersScreen.designWidth,
+                  designHeight: contentHeight,
+                  trimTop: MyOrdersScreen.trimTop,
+                  child: Stack(
                   children: [
                     Positioned(
                       left: 0,
@@ -421,6 +395,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                 ),
               ),
             ),
+            ),
 
             // Bottom navigation.
             Positioned(
@@ -448,6 +423,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 /// Nothing here is authored data: every field is derived from the order the
 /// store holds, so the count on this row is by construction the same count
 /// Order Details renders (BUG-015).
+
+String _formatDateTime(DateTime value) {
+  const List<String> months = <String>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  final DateTime local = value.toLocal();
+  final int hour24 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final String period = local.hour < 12 ? 'AM' : 'PM';
+  final String minute = local.minute.toString().padLeft(2, '0');
+  return '${local.day} ${months[local.month - 1]} ${local.year}, $hour24:$minute $period';
+}
 class _Order {
   _Order(this.order) {
     final Color tile = _tileColors[_tileIndex(order.orderId)];
@@ -493,7 +477,7 @@ class _Order {
     final OrderStatus status =
         store.statusFor(order.orderId) ?? order.status;
     final DateTime? timestamp = store.displayTimestampFor(order, status: status);
-    return timestamp == null ? '' : DemoOrders.formatDateTime(timestamp);
+    return timestamp == null ? '' : _formatDateTime(timestamp);
   }
 
   /// Creation timestamp label, kept separate from [date] so searching still
@@ -501,7 +485,7 @@ class _Order {
   /// displays its completion time instead.
   String get createdLabel => order.createdAt == null
       ? ''
-      : DemoOrders.formatDateTime(order.createdAt!);
+      : _formatDateTime(order.createdAt!);
 
   /// Order number used by newest/oldest sorting (#NX4582 -> 4582); falls
   /// back to the creation instant for ids without digits.
@@ -1113,7 +1097,7 @@ class _OrderBlock extends StatelessWidget {
                   height: 46,
                   clipBehavior: Clip.antiAlias,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF7BAE5A),
+                    color: Color(0xFFF3F3F3),
                     borderRadius: BorderRadius.all(
                       Radius.circular(10),
                     ),
@@ -1134,9 +1118,9 @@ class _OrderBlock extends StatelessWidget {
                     width: 46,
                     height: 46,
                     fallback: const Icon(
-                      Icons.eco_outlined,
+                      Icons.image_outlined,
                       size: 20,
-                      color: Colors.white,
+                      color: Color(0xFF9A9A9A),
                     ),
                   ),
                 ),
