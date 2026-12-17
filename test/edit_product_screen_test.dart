@@ -29,7 +29,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Product'), findsOneWidget);
+    expect(find.text('Edit product'), findsOneWidget);
     expect(find.text('Alphonso Mango'), findsWidgets);
     expect(find.text('120.50'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);

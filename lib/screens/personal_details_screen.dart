@@ -15,6 +15,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
 import '../widgets/seller_avatar.dart';
+import '../widgets/app_notice.dart';
 // import 'bank_detaile.dart';
 // import 'business_details_screen.dart';
 // import 'seller_home_screen.dart';
@@ -77,9 +78,7 @@ void initState() {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   /// TEMPORARILY local-only avatar save: the Cloudinary + Supabase upload
@@ -430,33 +429,61 @@ class _FormCard extends StatelessWidget {
             
 _FormField(
   label: AppStrings.trOf(context, 'Seller Type'),
-  child: Row(
-    children: [
-      _SellerTypePill(
-        pillKey: const ValueKey('seller-type-farmer'),
-        width: 77,
-        label: AppStrings.trOf(context, 'Farmer'),
-        selected: sellerType == SellerType.farmer,
-        onTap: () => onSellerTypeSelected(SellerType.farmer),
-      ),
-      const SizedBox(width: 20),
-      _SellerTypePill(
-        pillKey: const ValueKey('seller-type-trader'),
-        width: 89,
-        label: AppStrings.trOf(context, 'Trader'),
-        selected: sellerType == SellerType.trader,
-        onTap: () => onSellerTypeSelected(SellerType.trader),
-      ),
-      const SizedBox(width: 19),
-      _SellerTypePill(
-        pillKey: const ValueKey('seller-type-fpo'),
-        width: 111,
-        label: AppStrings.trOf(context, 'FPO / Group'),
-        selected: sellerType == SellerType.fpo,
-        onTap: () => onSellerTypeSelected(SellerType.fpo),
-      ),
-    ],
-  ),
+  child: (Localizations.localeOf(context).languageCode == 'ml')
+      ? Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-farmer'),
+              width: null,
+              label: AppStrings.trOf(context, 'Farmer'),
+              selected: sellerType == SellerType.farmer,
+              onTap: () => onSellerTypeSelected(SellerType.farmer),
+            ),
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-trader'),
+              width: null,
+              label: AppStrings.trOf(context, 'Trader'),
+              selected: sellerType == SellerType.trader,
+              onTap: () => onSellerTypeSelected(SellerType.trader),
+            ),
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-fpo'),
+              width: null,
+              label: AppStrings.trOf(context, 'FPO / Group'),
+              selected: sellerType == SellerType.fpo,
+              onTap: () => onSellerTypeSelected(SellerType.fpo),
+            ),
+          ],
+        )
+      : Row(
+          children: [
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-farmer'),
+              width: 77,
+              label: AppStrings.trOf(context, 'Farmer'),
+              selected: sellerType == SellerType.farmer,
+              onTap: () => onSellerTypeSelected(SellerType.farmer),
+            ),
+            const SizedBox(width: 20),
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-trader'),
+              width: 89,
+              label: AppStrings.trOf(context, 'Trader'),
+              selected: sellerType == SellerType.trader,
+              onTap: () => onSellerTypeSelected(SellerType.trader),
+            ),
+            const SizedBox(width: 19),
+            _SellerTypePill(
+              pillKey: const ValueKey('seller-type-fpo'),
+              width: 111,
+              label: AppStrings.trOf(context, 'FPO / Group'),
+              selected: sellerType == SellerType.fpo,
+              onTap: () => onSellerTypeSelected(SellerType.fpo),
+            ),
+          ],
+        ),
 ),
 
           ],
@@ -610,13 +637,14 @@ class _SellerTypePill extends StatelessWidget {
   });
 
   final Key pillKey;
-  final double width;
+  final double? width;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final bool isMl = Localizations.localeOf(context).languageCode == 'ml';
     return Semantics(
       button: true,
       selected: selected,
@@ -628,7 +656,8 @@ class _SellerTypePill extends StatelessWidget {
         child: HoverPress.chip(
           child: Container(
             width: width,
-            height: 31,
+            constraints: BoxConstraints(minHeight: 31),
+            padding: isMl ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6) : EdgeInsets.zero,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? AppColors.orderDark : AppColors.homeBg,
@@ -639,6 +668,10 @@ class _SellerTypePill extends StatelessWidget {
             ),
             child: Text(
               label,
+              textAlign: TextAlign.center,
+              maxLines: isMl ? 2 : 1,
+              softWrap: isMl,
+              overflow: TextOverflow.ellipsis,
               style: selected
                   ? AppTextStyles.personalPillActive
                   : AppTextStyles.personalPillIdle,

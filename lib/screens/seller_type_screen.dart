@@ -11,6 +11,7 @@ import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/keyboard_aware_canvas.dart';
 
+import '../widgets/app_notice.dart';
 /// "STEP 02 — What best describes you?" — static replica of Zeplin
 /// "Android Compact - 82" (project 6a8d49709e27bd8b35213d35,
 /// screen 6ad1ad4e1c5d509d0c2f6b7c).
@@ -80,15 +81,7 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
     if (_saving) return;
     final int? index = _selectedIndex;
     if (index == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Choose the option that best describes you.'),
-            ),
-          ),
-        );
+      AppNotice.show(context, AppStrings.trOf(context, 'Choose the option that best describes you.'),);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -100,22 +93,12 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      AppNotice.show(context, error.message);
       return;
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(context, 'Could not save your seller type. Please try again.'),
-            ),
-          ),
-        );
+      AppNotice.show(context, AppStrings.trOf(context, 'Could not save your seller type. Please try again.'),);
       return;
     }
     if (!mounted) return;
@@ -142,67 +125,46 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
               children: [
                 const Positioned(right: 25, top: 84.2, child: _StepLabel()),
                 const Positioned(left: 40, top: 97, child: _Illustration()),
-                const Positioned(left: 22, top: 441.5, child: _TitleLead()),
-                const Positioned(left: 22, top: 473.5, child: _TitleAccent()),
-                const Positioned(left: 22, top: 512, child: _Subtitle()),
-                Positioned(
-                  left: 33,
-                  top: 582,
-                  child: _SellerTypePill(
-                    width: 151.5,
-                    icon: Icons.spa,
-                    label: AppStrings.trOf(context, 'Farmer'),
-                    selected: _selectedIndex == 0,
-                    onTap: () => _select(0),
+                  if (Localizations.localeOf(context).languageCode == 'ta') ...[
+                    Positioned(
+                      left: 22, right: 22, top: 441.5,
+                      child: Text(
+                        AppStrings.trOf(context, 'Which best describes you?'),
+                        style: AppTextStyles.heading.copyWith(height: 1.2),
+                        softWrap: true,
+                      ),
+                    ),
+                    const Positioned(left: 22, top: 520, child: _Subtitle()),
+                  ] else ...const [
+                    Positioned(left: 22, top: 441.5, child: _TitleLead()),
+                    Positioned(left: 22, top: 479.5, child: _TitleAccent()),
+                    Positioned(left: 22, top: 520, child: _Subtitle()),
+                  ],
+                  Positioned(
+                    left: 22,
+                    right: 22,
+                    top: Localizations.localeOf(context).languageCode == 'ta' ? 570 : 590,
+                    child: Column(
+                      children: [
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            _SellerTypePill(icon: Icons.spa, label: AppStrings.trOf(context, 'Farmer'), selected: _selectedIndex == 0, onTap: () => _select(0)),
+                            _SellerTypePill(icon: Icons.storefront, label: AppStrings.trOf(context, 'Shop Owner'), selected: _selectedIndex == 1, onTap: () => _select(1)),
+                            _SellerTypePill(icon: Icons.local_dining, label: AppStrings.trOf(context, 'Restaurant Supplier'), selected: _selectedIndex == 2, onTap: () => _select(2)),
+                            _SellerTypePill(icon: Icons.inventory_2, label: AppStrings.trOf(context, 'Wholesaler'), selected: _selectedIndex == 3, onTap: () => _select(3)),
+                            _SellerTypePill(icon: Icons.apartment, label: AppStrings.trOf(context, 'Business seller'), selected: _selectedIndex == 4, onTap: () => _select(4)),
+                          ],
+                        ),
+                        if (Localizations.localeOf(context).languageCode == 'ta') const SizedBox(height: 140),
+                      ],
+                    ),
                   ),
-                ),
-                Positioned(
-                  left: 227,
-                  top: 582,
-                  child: _SellerTypePill(
-                    width: 151.5,
-                    icon: Icons.storefront,
-                    label: AppStrings.trOf(context, 'Shop Owner'),
-                    selected: _selectedIndex == 1,
-                    onTap: () => _select(1),
-                  ),
-                ),
-                Positioned(
-                  left: 93,
-                  top: 649,
-                  child: _SellerTypePill(
-                    width: 223.5,
-                    icon: Icons.local_dining,
-                    label: AppStrings.trOf(context, 'Restaurant Supplier'),
-                    selected: _selectedIndex == 2,
-                    onTap: () => _select(2),
-                  ),
-                ),
-                Positioned(
-                  left: 130.3,
-                  top: 716,
-                  child: _SellerTypePill(
-                    width: 151.5,
-                    icon: Icons.inventory_2,
-                    label: AppStrings.trOf(context, 'Wholesaler'),
-                    selected: _selectedIndex == 3,
-                    onTap: () => _select(3),
-                  ),
-                ),
-                Positioned(
-                  left: 113,
-                  top: 781,
-                  child: _SellerTypePill(
-                    width: 183.5,
-                    icon: Icons.apartment,
-                    label: AppStrings.trOf(context, 'Business seller'),
-                    selected: _selectedIndex == 4,
-                    onTap: () => _select(4),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           ContinueButton(
             buttonKey: const Key('seller-type-continue'),
             loading: _saving,
@@ -308,14 +270,12 @@ class _Subtitle extends StatelessWidget {
 
 class _SellerTypePill extends StatelessWidget {
   const _SellerTypePill({
-    required this.width,
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final double width;
   final IconData icon;
   final String label;
   final bool selected;
@@ -330,9 +290,8 @@ class _SellerTypePill extends StatelessWidget {
       onTap: onTap,
       child: HoverPress.chip(
         child: Container(
-          width: width,
-          height: 50,
-          alignment: Alignment.center,
+          constraints: const BoxConstraints(minHeight: 50),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : AppColors.surface,
             border: Border.fromBorderSide(
@@ -342,22 +301,18 @@ class _SellerTypePill extends StatelessWidget {
             ),
             borderRadius: const BorderRadius.all(Radius.circular(25)),
           ),
-          // Scales the icon+label row down when the label cannot fit the pill
-          // (the test font renders every glyph one em wide); on device with the
-          // bundled Roboto it renders 1:1.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: foreground),
-                const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: AppTextStyles.pillLabel.copyWith(color: foreground),
-                ),
-              ],
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: foreground),
+              const SizedBox(width: 10),
+              Text(
+                label,
+                style: AppTextStyles.pillLabel.copyWith(color: foreground),
+                softWrap: false,
+                overflow: TextOverflow.visible,
+              ),
+            ],
           ),
         ),
       ),

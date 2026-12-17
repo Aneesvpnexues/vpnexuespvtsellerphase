@@ -11,8 +11,10 @@ import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
 import '../widgets/continue_button.dart';
 import '../widgets/hover_press.dart';
+import '../widgets/page_header.dart';
 import 'seller_home_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// "Add your bank details" — editable replica of Zeplin "Android Compact - 106"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1adb1cc78003f7066066b).
 ///
@@ -105,15 +107,19 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
         SellerProfileStore.instance.userId,
       }.where((String id) => id.trim().isNotEmpty).toList();
       if (ids.isEmpty) return;
-      final List<Map<String, dynamic>> rows =
-          await SupabaseProductApi().getBankDetailsForUsers(ids);
+      final SupabaseProductApi api = SupabaseProductApi();
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) api.userId = ids.first;
+      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       final Map<String, dynamic>? best =
           SupabaseProductApi.mostCompleteBankAccount(rows);
       if (best == null || !mounted) return;
       _existingRowId = best['id']?.toString();
 
-      final String holder =
-          (best['account_houlder_name'] ?? '').toString().trim();
+      final String holder = (best['account_houlder_name'] ?? '')
+          .toString()
+          .trim();
       final String account = (best['account_number'] ?? '').toString().trim();
       final String ifsc = (best['IFSC_code'] ?? '').toString().trim();
       final String bank = (best['bank_name'] ?? '').toString().trim();
@@ -161,15 +167,7 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-        ),
-      );
+    AppNotice.show(context, message);
   }
 
   Future<void> _selectBank() async {
@@ -201,7 +199,9 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
 
   void _verifyIfsc() {
     if (!_ifscIsValid) {
-      _showMessage(AppStrings.trOf(context, 'Enter a valid 11-character IFSC code.'));
+      _showMessage(
+        AppStrings.trOf(context, 'Enter a valid 11-character IFSC code.'),
+      );
       return;
     }
     FocusScope.of(context).unfocus();
@@ -225,7 +225,8 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
       _showMessage(AppStrings.trOf(context, 'Enter the account holder name.'));
       return;
     }
-    if (_bankName == 'Other / Manual entry' && _manualBank.text.trim().isEmpty) {
+    if (_bankName == 'Other / Manual entry' &&
+        _manualBank.text.trim().isEmpty) {
       _showMessage(AppStrings.trOf(context, 'Enter your bank name.'));
       return;
     }
@@ -246,14 +247,14 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
 
     setState(() => _saving = true);
     try {
-      final Map<String, dynamic>? saved =
-          await SupabaseProductApi().saveBankDetails(
-        holderName: holderName,
-        bankName: bankName,
-        accountNumber: accountNumber,
-        ifsc: ifsc,
-        updateId: widget.addMode ? null : _existingRowId,
-      );
+      final Map<String, dynamic>? saved = await SupabaseProductApi()
+          .saveBankDetails(
+            holderName: holderName,
+            bankName: bankName,
+            accountNumber: accountNumber,
+            ifsc: ifsc,
+            updateId: widget.addMode ? null : _existingRowId,
+          );
       if (!mounted) return;
       if (saved != null) _mergeSavedRow(saved);
     } on ApiException catch (error) {
@@ -265,7 +266,14 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
       return;
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      if (mounted) _showMessage(AppStrings.trOf(context, 'Could not save bank details. Please try again.'));
+      if (mounted) {
+        _showMessage(
+          AppStrings.trOf(
+            context,
+            'Could not save bank details. Please try again.',
+          ),
+        );
+      }
       return;
     }
     if (!mounted) return;
@@ -298,8 +306,9 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
   /// settings Bank Details page shows it without waiting for a re-fetch.
   void _mergeSavedRow(Map<String, dynamic> row) {
     final SellerProfileStore store = SellerProfileStore.instance;
-    final List<Map<String, dynamic>> accounts =
-        List<Map<String, dynamic>>.of(store.bankAccounts);
+    final List<Map<String, dynamic>> accounts = List<Map<String, dynamic>>.of(
+      store.bankAccounts,
+    );
     final int existing = accounts.indexWhere(
       (Map<String, dynamic> account) =>
           account['id']?.toString() == row['id']?.toString(),
@@ -317,7 +326,6 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
   Widget build(BuildContext context) {
     final double manualBankOffset = _showManualBank ? 103.0 : 0.0;
     final double bannerOffset = _showManualBank ? 82.0 : 0.0;
-
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -341,13 +349,42 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                   ),
                   const Positioned(left: 21, top: 30, child: _BackButton()),
                   const Positioned(left: 25, top: 89.13, child: _StepLabel()),
-                  const Positioned(left: 25, top: 118.75, child: _ProgressTrack()),
-                  const Positioned(left: 22, top: 141.79, child: _TitleLead()),
-                  const Positioned(left: 22, top: 175.80, child: _TitleAccent()),
-                  const Positioned(left: 25, top: 218.12, child: _Subtitle()),
-                  const Positioned(left: 27, top: 319, child: _SectionTick()),
-                  const Positioned(left: 41, top: 319.45, child: _SectionTitle()),
-                  const Positioned(left: 261, top: 313, child: _PillNote()),
+                  const Positioned(
+                    left: 25,
+                    top: 118.75,
+                    child: _ProgressTrack(),
+                  ),
+                  const Positioned(
+                    left: 22,
+                    top: 141.79,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TitleLead(),
+                        _TitleAccent(),
+                        SizedBox(height: 8),
+                        Padding(
+                          padding: EdgeInsets.only(left: 3),
+                          child: _Subtitle(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 27,
+                    top: 313,
+                    right: 25,
+                    child: Row(
+                      children: [
+                        const _SectionTick(),
+                        const SizedBox(width: 11),
+                        const Expanded(child: _SectionTitle()),
+                        const SizedBox(width: 8),
+                        const _PillNote(),
+                      ],
+                    ),
+                  ),
                   const Positioned(left: 26, top: 350, child: _Divider()),
 
                   // Account holder name.
@@ -374,7 +411,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                       fieldKey: const Key('bank-holder-name-field'),
                       controller: _holderName,
                       focusNode: _holderNameFocus,
-                      hintText: AppStrings.trOf(context, 'Name should match your bank account'),
+                      hintText: AppStrings.trOf(
+                        context,
+                        'Name should match your bank account',
+                      ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       maxLength: 50,
@@ -403,7 +443,11 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                   if (_showManualBank) ...[
                     const Positioned(left: 25, top: 571, child: _CardBank()),
                     const Positioned(left: 36, top: 586, child: _TileBank()),
-                    Positioned(left: 81, top: 589.81, child: _LabelBank(manual: true)),
+                    Positioned(
+                      left: 81,
+                      top: 589.81,
+                      child: _LabelBank(manual: true),
+                    ),
                     const Positioned(left: 81, top: 610, child: _InputBank()),
                     Positioned(
                       left: 90.5,
@@ -413,7 +457,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                         fieldKey: const Key('bank-manual-name-field'),
                         controller: _manualBank,
                         focusNode: _manualBankFocus,
-                        hintText: AppStrings.trOf(context, 'Enter your bank name'),
+                        hintText: AppStrings.trOf(
+                          context,
+                          'Enter your bank name',
+                        ),
                         textInputAction: TextInputAction.next,
                         maxLength: 50,
                         onSubmitted: (_) => _accountFocus.requestFocus(),
@@ -422,10 +469,26 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                   ],
 
                   // Account number.
-                  Positioned(left: 25, top: 571 + manualBankOffset, child: const _CardAccount()),
-                  Positioned(left: 36, top: 586 + manualBankOffset, child: const _TileAccount()),
-                  Positioned(left: 81, top: 589.81 + manualBankOffset, child: const _LabelAccount()),
-                  Positioned(left: 81, top: 610 + manualBankOffset, child: const _InputAccount()),
+                  Positioned(
+                    left: 25,
+                    top: 571 + manualBankOffset,
+                    child: const _CardAccount(),
+                  ),
+                  Positioned(
+                    left: 36,
+                    top: 586 + manualBankOffset,
+                    child: const _TileAccount(),
+                  ),
+                  Positioned(
+                    left: 81,
+                    top: 589.81 + manualBankOffset,
+                    child: const _LabelAccount(),
+                  ),
+                  Positioned(
+                    left: 81,
+                    top: 610 + manualBankOffset,
+                    child: const _InputAccount(),
+                  ),
                   Positioned(
                     left: 81,
                     top: 610 + manualBankOffset,
@@ -454,12 +517,27 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                     ),
                   ),
 
-
                   // IFSC code and verify button.
-                  Positioned(left: 25, top: 675 + manualBankOffset, child: const _CardIfsc()),
-                  Positioned(left: 36, top: 690 + manualBankOffset, child: const _TileIfsc()),
-                  Positioned(left: 81, top: 692.81 + manualBankOffset, child: const _LabelIfsc()),
-                  Positioned(left: 81, top: 714 + manualBankOffset, child: const _InputIfsc()),
+                  Positioned(
+                    left: 25,
+                    top: 675 + manualBankOffset,
+                    child: const _CardIfsc(),
+                  ),
+                  Positioned(
+                    left: 36,
+                    top: 690 + manualBankOffset,
+                    child: const _TileIfsc(),
+                  ),
+                  Positioned(
+                    left: 81,
+                    top: 692.81 + manualBankOffset,
+                    child: const _LabelIfsc(),
+                  ),
+                  Positioned(
+                    left: 81,
+                    top: 714 + manualBankOffset,
+                    child: const _InputIfsc(),
+                  ),
                   Positioned(
                     left: 81,
                     top: 714 + manualBankOffset,
@@ -483,7 +561,9 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                       textCapitalization: TextCapitalization.characters,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
+                        FilteringTextInputFormatter.allow(
+                          RegExp('[a-zA-Z0-9]'),
+                        ),
                         const _UpperCaseTextFormatter(),
                         LengthLimitingTextInputFormatter(11),
                       ],
@@ -495,7 +575,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                   Positioned(
                     left: 301,
                     top: 713.5 + manualBankOffset,
-                    child: _VerifyButton(verified: _ifscVerified, onTap: _verifyIfsc),
+                    child: _VerifyButton(
+                      verified: _ifscVerified,
+                      onTap: _verifyIfsc,
+                    ),
                   ),
 
                   // Full-card hit target for bank picker.
@@ -512,10 +595,26 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                   ),
 
                   // Security banner.
-                  Positioned(left: 25, top: 793 + bannerOffset, child: const _Banner()),
-                  Positioned(left: 36, top: 807 + bannerOffset, child: const _Shield()),
-                  Positioned(left: 80.5, top: 808.94 + bannerOffset, child: const _BannerTitle()),
-                  Positioned(left: 80.5, top: 827.99 + bannerOffset, child: const _BannerBody()),
+                  Positioned(
+                    left: 25,
+                    top: 793 + bannerOffset,
+                    child: const _Banner(),
+                  ),
+                  Positioned(
+                    left: 36,
+                    top: 807 + bannerOffset,
+                    child: const _Shield(),
+                  ),
+                  Positioned(
+                    left: 80.5,
+                    top: 808.94 + bannerOffset,
+                    child: const _BannerTitle(),
+                  ),
+                  Positioned(
+                    left: 80.5,
+                    top: 827.99 + bannerOffset,
+                    child: const _BannerBody(),
+                  ),
                 ],
               ),
             ),
@@ -529,7 +628,6 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
       ),
     );
   }
-
 }
 
 class _AccountNumberFormatter extends TextInputFormatter {
@@ -626,16 +724,7 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).maybePop(),
-      child: HoverPress.icon(
-        child: const Icon(
-          Icons.arrow_back,
-          size: 22,
-          color: AppColors.textPrimary,
-        ),
-      ),
-    );
+    return const BackCircleButton();
   }
 }
 
@@ -644,7 +733,10 @@ class _StepLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'STEP 04'), style: AppTextStyles.stepLabelMuted);
+    return Text(
+      AppStrings.trOf(context, 'STEP 04'),
+      style: AppTextStyles.stepLabelMuted,
+    );
   }
 }
 
@@ -689,7 +781,17 @@ class _TitleLead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Add your'), style: AppTextStyles.headingLarge);
+    return SizedBox(
+      width: 320,
+      child: FittedBox(
+        alignment: Alignment.centerLeft,
+        fit: BoxFit.scaleDown,
+        child: Text(
+          AppStrings.trOf(context, 'Add your'),
+          style: AppTextStyles.headingLarge,
+        ),
+      ),
+    );
   }
 }
 
@@ -700,14 +802,24 @@ class _TitleAccent extends StatelessWidget {
   Widget build(BuildContext context) {
     // "bank details" filled with a horizontal green gradient
     // (#00B013 -> #02590B) measured across the design's heading ink.
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          AppColors.bankHeadingGreenStart,
-          AppColors.bankHeadingGreenEnd,
-        ],
-      ).createShader(bounds),
-      child: Text(AppStrings.trOf(context, 'bank details'), style: AppTextStyles.headingLarge),
+    return SizedBox(
+      width: 320,
+      child: FittedBox(
+        alignment: Alignment.centerLeft,
+        fit: BoxFit.scaleDown,
+        child: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              AppColors.bankHeadingGreenStart,
+              AppColors.bankHeadingGreenEnd,
+            ],
+          ).createShader(bounds),
+          child: Text(
+            AppStrings.trOf(context, 'bank details'),
+            style: AppTextStyles.headingLarge,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -717,9 +829,25 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'To receive your earnings'),
       style: AppTextStyles.bankSubtitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 340,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -778,9 +906,25 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Fill Your Bank Details'),
       style: AppTextStyles.bankSectionTitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 210,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -1140,9 +1284,25 @@ class _LabelName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Account Holder Name'),
       style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -1154,9 +1314,25 @@ class _LabelBank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, manual ? 'Other Bank Name' : 'Bank Name'),
       style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -1166,7 +1342,26 @@ class _LabelAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Account Number'), style: AppTextStyles.bankFieldLabel);
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Account Number'),
+      style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
+    );
   }
 }
 
@@ -1175,7 +1370,26 @@ class _LabelIfsc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'IFSC Code'), style: AppTextStyles.bankFieldLabel);
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'IFSC Code'),
+      style: AppTextStyles.bankFieldLabel,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 270,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
+    );
   }
 }
 
@@ -1341,7 +1555,9 @@ class _VerifyButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
           ),
           child: Text(
-            verified ? AppStrings.trOf(context, 'Verified') : AppStrings.trOf(context, 'Verify'),
+            verified
+                ? AppStrings.trOf(context, 'Verified')
+                : AppStrings.trOf(context, 'Verify'),
             style: AppTextStyles.bankVerifyText,
           ),
         ),
@@ -1427,9 +1643,25 @@ class _BannerTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
       AppStrings.trOf(context, 'Your information is safe with us.'),
       style: AppTextStyles.bankBannerTitle,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 265,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -1439,9 +1671,28 @@ class _BannerBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      AppStrings.trOf(context, 'We use bank-grade security to protect your details.'),
+    final bool isSi =
+        (Localizations.localeOf(context).languageCode == 'si' ||
+        Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(
+        context,
+        'We use bank-grade security to protect your details.',
+      ),
       style: AppTextStyles.bankBannerBody,
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
+    );
+    return SizedBox(
+      width: 265,
+      child: isSi
+          ? FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: text,
+            )
+          : text,
     );
   }
 }
@@ -1477,14 +1728,17 @@ class _BankPickerSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text(
-                        AppStrings.trOf(context, 'Select bank'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          AppStrings.trOf(context, 'Select bank'),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          softWrap: true,
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         key: const ValueKey('bank-picker-close'),
                         onPressed: () => Navigator.of(context).pop(),
@@ -1519,7 +1773,10 @@ class _BankPickerSheet extends StatelessWidget {
                           Expanded(
                             child: Text(
                               bank == 'Other / Manual entry'
-                                  ? AppStrings.trOf(context, 'Other / Manual entry')
+                                  ? AppStrings.trOf(
+                                      context,
+                                      'Other / Manual entry',
+                                    )
                                   : bank,
                               style: TextStyle(
                                 fontSize: 14,

@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/order_filter.dart';
 import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_order_repository.dart';
-import '../data/sales_store.dart';
 import '../screens/add_products_screen.dart';
 import '../screens/bank_detaile.dart';
 import '../screens/business_details_screen.dart';
@@ -101,9 +101,17 @@ void goToProducts(BuildContext context) {
   switchTab(context, const MyProductsScreen(), AppRoutes.products);
 }
 
-/// Opens the My Orders tab.
-void goToOrders(BuildContext context) {
-  switchTab(context, const MyOrdersScreen(), AppRoutes.orders);
+/// Opens the My Orders tab, optionally preselecting a status category.
+void goToOrders(
+  BuildContext context, {
+  OrderStatus? initialStatus,
+  OrderFilter? initialFilter,
+}) {
+  switchTab(
+    context,
+    MyOrdersScreen(initialStatus: initialStatus, initialFilter: initialFilter),
+    AppRoutes.orders,
+  );
 }
 
 /// Returns to the My Orders tab after the order flow finishes, dropping the
@@ -111,19 +119,21 @@ void goToOrders(BuildContext context) {
 ///
 /// Pass [completedOrderId] to move that order to delivered — the
 /// confirmation screen is the "order completed / collected" state.
-void goToOrdersRoot(BuildContext context, {String? completedOrderId}) {
+void goToOrdersRoot(
+  BuildContext context, {
+  OrderFilter initialFilter = OrderFilter.all,
+  String? completedOrderId,
+}) {
   if (completedOrderId != null) {
     // The confirmation screen may be the first place the seller actually
     // completes the order; stamp it before dropping back to the list.
     // markDelivered is a no-op when the details slide already did so.
-    unawaited(
-      SellerOrderRepository.instance.markDelivered(completedOrderId),
-    );
+    unawaited(SellerOrderRepository.instance.markDelivered(completedOrderId));
   }
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orders),
-      builder: (_) => const MyOrdersScreen(),
+      builder: (_) => MyOrdersScreen(initialFilter: initialFilter),
     ),
     (Route<dynamic> route) => false,
   );
@@ -189,12 +199,12 @@ void goToProductDetails(BuildContext context, {Product? product}) {
 }
 
 /// Opens the pickup code entry state (Zeplin 154) for [orderId].
-void goToOrderPickupCode(
+Future<void> goToOrderPickupCode(
   BuildContext context, {
   String orderId = '#NX4582',
   Order? order,
-}) {
-  Navigator.of(context).push(
+}) async {
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderPickupCode),
       builder: (_) => OrderPickupCodeScreen(orderId: orderId, order: order),
@@ -203,30 +213,26 @@ void goToOrderPickupCode(
 }
 
 /// Opens the completed confirmation state (Zeplin 259) after the correct
-/// pickup code has been entered, recording the sale into [SalesStore] so
-/// the home Sales Overview reflects the purchase.
+/// pickup code has been entered.
 ///
-/// [order] carries the real total and line count when the caller has it;
-/// without it the sale falls back to [amount]/[itemsCount] and the screen
-/// keeps its design-copy defaults.
+/// Sale recording is handled by delivery-completion/repository flows (not by
+/// navigation) to avoid double/mis-timed local sales.
 void goToOrderConfirmation(
   BuildContext context, {
-  double amount = 2840,
-  int itemsCount = 3,
-  String orderId = '#NX4582',
+  double? amount,
+  int? itemsCount,
+  String orderId = '',
   DateTime? dateTime,
   Order? order,
 }) {
-  SalesStore.instance.recordSale(
-    amount: order?.finalTotal ?? amount,
-    itemsCount: order?.itemCount ?? itemsCount,
-    orderId: orderId,
-    dateTime: dateTime ?? DateTime.now(),
-  );
+  final String resolvedOrderId = order?.orderId.isNotEmpty == true
+      ? order!.orderId
+      : orderId;
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.orderConfirmation),
-      builder: (_) => OrderConfirmationScreen(orderId: orderId, order: order),
+      builder: (_) =>
+          OrderConfirmationScreen(orderId: resolvedOrderId, order: order),
     ),
   );
 }

@@ -1,0 +1,29 @@
+VP Nexues Seller App — 2026-12-08
+... [Previous content, truncated for brevity]
+
+VP Nexues Seller App — 2026-12-09
+
+Completed work
+- Fixed alignment issue in My Orders screen by respecting system bottom insets in `SafeArea`.
+- Added "Completed Orders" row in Profile page that indicates the count of completed orders and redirects to the "Completed" orders tab in My Orders.
+
+Deferred
+- Investigating the mismatch between active order count on the Home page vs My Orders.
+- Implementing revenue indication logic (Today -> Week -> Month -> Year hierarchy).
+
+VP Nexues Seller App — 2026-12-14
+
+Completed work
+- Built release APK (`build/app/outputs/flutter-apk/app-release.apk`).
+- Fixed order item thumbnail rendering in My Orders and Order Details screens to use produce photo fallbacks when stored images are absent.
+- Driven dashboard sales and profile stats from the selected period (WalletStore period-aware stats & comparison deltas).
+- Fixed completed order identity on confirmation (BUG-013).
+- Added test value keys to EditProductScreen for improved testability and cleaned up ReviewStore dummy fallback.
+- Fixed test order creation issue by preventing automatic fallback to demo mode in `SellerOrderRepository` and adding a navigation delay to `MyOrdersScreen` to ensure store readiness.
+- Root-caused the remaining test-order failures: local `#NXT` test orders are never in Supabase, so accept/pickup/delivered now stay fully local in `SellerOrderRepository` (`isLocalTestOrderId`, pickup code `1234` verified locally) — fixes "Order already completed." on confirm pickup. Removed the 500ms navigation delay hack; Test order now exits sample mode explicitly before `addOrder` (the actual cause of the earlier "Order not found").
+- Restored backend `#AN-TEST-…` test-database orders in My Orders (removed the client-side filter that hid all seeded orders); refresh shows backend rows as returned and never auto-seeds the hardcoded `#NX…` demo catalog. Added `local_test_order_lifecycle_test` and fixed stale `order_details_screen_test` (explicit sample mode + `textContaining` finders).
+- Deleted the 6 seeded `#AN-TEST-20261203124025-FEE96298-…` orders (and their order items + 4 wallet transactions) from the test database (`josthmsndbjviwnszgml`) via REST, verified 0 remaining. No app change needed: refresh shows backend rows as returned, so My Orders now lists only real orders plus locally created `#NXT…` test orders.
+- Fixed BUG-021: Payout Delayed Ticket is not opening when clicked in Help & Support module by implementing `TicketDetailsScreen` and linking it to the ticket entry.
+- Fixed BUG-020: Monthly sales amount showing lower than Today/Weekly periods due to incomplete wallet ledger data by using `math.max(walletSales, orderSales)` for fallback accuracy.
+- Fixed BUG-022: Saved State Bank of India account not displayed in the Bank Details screen by correctly setting `api.userId` on `SupabaseProductApi` instances in `BankDetailsScreen` and `bank_detaile.dart`.
+- Added a direct "Publish" button to Draft product cards in the My Products screen for quick publishing.

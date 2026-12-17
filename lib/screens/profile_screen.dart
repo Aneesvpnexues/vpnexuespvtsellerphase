@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/order_filter.dart';
+import '../data/order_store.dart';
 import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
@@ -36,7 +38,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   /// The Account card is the tallest section; keeping a fixed pager height
   /// prevents the page below the tabs from jumping size during the slide.
-  static const double _sectionHeight = 255;
+  /// Slightly generous so Tamil/Hindi labels can wrap to two lines.
+  static const double _sectionHeight = 330;
   static const double _sectionWidth = 378;
 
   late final PageController _pageController;
@@ -88,9 +91,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onPageChanged: _onPageChanged,
           itemCount: 3,
           physics: const BouncingScrollPhysics(),
-          itemBuilder: (context, index) => Align(
-            alignment: Alignment.topLeft,
-            child: _sectionFor(context, index),
+          itemBuilder: (context, index) => SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: _sectionFor(context, index),
+            ),
           ),
         ),
       ),
@@ -107,7 +113,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: AppStrings.trOf(context, 'Personal Details'),
               subtitle: AppStrings.trOf(context, 'Name, phone, email'),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PersonalDetailsScreen()),
+                MaterialPageRoute(
+                  builder: (_) => const PersonalDetailsScreen(),
+                ),
               ),
             ),
             ProfileListRow(
@@ -152,6 +160,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () => goToWallet(context),
             ),
             ProfileListRow(
+              icon: Icons.check_circle_outline,
+              title: AppStrings.trOf(context, 'Completed Orders'),
+              subtitle: AppStrings.trOf(
+                context,
+                '${OrderStore.instance.dashboardCounts.complete} orders completed',
+              ),
+              onTap: () => goToOrders(context, initialFilter: OrderFilter.completed),
+            ),
+            ProfileListRow(
               icon: Icons.star_outline,
               title: AppStrings.trOf(context, 'Review & Ratings'),
               subtitle: AppStrings.trOf(
@@ -166,17 +183,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: AppTextStyles.listTitle,
                   ),
                   const SizedBox(width: 2),
-                  const Icon(
-                    Icons.star,
-                    size: 12,
-                    color: AppColors.ratingStar,
-                  ),
+                  const Icon(Icons.star, size: 12, color: AppColors.ratingStar),
                 ],
               ),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ReviewRatingsPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const ReviewRatingsPage()),
               ),
             ),
           ],
@@ -196,8 +207,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (bank.isEmpty) {
       return AppStrings.trOf(context, 'No bank account yet');
     }
-    final String number =
-        (account?['account_number'] ?? '').toString().replaceAll(' ', '');
+    final String number = (account?['account_number'] ?? '')
+        .toString()
+        .replaceAll(' ', '');
     if (number.length < 4) return bank;
     return '$bank •••• ${number.substring(number.length - 4)}';
   }

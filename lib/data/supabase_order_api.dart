@@ -1,23 +1,44 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
+import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import 'api_config.dart';
 import 'api_error.dart';
+import 'order_errors.dart';
 import 'order_store.dart';
+import 'session_store.dart';
+
+/// Returns the current Firebase ID token, or null when signed out.
+typedef IdTokenProvider = Future<String?> Function();
 
 class SupabaseOrderApi {
+  int _parseNumericId(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
+
   SupabaseOrderApi({
     http.Client? client,
     String? supabaseUrl,
     String? anonKey,
+    IdTokenProvider? idTokenProvider,
   }) : _client = client ?? http.Client(),
        _supabaseUrl = _trimSlash(supabaseUrl ?? ApiConfig.supabaseUrl),
-       _anonKey = (anonKey ?? ApiConfig.supabaseAnonKey).trim();
+       _anonKey = (anonKey ?? ApiConfig.supabaseAnonKey).trim(),
+       _idTokenProvider =
+           idTokenProvider ?? (() => AuthFlow.instance.getIdToken());
 
   final http.Client _client;
   final String _supabaseUrl;
   final String _anonKey;
+  final IdTokenProvider _idTokenProvider;
 
   String? _userId;
 
@@ -129,15 +150,27 @@ class SupabaseOrderApi {
     }
 
     _ensureConfigured();
-    _ensureSignedIn();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
-      queryParameters: <String, String>{
-        'select': '*,order_items(*)',
-        'seller_id': 'eq.${_userId!}',
-        'order': 'created_at.desc',
-      },
-    );
-    final http.Response response = await _client.get(uri, headers: _readHeaders);
+    _ensureOrderReadAccess();
+    Future<http.Response> getOrders(String select) {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+        queryParameters: <String, String>{
+          'select': select,
+          'seller_id': 'eq.${_userId!}',
+          'order': 'created_at.desc',
+        },
+      );
+      return _client.get(uri, headers: _readHeaders);
+    }
+
+    http.Response response = await getOrders('*,order_items!order_items_order_id_fkey(*)');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      // Fallback when FK name differs or embed naming fails.
+      response = await getOrders('*,order_items(*)');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      // Final fallback: load orders without embedded items.
+      response = await getOrders('*');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         apiErrorMessage(response, 'Could not load orders.'),
@@ -176,16 +209,26 @@ class SupabaseOrderApi {
 
   Future<Order?> fetchOrderById(String orderId) async {
     _ensureConfigured();
-    _ensureSignedIn();
-    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
-      queryParameters: <String, String>{
-        'select': '*,order_items(*)',
-        'order_id': 'eq.$orderId',
-        'seller_id': 'eq.${_userId!}',
-        'limit': '1',
-      },
-    );
-    final http.Response response = await _client.get(uri, headers: _readHeaders);
+    _ensureOrderReadAccess();
+    Future<http.Response> getOrder(String select) {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+        queryParameters: <String, String>{
+          'select': select,
+          'order_id': 'eq.$orderId',
+          'seller_id': 'eq.${_userId!}',
+          'limit': '1',
+        },
+      );
+      return _client.get(uri, headers: _readHeaders);
+    }
+
+    http.Response response = await getOrder('*,order_items!order_items_order_id_fkey(*)');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response = await getOrder('*,order_items(*)');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response = await getOrder('*');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
         apiErrorMessage(response, 'Could not load order.'),
@@ -193,8 +236,44 @@ class SupabaseOrderApi {
       );
     }
     final Object? decoded = _decode(response.body);
-    if (decoded is List && decoded.isNotEmpty && decoded.first is Map<String, dynamic>) {
-      return _orderFromJson(decoded.first as Map<String, dynamic>);
+    if (decoded is List &&
+        decoded.isNotEmpty &&
+        decoded.first is Map<String, dynamic>) {
+      Order order = _orderFromJson(decoded.first as Map<String, dynamic>);
+      if (!order.hasItems) {
+        final List<OrderItem> items = await _fetchOrderItemsFallback(order);
+        if (items.isNotEmpty) {
+          final double subtotal = items.fold<double>(0.0, (s, i) => s + i.lineTotal);
+          order = Order(
+            id: order.id,
+            orderId: order.orderId,
+            buyerId: order.buyerId,
+            sellerId: order.sellerId,
+            totalAmount: order.totalAmount > 0 ? order.totalAmount : subtotal + order.deliveryCharges,
+            deliveryCharges: order.deliveryCharges,
+            status: order.status,
+            pickupType: order.pickupType,
+            expectedPickupDate: order.expectedPickupDate,
+            buyerNote: order.buyerNote,
+            sellerNote: order.sellerNote,
+            buyerPickupEnabled: order.buyerPickupEnabled,
+            deliveryEnabled: order.deliveryEnabled,
+            items: items,
+            createdAt: order.createdAt,
+            updatedAt: order.updatedAt,
+            statusChangedAt: order.statusChangedAt,
+            deliveredAt: order.deliveredAt,
+            pickupCode: order.pickupCode,
+            buyerName: order.buyerName,
+            buyerLocation: order.buyerLocation,
+            buyerPhone: order.buyerPhone,
+            buyerType: order.buyerType,
+            buyerLatitude: order.buyerLatitude,
+            buyerLongitude: order.buyerLongitude,
+          );
+        }
+      }
+      return order;
     }
     return null;
   }
@@ -212,20 +291,28 @@ class SupabaseOrderApi {
     bool deliveryEnabled = false,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String now = DateTime.now().toUtc().toIso8601String();
-    final String orderId = '#NX${DateTime.now().millisecondsSinceEpoch.remainder(100000)}';
+    final String databaseId = _newUuid();
+    final String orderId =
+        '#NX${databaseId.replaceAll('-', '').substring(0, 12).toUpperCase()}';
 
     final Map<String, dynamic> orderBody = <String, dynamic>{
+      'id': databaseId,
       'order_id': orderId,
       'buyer_id': buyerId,
+      'user_id': buyerId,
       'seller_id': _userId,
       'total_amount': subtotal + deliveryCharges,
       'delivery_charges': deliveryCharges,
       'status': OrderStatus.pending.value,
       'pickup_type': pickupType.value,
-      'expected_pickup_date': expectedPickupDate?.toUtc().toIso8601String().split('T').first,
+      'expected_pickup_date': expectedPickupDate
+          ?.toUtc()
+          .toIso8601String()
+          .split('T')
+          .first,
       'buyer_note': buyerNote,
       'seller_note': sellerNote,
       'buyer_pickup_enabled': buyerPickupEnabled,
@@ -248,9 +335,18 @@ class SupabaseOrderApi {
     }
 
     final Object? decoded = _decode(orderResponse.body);
-    final int orderIdValue = decoded is List && decoded.isNotEmpty
-        ? _parseNumericId((decoded.first as Map<String, dynamic>)['id'])
-        : 0;
+    final Object? orderRow = decoded is List && decoded.isNotEmpty
+        ? decoded.first
+        : decoded;
+    final Object? orderIdValue = orderRow is Map<String, dynamic>
+        ? orderRow['id']
+        : null;
+    if (orderIdValue == null || orderIdValue.toString().trim().isEmpty) {
+      throw const ApiException(
+        'The order was created, but its database ID was missing. '
+        'Its items could not be saved.',
+      );
+    }
 
     for (final OrderItem item in items) {
       final Map<String, dynamic> itemBody = <String, dynamic>{
@@ -259,8 +355,14 @@ class SupabaseOrderApi {
         'quantity': item.quantity,
         'unit': item.unit,
         'rate': item.rate,
+        'current_price': item.rate,
         'total_price': item.totalPrice,
         'product_name': item.productName,
+        'name': item.productName,
+        if (item.imageUrl?.trim().isNotEmpty ?? false)
+          'product_image': item.imageUrl,
+        if (item.imageUrl?.trim().isNotEmpty ?? false)
+          'image_url': item.imageUrl,
         'created_at': now,
       };
 
@@ -279,22 +381,23 @@ class SupabaseOrderApi {
     }
 
     final Order? created = await fetchOrderById(orderId);
-    return created ?? Order(
-      id: 0,
-      orderId: orderId,
-      buyerId: buyerId,
-      sellerId: _userId ?? '',
-      totalAmount: subtotal + deliveryCharges,
-      deliveryCharges: deliveryCharges,
-      status: OrderStatus.pending,
-      pickupType: pickupType,
-      expectedPickupDate: expectedPickupDate,
-      buyerNote: buyerNote,
-      sellerNote: sellerNote,
-      buyerPickupEnabled: buyerPickupEnabled,
-      deliveryEnabled: deliveryEnabled,
-      items: items,
-    );
+    return created ??
+        Order(
+          id: 0,
+          orderId: orderId,
+          buyerId: buyerId,
+          sellerId: _userId ?? '',
+          totalAmount: subtotal + deliveryCharges,
+          deliveryCharges: deliveryCharges,
+          status: OrderStatus.pending,
+          pickupType: pickupType,
+          expectedPickupDate: expectedPickupDate,
+          buyerNote: buyerNote,
+          sellerNote: sellerNote,
+          buyerPickupEnabled: buyerPickupEnabled,
+          deliveryEnabled: deliveryEnabled,
+          items: items,
+        );
   }
 
   /// Changes an order's status using the human-readable `order_id`
@@ -303,9 +406,14 @@ class SupabaseOrderApi {
   /// The old numeric `id` filter never matched a UUID row. [Object] keeps
   /// legacy integer callers compiling while the query always targets
   /// `order_id` (BUG-002).
+  ///
+  /// [expectedStatus] adds a `status=eq.<expected>` guard so a delayed write
+  /// cannot overwrite a newer server state. When the guard matches no row,
+  /// [StaleOrderStatusException] is thrown instead of silently doing nothing.
   Future<Order> updateOrderStatus({
     required Object orderId,
     required OrderStatus status,
+    OrderStatus? expectedStatus,
   }) async {
     // Central backend mode: treat orderId as fulfilment/order id string
     try {
@@ -333,7 +441,7 @@ class SupabaseOrderApi {
     }
 
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String backendOrderId = orderId.toString();
     final Map<String, dynamic> body = <String, dynamic>{
@@ -346,6 +454,7 @@ class SupabaseOrderApi {
         queryParameters: <String, String>{
           'order_id': 'eq.$backendOrderId',
           'seller_id': 'eq.${_userId!}',
+          if (expectedStatus != null) 'status': 'eq.${expectedStatus.value}',
         },
       ),
       headers: _writeHeaders,
@@ -360,44 +469,270 @@ class SupabaseOrderApi {
     }
 
     final Object? decoded = _decode(response.body);
-    if (decoded is List && decoded.isNotEmpty && decoded.first is Map<String, dynamic>) {
+    if (decoded is List &&
+        decoded.isNotEmpty &&
+        decoded.first is Map<String, dynamic>) {
       return _orderFromJson(decoded.first as Map<String, dynamic>);
+    }
+    if (expectedStatus != null && decoded is List && decoded.isEmpty) {
+      throw const StaleOrderStatusException();
     }
     throw const ApiException('Failed to update order status.');
   }
 
+  /// Validates the buyer's 4-digit completion code through the
+  /// `confirm-order-pickup` Edge Function and marks the order Confirmed.
+  ///
+  /// The function verifies the caller's Firebase ID token, so the seller
+  /// identity is never supplied by the app. The database RPC filters by that
+  /// verified UID and owns the code comparison, so a wrong code can never move
+  /// the order forward (BUG-023).
   Future<Order> confirmOrderPickup({
     required Object orderId,
-    required double amount,
+    required String code,
   }) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
-    final Order updated = await updateOrderStatus(orderId: orderId, status: OrderStatus.confirmed);
-
-    final http.Response response = await _client.post(
-      Uri.parse('$_supabaseUrl/rest/v1/seller_transactions'),
-      headers: _writeHeaders,
-      body: jsonEncode(<String, dynamic>{
-        'user_id': _userId,
-        'type': 'credit',
-        'amount': amount,
-        'title': 'Order ${updated.orderId} confirmed',
-        'order_id': updated.orderId,
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-      }),
-    );
-
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      debugPrint('Failed to record transaction: ${response.body}');
+    // The production endpoint verifies a Firebase ID token before checking
+    // the buyer's order-specific code. A local no-SMS test session has no
+    // token by design, so the explicitly enabled test-data workflow uses its
+    // own test-only RPC. That RPC sets the database trigger's transaction
+    // marker; a direct status PATCH would correctly be rejected. This branch
+    // cannot run in a release/Firebase-OTP build.
+    if (AppEnvironment.testDataWritesEnabled &&
+        SessionStore.instance.isTestSession &&
+        isTestOrderId(orderId.toString())) {
+      return _confirmDebugTestPickup(orderId: orderId, code: code);
     }
 
-    return updated;
+    final String? token = await _idTokenProvider();
+    if (token == null || token.trim().isEmpty) {
+      throw const PickupVerificationException('Please sign in again.');
+    }
+
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            Uri.parse('$_supabaseUrl/functions/v1/confirm-order-pickup'),
+            headers: <String, String>{
+              ..._readHeaders,
+              'Authorization': 'Bearer ${token.trim()}',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'orderId': orderId.toString(),
+              'code': code,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } on http.ClientException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } catch (error) {
+      if (error is PickupVerificationException) rethrow;
+      throw const PickupVerificationException('No connection. Try again.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _pickupFailure(response);
+    }
+
+    final Object? decoded = _decode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      final Object? order = decoded['order'];
+      if (order is Map<String, dynamic>) {
+        return _orderFromJson(order);
+      }
+    }
+    throw const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
+  }
+
+  Future<Order> _confirmDebugTestPickup({
+    required Object orderId,
+    required String code,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            Uri.parse(
+              '$_supabaseUrl/rest/v1/rpc/confirm_debug_test_order_pickup',
+            ),
+            headers: _writeHeaders,
+            body: jsonEncode(<String, dynamic>{
+              'p_order_id': orderId.toString(),
+              'p_code': code.trim(),
+              'p_seller_id': _userId,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } on http.ClientException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } catch (error) {
+      if (error is PickupVerificationException) rethrow;
+      throw const PickupVerificationException('No connection. Try again.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 404) {
+        // Some test projects still lack 032. A tester APK must still be able
+        // to try its demo code, so fall back to the same accepted -> confirmed
+        // change the RPC performs. This stays inside the test database and
+        // the demo code check; with 030's guard trigger installed the PATCH
+        // is rejected and the setup message is shown instead.
+        return _confirmDemoPickupDirect(orderId: orderId, code: code);
+      }
+      throw PickupVerificationException(
+        apiErrorMessage(response, 'Could not verify code. Try again.'),
+      );
+    }
+
+    final Object? decoded = _decode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      if (decoded['ok'] == true && decoded['order'] is Map<String, dynamic>) {
+        return _orderFromJson(decoded['order'] as Map<String, dynamic>);
+      }
+      switch (decoded['error']?.toString()) {
+        case 'invalid_completion_code':
+          throw const InvalidCompletionCodeException();
+        case 'order_not_found':
+          throw const PickupVerificationException('Order not found.');
+        case 'order_not_awaiting_pickup':
+          throw const PickupVerificationException('Order already completed.');
+      }
+    }
+    throw const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
+  }
+
+  /// Test-only direct PATCH used when migration 032 is missing.
+  ///
+  /// Only the demo code can move a demo order, only a test session may call
+  /// it, and only against the recognised test database. Any other build keeps
+  /// the setup-requirement message instead of guessing.
+  Future<Order> _confirmDemoPickupDirect({
+    required Object orderId,
+    required String code,
+  }) async {
+    const PickupVerificationException notConfigured =
+        PickupVerificationException(
+          'Test pickup service is not configured. Run '
+          '032_debug_test_order_pickup.sql in the test database.',
+        );
+    if (!AppEnvironment.isTestDatabaseUrl(_supabaseUrl) ||
+        !AppEnvironment.testDataWritesEnabled ||
+        !SessionStore.instance.isTestSession) {
+      throw notConfigured;
+    }
+    final String normalized = code.trim();
+    final Order? local = OrderStore.instance.orderById(orderId.toString().trim());
+    String? expected = local?.pickupCode?.trim();
+    if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
+      final String digits = orderId.toString().replaceAll(RegExp(r'\D'), '');
+      final int seed = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;
+      expected = (1000 + (seed % 9000)).toString().padLeft(4, '0');
+      if (expected == '1234') expected = '4582';
+    }
+    if (normalized != expected) {
+      throw const InvalidCompletionCodeException();
+    }
+
+    final String ownerId = _userId?.trim() ?? '';
+    final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+      queryParameters: <String, String>{
+        'order_id': 'eq.${orderId.toString().trim()}',
+        'seller_id': 'eq.$ownerId',
+        'status': 'eq.${OrderStatus.accepted.value}',
+        'select': '*',
+      },
+    );
+
+    final http.Response response;
+    try {
+      response = await _client
+          .patch(
+            uri,
+            headers: <String, String>{
+              ..._writeHeaders,
+              'Prefer': 'return=representation',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'status': OrderStatus.confirmed.value,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } on http.ClientException {
+      throw const PickupVerificationException('No connection. Try again.');
+    } catch (error) {
+      if (error is PickupVerificationException) rethrow;
+      throw const PickupVerificationException('No connection. Try again.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw notConfigured;
+    }
+    final Object? decoded = _decode(response.body);
+    if (decoded is List &&
+        decoded.isNotEmpty &&
+        decoded.first is Map<String, dynamic>) {
+      return _orderFromJson(decoded.first as Map<String, dynamic>);
+    }
+    throw const PickupVerificationException('Order already completed.');
+  }
+
+  /// Maps the Edge Function's structured error onto the pickup screen's
+  /// states. Wrong code, missing order, finished order, rate limiting,
+  /// expired session and an unavailable service must stay distinguishable.
+  Exception _pickupFailure(http.Response response) {
+    final String message = apiErrorMessage(response, '');
+    if (message.contains('invalid_completion_code')) {
+      return const InvalidCompletionCodeException();
+    }
+    if (message.contains('order_not_found')) {
+      return const PickupVerificationException('Order not found.');
+    }
+    if (message.contains('order_not_awaiting_pickup')) {
+      return const PickupVerificationException('Order already completed.');
+    }
+    if (message.contains('too_many_attempts')) {
+      return const PickupVerificationException(
+        'Too many attempts. Try again later.',
+      );
+    }
+    if (message.contains('unauthorized') || response.statusCode == 401) {
+      return const PickupVerificationException('Please sign in again.');
+    }
+    if (response.statusCode == 429) {
+      return const PickupVerificationException(
+        'Too many attempts. Try again later.',
+      );
+    }
+    // A missing Edge Function (404), gateway failure or 5xx means the check
+    // could not run — never report it as a wrong code.
+    if (response.statusCode == 404 || response.statusCode >= 500) {
+      return const PickupVerificationException(
+        'Verification service is unavailable. Try again.',
+      );
+    }
+    return const PickupVerificationException(
+      'Could not verify code. Try again.',
+    );
   }
 
   Future<void> deleteOrder(Object orderId) async {
     _ensureConfigured();
-    _ensureSignedIn();
+    _ensureOrderWriteAccess();
 
     final String backendOrderId = orderId.toString();
     final http.Response response = await _client.delete(
@@ -418,6 +753,44 @@ class SupabaseOrderApi {
     }
   }
 
+  Future<List<OrderItem>> _fetchOrderItemsFallback(Order order) async {
+    _ensureConfigured();
+    Future<List<OrderItem>> fetchBy(String column, String value) async {
+      final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/order_items').replace(
+        queryParameters: <String, String>{
+          'select': '*',
+          column: 'eq.$value',
+        },
+      );
+      final http.Response response = await _client.get(uri, headers: _readHeaders);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <OrderItem>[];
+      }
+      final Object? decoded = _decode(response.body);
+      if (decoded is! List) return const <OrderItem>[];
+      return <OrderItem>[
+        for (final Object? raw in decoded)
+          if (raw is Map<String, dynamic>) OrderItem.fromJson(raw),
+      ];
+    }
+
+    final String orderId = order.orderId.trim();
+    if (orderId.isNotEmpty) {
+      final List<OrderItem> byText = await fetchBy('order_id', orderId);
+      if (byText.isNotEmpty) return byText;
+      final String normalized = orderId.startsWith('#') ? orderId.substring(1) : orderId;
+      if (normalized != orderId && normalized.isNotEmpty) {
+        final List<OrderItem> byNormalized = await fetchBy('order_id', normalized);
+        if (byNormalized.isNotEmpty) return byNormalized;
+      }
+    }
+    if (order.id > 0) {
+      final List<OrderItem> byNumeric = await fetchBy('order_id', order.id.toString());
+      if (byNumeric.isNotEmpty) return byNumeric;
+    }
+    return const <OrderItem>[];
+  }
+
   /// One parser for every orders response, so `delivered_at` can never be
   /// dropped by a second copy that lags behind the model (BUG-002).
   Order _orderFromJson(Map<String, dynamic> json) => Order.fromJson(json);
@@ -428,44 +801,104 @@ class SupabaseOrderApi {
     }
   }
 
-  void _ensureSignedIn() {
-    if ((_userId == null || _userId!.trim().isEmpty) &&
-        (AuthFlow.instance.firebaseUid == null ||
-            AuthFlow.instance.firebaseUid!.trim().isEmpty)) {
+  /// Allows a mutation only for the explicitly opted-in, matched test seller.
+  /// Normal sessions keep the original Firebase/session identity resolution.
+  void _ensureOrderWriteAccess() {
+    if (AppEnvironment.testAuthBypassEnabled) {
+      _ensureTestOrderAccess(writes: true);
+      return;
+    }
+
+    _ensureNormalSellerId();
+  }
+
+  void _ensureNormalSellerId() {
+    if (_userId != null && _userId!.trim().isNotEmpty) return;
+
+    final String? firebaseUid = AuthFlow.instance.firebaseUid;
+    if (firebaseUid != null && firebaseUid.trim().isNotEmpty) {
+      _userId = firebaseUid.trim();
+      return;
+    }
+
+    // A non-Firebase onboarding session has no Firebase UID; its local seller
+    // scope is the only identity available. It is never treated as one.
+    final String sessionUid = SessionStore.instance.uid.trim();
+    if (sessionUid.isNotEmpty) {
+      _userId = sessionUid;
+      return;
+    }
+    final String localUserId = SessionStore.instance.localUserId.trim();
+    if (localUserId.isNotEmpty) {
+      _userId = localUserId;
+      return;
+    }
+
+    throw const ApiException(
+      'You must be signed in to access orders. '
+      'Please complete phone OTP login and try again.',
+    );
+  }
+
+  /// Read access for a debug test session.
+  ///
+  /// The local OTP bypass never creates a Firebase user or token. It may read
+  /// only the owner resolved from the phone-matched seller profile, and only
+  /// when the developer has separately enabled test order reads.
+  void _ensureOrderReadAccess() {
+    if (AppEnvironment.testAuthBypassEnabled) {
+      _ensureTestOrderAccess(writes: false);
+      return;
+    }
+    _ensureNormalSellerId();
+  }
+
+  void _ensureTestOrderAccess({required bool writes}) {
+    final String ownerId = SessionStore.instance.serverDataOwnerId;
+    if (!AppEnvironment.testOrderReadsEnabled ||
+        !SessionStore.instance.isTestSession ||
+        ownerId.isEmpty ||
+        _userId?.trim() != ownerId) {
       throw const ApiException(
-        'You must be signed in to access orders. '
-        'Please complete phone OTP login and try again.',
+        'Development test sessions cannot access real orders.',
       );
     }
-    if (_userId == null || _userId!.trim().isEmpty) {
-      _userId = AuthFlow.instance.firebaseUid?.trim();
+    if (writes && !AppEnvironment.testDataWritesEnabled) {
+      throw const ApiException(
+        'Development test sessions are read-only. Enable test data writes to modify orders.',
+      );
     }
   }
 
   Map<String, String> get _headers => <String, String>{
-        'apikey': _anonKey,
-        'Authorization': 'Bearer $_anonKey',
-        'Accept': 'application/json',
-      };
+    'apikey': _anonKey,
+    'Authorization': 'Bearer $_anonKey',
+    'Accept': 'application/json',
+  };
 
   Map<String, String> get _readHeaders => <String, String>{
-        'apikey': _anonKey,
-        'Authorization': 'Bearer $_anonKey',
-        'Accept': 'application/json',
-      };
+    'apikey': _anonKey,
+    'Authorization': 'Bearer $_anonKey',
+    'Accept': 'application/json',
+  };
 
   Map<String, String> get _writeHeaders => <String, String>{
-        ..._readHeaders,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-      };
+    ..._readHeaders,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation',
+  };
 
-  /// Live ids are UUID strings; local fixtures use integers. Either shape
-  /// must parse without throwing (BUG-002).
-  static int _parseNumericId(Object? value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
+  static String _newUuid() {
+    final math.Random random = math.Random.secure();
+    final List<int> bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final String hex = bytes
+        .map((int byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+        '${hex.substring(20)}';
   }
 
   static Object? _decode(String body) {

@@ -32,54 +32,78 @@ class PageHeader extends StatelessWidget {
         clipBehavior: Clip.none,
         children: <Widget>[
           Positioned(
-            left: 22,
+            left: 26,
             top: 0,
-            child: Semantics(
-              button: true,
-              label: 'Back',
-              child: GestureDetector(
-                key: backButtonKey ?? backKey,
-                behavior: HitTestBehavior.opaque,
-                onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                child: HoverPress.icon(
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: const BoxDecoration(
-                      color: AppColors.surface,
-                      shape: BoxShape.circle,
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: Color(0x14000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back,
-                      size: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
+            child: BackCircleButton(
+              key: backButtonKey ?? backKey,
+              onTap: onBack ?? () => Navigator.of(context).maybePop(),
             ),
           ),
           Positioned(
             left: 68,
             top: 4,
-            width: 296,
-            child: Text(
-              title,
-              key: titleKey,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-              style: AppTextStyles.pageHeader,
+            width: 260,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                key: titleKey,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: AppTextStyles.pageHeader,
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Standard back arrow button used across the app.
+///
+/// Fixed 26x26 white circle with a back arrow icon so every screen's
+/// back button looks and measures the same.
+class BackCircleButton extends StatelessWidget {
+  const BackCircleButton({
+    super.key,
+    this.onTap,
+    this.iconColor = AppColors.textPrimary,
+  });
+
+  final VoidCallback? onTap;
+  final Color iconColor;
+
+  static const double size = 26;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Back',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap ?? () => Navigator.of(context).maybePop(),
+        child: HoverPress.icon(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(Icons.arrow_back, size: 14, color: iconColor),
+          ),
+        ),
       ),
     );
   }

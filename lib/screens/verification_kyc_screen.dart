@@ -2,8 +2,10 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../data/kyc_document.dart';
+import '../data/kyc_store.dart';
 import '../l10n/app_strings.dart';
 import '../services/backend_service.dart';
 import '../services/kyc_document_validator.dart';
@@ -15,6 +17,7 @@ import '../widgets/label_text.dart';
 import '../widgets/page_header.dart';
 import 'kyc_document_viewer_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// Verification KYC Screen (Profile → Verification (KYC)).
 ///
 /// Document rows come from Supabase (`seller_verify_your_details`), the same
@@ -89,6 +92,12 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       setState(() {
         _loading = true;
         _loadError = null;
+        // Show last known statuses immediately (local cache / in-memory store).
+        if (_documents.isEmpty && KycStore.instance.loaded) {
+          for (final KycDocumentInfo doc in KycStore.instance.documents) {
+            _documents[doc.slot] = doc;
+          }
+        }
       });
     }
 
@@ -98,6 +107,7 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
           .loadDocuments()
           .timeout(_loadTimeout);
       if (!mounted) return;
+      KycStore.instance.setDocuments(documents);
       setState(() {
         _documents
           ..clear()
@@ -114,10 +124,22 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
       });
     } catch (error) {
       if (!mounted) return;
-      _loadError = _messageOf(
-        error,
-        fallback: 'Could not load your KYC status. Click the refresh icon to try again.',
-      );
+      // Fall back to locally cached/in-memory KYC status so uploads don't "disappear".
+      final List<KycDocumentInfo> cached = KycStore.instance.documents;
+      setState(() {
+        if (_documents.isEmpty && cached.isNotEmpty) {
+          for (final KycDocumentInfo doc in cached) {
+            _documents[doc.slot] = doc;
+          }
+        }
+        _loadError = _documents.isEmpty
+            ? _messageOf(
+                error,
+                fallback:
+                    'Could not load your KYC status. Click the refresh icon to try again.',
+              )
+            : null;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -172,6 +194,7 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
     KycDocumentInfo document,
     Uint8List bytes,
   ) {
+    KycStore.instance.upsertDocument(document);
     setState(() {
       _documents[slot] = document;
       _previewBytes[slot] = bytes;
@@ -276,75 +299,129 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
   }
 }
 
-/// KYC banner from the original design, kept unchanged.
+/// KYC banner - reflects actual verification state.
 class _KycBanner extends StatelessWidget {
   const _KycBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 362,
-      height: 86,
-      decoration: const BoxDecoration(
-        color: AppColors.kycBanner,
-        borderRadius: BorderRadius.all(Radius.circular(22)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 211,
-            top: 0,
-            child: Container(
-              width: 151,
-              height: 86,
-              decoration: const BoxDecoration(
-                color: AppColors.kycBlob,
-                shape: BoxShape.circle,
-              ),
-            ),
+    return AnimatedBuilder(
+      animation: KycStore.instance,
+      builder: (BuildContext context, _) {
+        final bool verified = KycStore.instance.isStoreVerified;
+        final bool hasRejected = KycStore.requiredSlots.any(
+          (KycDocumentSlot slot) =>
+              KycStore.instance.documentFor(slot)?.state ==
+              KycDocumentState.rejected,
+        );
+        final bool hasPending = KycStore.requiredSlots.any((
+          KycDocumentSlot slot,
+        ) {
+          final KycDocumentState? state = KycStore.instance
+              .documentFor(slot)
+              ?.state;
+          return state == KycDocumentState.pendingVerification ||
+              state == KycDocumentState.uploaded;
+        });
+
+        final String title;
+        final String subtitle;
+        final Color bg;
+        final Color blob;
+        final Color titleColor;
+        final Color subtitleColor;
+        if (verified) {
+          title = 'Verified Seller';
+          subtitle = 'Buyer see a green tick on your profile';
+          bg = AppColors.kycBanner;
+          blob = AppColors.kycBlob;
+          titleColor = Colors.white;
+          subtitleColor = Colors.white.withValues(alpha: 0.9);
+        } else if (hasRejected) {
+          title = 'Action Required';
+          subtitle = 'Re-upload rejected documents to continue verification';
+          bg = const Color(0xFFFFF1F0);
+          blob = const Color(0xFFFFDAD6);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
+        } else if (hasPending) {
+          title = 'Verification in Review';
+          subtitle = 'Your documents are being reviewed';
+          bg = const Color(0xFFFFF8E6);
+          blob = const Color(0xFFFFECC2);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
+        } else {
+          title = 'Verification Pending';
+          subtitle = 'Submit all required documents for verification';
+          bg = const Color(0xFFFFF8E6);
+          blob = const Color(0xFFFFECC2);
+          titleColor = AppColors.textPrimary;
+          subtitleColor = AppColors.textSecondary;
+        }
+
+        return Container(
+          width: 362,
+          height: 86,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: const BorderRadius.all(Radius.circular(22)),
           ),
-          Positioned(
-            left: 16,
-            top: 16,
-            child: Container(
-              width: 54,
-              height: 54,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.orderDivider,
-                borderRadius: BorderRadius.all(Radius.circular(14)),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 211,
+                top: 0,
+                child: Container(
+                  width: 151,
+                  height: 86,
+                  decoration: BoxDecoration(
+                    color: blob,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-              child: const Image(
-                image: AssetImage('assets/kyc/ic_shield.png'),
-                width: 29,
-                height: 29,
+              Positioned(
+                left: 16,
+                top: 16,
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.orderDivider,
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                  ),
+                  child: const Image(
+                    image: AssetImage('assets/kyc/ic_shield.png'),
+                    width: 29,
+                    height: 29,
+                  ),
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 92,
-            top: 22,
-            child: LabelText(
-              AppStrings.trOf(context, 'Verified Seller'),
-              AppTextStyles.kycBannerTitle,
-              width: 150,
-            ),
-          ),
-          Positioned(
-            left: 92,
-            top: 50,
-            child: LabelText(
-              AppStrings.trOf(
-                context,
-                'Buyer see a green tick on your profile',
+              Positioned(
+                left: 92,
+                top: 22,
+                child: LabelText(
+                  AppStrings.trOf(context, title),
+                  AppTextStyles.kycBannerTitle.copyWith(color: titleColor),
+                  width: 190,
+                ),
               ),
-              AppTextStyles.kycBannerSub,
-              width: 190,
-              height: 13,
-            ),
+              Positioned(
+                left: 92,
+                top: 50,
+                child: LabelText(
+                  AppStrings.trOf(context, subtitle),
+                  AppTextStyles.kycBannerSub.copyWith(color: subtitleColor),
+                  width: 210,
+                  height: 13,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -686,22 +763,89 @@ class _DocSheet extends StatefulWidget {
 class _DocSheetState extends State<_DocSheet> {
   bool _saving = false;
   bool _viewing = false;
+  Uint8List? _remotePreviewBytes;
+  bool _loadingPreview = false;
 
   KycDocumentInfo? get _document => widget.document;
   bool get _isEmpty =>
       _document == null || _document!.state == KycDocumentState.notSubmitted;
   bool get _isRejected => _document?.state == KycDocumentState.rejected;
-  bool get _canReplace =>
-      _document?.state == KycDocumentState.rejected ||
-      _document?.state == KycDocumentState.notSubmitted;
+
+  bool get _hasLocalPreview {
+    final Uint8List? bytes = widget.localBytes;
+    return bytes != null && bytes.isNotEmpty;
+  }
+
+  bool get _hasRemotePreview {
+    final Uint8List? bytes = _remotePreviewBytes;
+    return bytes != null && bytes.isNotEmpty;
+  }
+
+  /// A document row exists but has no retrievable Storage object (legacy rows
+  /// saved only a file name). It can never be viewed, so offer a re-upload
+  /// instead of leaving the seller with a dead-end "not available" message.
+  bool get _needsReupload =>
+      !_isEmpty &&
+      !_isRejected &&
+      !_hasLocalPreview &&
+      !_hasRemotePreview &&
+      (_document?.id ?? '').trim().isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemotePreview();
+  }
+
+  Future<void> _loadRemotePreview() async {
+    final Uint8List? local = widget.localBytes;
+    if (local != null && local.isNotEmpty) return;
+    final KycDocumentInfo? document = _document;
+    final String? id = document?.id?.trim();
+    if (document == null || id == null || id.isEmpty) return;
+    if (_nameIsPdf(document.filename)) return;
+
+    setState(() => _loadingPreview = true);
+    try {
+      final String? signedUrl = await widget.repository.viewUrl(id);
+      if (!mounted) return;
+      if (signedUrl == null || signedUrl.isEmpty) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final Uri uri = Uri.parse(signedUrl);
+      if (uri.scheme.toLowerCase() != 'https') {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final http.Response response = await http
+          .get(
+            uri,
+            headers: const <String, String>{'Accept': 'image/*,*/*;q=0.8'},
+          )
+          .timeout(const Duration(seconds: 20));
+      if (!mounted) return;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      final Uint8List bytes = response.bodyBytes;
+      if (bytes.isEmpty || _isPdfBytes(bytes)) {
+        setState(() => _loadingPreview = false);
+        return;
+      }
+      setState(() {
+        _remotePreviewBytes = bytes;
+        _loadingPreview = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingPreview = false);
+    }
+  }
 
   void _showMessage(String message) {
     if (!mounted || !context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppNotice.show(context, message);
   }
 
   Future<bool> _confirmReplace() async {
@@ -733,11 +877,13 @@ class _DocSheetState extends State<_DocSheet> {
   /// One action: pick, validate and upload/replace in a single step.
   Future<void> _attach({required bool replacing}) async {
     if (_saving || _viewing) return;
-    if (!_isEmpty && !_isRejected) {
+    // Allow replace for under-review docs (seller may need to fix a broken/missing file).
+    // Only verified/approved docs stay locked.
+    if (_document?.state == KycDocumentState.verified) {
       _showMessage(
         AppStrings.trOf(
           context,
-          'This document is already under review and cannot be uploaded again.',
+          'This document is already verified and cannot be uploaded again.',
         ),
       );
       return;
@@ -759,11 +905,9 @@ class _DocSheetState extends State<_DocSheet> {
       if (pickedFiles.isEmpty || !mounted || !context.mounted) return;
       final PlatformFile picked = pickedFiles.first;
 
-      final List<int>? rawBytes = await picked.readAsBytes();
-      if (rawBytes == null ||
-          rawBytes.isEmpty ||
-          !mounted ||
-          !context.mounted) {
+      final Uint8List bytes = await picked.readAsBytes();
+      if (!mounted || !context.mounted) return;
+      if (bytes.isEmpty) {
         _showMessage(
           AppStrings.trOf(
             context,
@@ -772,7 +916,6 @@ class _DocSheetState extends State<_DocSheet> {
         );
         return;
       }
-      final Uint8List bytes = Uint8List.fromList(rawBytes);
       final String mimeType = _mimeFromName(picked.name);
 
       final KycDocumentIssue? issue = await KycDocumentValidator.check(
@@ -838,12 +981,20 @@ class _DocSheetState extends State<_DocSheet> {
     final bool hasLocal = localBytes != null && localBytes.isNotEmpty;
 
     // No retrievable document on record (no storage object) and no local
-    // preview: say so clearly instead of silently doing nothing.
+    // preview. If the document was already submitted/reviewed, don't ask to
+    // re-upload; the file may still be processing or the URL unavailable.
     if ((documentId == null || documentId.isEmpty) && !hasLocal) {
+      final KycDocumentState state =
+          document?.state ?? KycDocumentState.notSubmitted;
+      final bool wasSubmitted = state == KycDocumentState.pendingVerification ||
+          state == KycDocumentState.uploaded ||
+          state == KycDocumentState.verified;
       _showMessage(
         AppStrings.trOf(
           context,
-          'This document is not available. Please re-upload it.',
+          wasSubmitted
+              ? 'Document is being processed. Please try again shortly.'
+              : 'This document is not available. Please re-upload it.',
         ),
       );
       return;
@@ -858,8 +1009,9 @@ class _DocSheetState extends State<_DocSheet> {
           builder: (BuildContext _) => KycDocumentViewerScreen(
             title: widget.title,
             filename: document?.filename,
-            documentId:
-                (documentId == null || documentId.isEmpty) ? null : documentId,
+            documentId: (documentId == null || documentId.isEmpty)
+                ? null
+                : documentId,
             localBytes: hasLocal ? localBytes : null,
             repository: widget.repository,
           ),
@@ -871,26 +1023,11 @@ class _DocSheetState extends State<_DocSheet> {
   }
 
   Widget _buildImage() {
-    final Uint8List? imageBytes = widget.localBytes;
+    final Uint8List? imageBytes = widget.localBytes ?? _remotePreviewBytes;
     if (imageBytes != null && imageBytes.isNotEmpty) {
-      // PDFs cannot be rendered by Image.memory; show a PDF placeholder.
-      // Tapping "View Document" opens the secure full viewer for PDF + images.
+      // PDFs cannot be rendered by Image.memory; show a PDF fallback with action.
       if (_isPdfBytes(imageBytes) || _nameIsPdf(_document?.filename)) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.picture_as_pdf,
-              size: 44,
-              color: AppColors.darkGreen,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.trOf(context, 'PDF document'),
-              style: AppTextStyles.profileMenuSub,
-            ),
-          ],
-        );
+        return _previewFallback();
       }
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -905,19 +1042,68 @@ class _DocSheetState extends State<_DocSheet> {
         ),
       );
     }
+    if (_loadingPreview) {
+      return const SizedBox(
+        height: 120,
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
     return _previewFallback();
   }
 
   Widget _previewFallback() {
-    return Text(
-      AppStrings.trOf(
-        context,
-        _isEmpty
-            ? 'No image uploaded yet'
-            : 'Uploaded document preview is not available on this device',
+    if (_isEmpty) {
+      return Text(
+        AppStrings.trOf(context, 'No image uploaded yet'),
+        style: AppTextStyles.profileMenuSub,
+        textAlign: TextAlign.center,
+      );
+    }
+
+    final String name = (_document?.filename ?? '').trim();
+    final bool isPdf = _nameIsPdf(name);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPdf ? Icons.picture_as_pdf : Icons.description_outlined,
+            size: 42,
+            color: AppColors.darkGreen,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            name.isNotEmpty
+                ? name
+                : AppStrings.trOf(context, 'Uploaded document'),
+            style: AppTextStyles.profileMenuSub.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppStrings.trOf(
+              context,
+              isPdf
+                  ? 'Preview is not available here. Open the PDF to view it.'
+                  : 'Preview could not be loaded. You can still open the document.',
+            ),
+            style: AppTextStyles.profileMenuSub,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _viewing ? null : _view,
+            icon: Icon(isPdf ? Icons.open_in_new : Icons.visibility_outlined, size: 18),
+            label: Text(AppStrings.trOf(context, isPdf ? 'Open PDF' : 'Open Document')),
+          ),
+        ],
       ),
-      style: AppTextStyles.profileMenuSub,
-      textAlign: TextAlign.center,
     );
   }
 
@@ -930,6 +1116,20 @@ class _DocSheetState extends State<_DocSheet> {
         bytes[1] == 0x50 && // P
         bytes[2] == 0x44 && // D
         bytes[3] == 0x46; // F
+  }
+
+  String _messageForState() {
+    final bool hasImage = !_isEmpty;
+    final String docName = switch (widget.slot) {
+      KycDocumentSlot.aadhaar => 'Aadhaar',
+      KycDocumentSlot.pan => 'PAN',
+      KycDocumentSlot.business => 'Farm Ownership Certificate',
+    };
+
+    if (!hasImage) {
+      return 'Upload your $docName image below.';
+    }
+    return 'Your $docName image is shown below. Tap Edit to update it.';
   }
 
   Widget _buildStatusBanner() {
@@ -1026,7 +1226,7 @@ class _DocSheetState extends State<_DocSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            AppStrings.trOf(context, widget.message),
+            AppStrings.trOf(context, _messageForState()),
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
@@ -1085,8 +1285,9 @@ class _DocSheetState extends State<_DocSheet> {
                     ),
             ),
           ),
-          // Under review / verified documents cannot be uploaded again.
-          if (_isRejected) ...[
+          // Allow replace for under-review docs too (e.g. missing/broken storage file).
+          // Verified docs remain view-only.
+          if (_isRejected || _needsReupload || _document?.state == KycDocumentState.pendingVerification) ...[
             const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
@@ -1094,7 +1295,16 @@ class _DocSheetState extends State<_DocSheet> {
                 onPressed: _saving || _viewing
                     ? null
                     : () => _attach(replacing: true),
-                child: Text(AppStrings.trOf(context, 'Replace Document')),
+                child: Text(
+                  AppStrings.trOf(
+                    context,
+                    _isRejected
+                        ? 'Replace Document'
+                        : _document?.state == KycDocumentState.pendingVerification
+                            ? 'Replace Document'
+                            : 'Re-upload Document',
+                  ),
+                ),
               ),
             ),
           ],

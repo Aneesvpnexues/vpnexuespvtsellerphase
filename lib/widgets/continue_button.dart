@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'hover_press.dart';
+import '../l10n/app_strings.dart';
 
 /// Primary onboarding CTA shared by the location/seller/business/verify/bank
 /// steps so "Continue" keeps the same size, style and bottom placement on
@@ -91,8 +92,8 @@ class ContinueButton extends StatelessWidget {
                             color: AppColors.surface,
                           ),
                         )
-                      : const Text(
-                          'Continue',
+                      : Text(
+                          AppStrings.trOf(context, 'Continue'),
                           style: AppTextStyles.button,
                         ),
                 ),
