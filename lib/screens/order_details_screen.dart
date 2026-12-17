@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/currency.dart';
 import '../data/demo_orders.dart';
+import '../data/delivery_request_api.dart';
 import '../data/order_store.dart';
 import '../data/seller_order_repository.dart';
 import '../services/buyer_contact_launcher.dart';
@@ -95,6 +96,8 @@ class OrderDetailsScreen extends StatelessWidget {
         OrderStore.instance.markOrder(orderId, OrderStatus.accepted);
         goToOrderPickupCode(context, orderId: orderId, order: order);
       case OrderStatus.accepted:
+        // Notify delivery partners (pending until an online partner picks it up).
+        unawaited(DeliveryRequestApi().notifyOrderReady(order));
         goToOrderPickupCode(context, orderId: orderId, order: order);
       case OrderStatus.confirmed:
         // Capture the completion moment before leaving this screen; the
