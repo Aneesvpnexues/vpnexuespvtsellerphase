@@ -10,8 +10,9 @@ import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
-import 'bank_detaile.dart';
+import 'add_bank_account_screen.dart';
 
+import '../widgets/app_notice.dart';
 /// Bank Details — Zeplin "Android Compact - 162"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1af83accbf212263edabb).
 ///
@@ -42,38 +43,65 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    final SellerProfileStore store = SellerProfileStore.instance;
+    _accounts = List<Map<String, dynamic>>.from(store.bankAccounts);
+    _activeIndex =
+        _accounts.isEmpty ? 0 : store.activeBankIndex.clamp(0, _accounts.length - 1);
     _signedIn = _sessionIds().isNotEmpty;
+    // Show local data immediately for signed-in users; fall back to mock only
+    // when signed out.
+    _loaded = !_signedIn || _accounts.isNotEmpty;
     _loadBankAccounts();
   }
 
   static List<String> _sessionIds() => <String>{
-        AuthFlow.instance.firebaseUid ?? '',
-        SellerProfileStore.instance.userId,
-      }.where((String id) => id.trim().isNotEmpty).toList();
+    AuthFlow.instance.firebaseUid ?? '',
+    SellerProfileStore.instance.userId,
+  }.where((String id) => id.trim().isNotEmpty).toList();
 
   Future<void> _loadBankAccounts() async {
     final List<String> ids = _sessionIds();
-    // Signed out — the design replica mock below is intentional.
+    // Signed out: the design replica mock below is intentional.
     if (ids.isEmpty) return;
+    final SellerProfileStore store = SellerProfileStore.instance;
+    final List<Map<String, dynamic>> localAccounts =
+        List<Map<String, dynamic>>.from(store.bankAccounts);
     try {
+      final SupabaseProductApi api = SupabaseProductApi();
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) {
+        api.userId = ids.first;
+      } else if (store.userId.isNotEmpty) {
+        api.userId = store.userId;
+      }
       final List<Map<String, dynamic>> rows =
-          await SupabaseProductApi().getBankDetailsForUsers(ids);
+          await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
-      final SellerProfileStore store = SellerProfileStore.instance;
-      store.setBankAccounts(rows);
+      // Prefer remote rows when available. If remote is empty, keep local
+      // saved accounts so a sync/fetch miss never hides a real account.
+      final List<Map<String, dynamic>> resolved =
+          rows.isNotEmpty ? rows : localAccounts;
+      if (rows.isNotEmpty) {
+        store.setBankAccounts(rows);
+      }
       setState(() {
-        _accounts = rows;
-        _activeIndex = rows.isEmpty ? 0 : store.activeBankIndex;
+        _accounts = resolved;
+        _activeIndex = resolved.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, resolved.length - 1);
         _loaded = true;
       });
     } catch (_) {
-      // A signed-in load failure must never show the fake design account as
-      // if it were the seller's own saved data — show the empty state
-      // instead (reopening the page retries the fetch).
+      // Keep local accounts on fetch failure; never replace real local data
+      // with an empty/fake state.
       if (!mounted) return;
       setState(() {
-        _accounts = const [];
+        _accounts = localAccounts;
+        _activeIndex = localAccounts.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, localAccounts.length - 1);
         _loaded = true;
       });
     }
@@ -82,25 +110,17 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   Future<void> _addAccount() async {
     final bool? added = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(
-        builder: (_) => const BankDetaileScreen(addMode: true),
-      ),
+      MaterialPageRoute<bool>(builder: (_) => const AddBankAccountScreen()),
     );
     if (added != true || !mounted) return;
     await _loadBankAccounts();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Bank account added successfully'))),
-      );
+    AppNotice.show(context, AppStrings.trOf(context, 'Bank account added successfully'),);
   }
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _setPrimary(int index) async {
@@ -111,12 +131,17 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     final SellerProfileStore store = SellerProfileStore.instance;
     store.setActiveBankIndex(index);
 
-    final String id =
-        (_accounts[index]['id'] ?? '').toString().trim();
+    final String id = (_accounts[index]['id'] ?? '').toString().trim();
     if (id.isEmpty) return;
     try {
       final SupabaseProductApi api = SupabaseProductApi();
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+      if (ids.isNotEmpty) api.userId = ids.first;
       await api.updateActiveBankAccountId(id);
     } on ApiException catch (error) {
       // Persistence failed — put the badge back and say why, instead of
@@ -131,7 +156,10 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
       setState(() => _activeIndex = previous);
       store.setActiveBankIndex(previous);
       _showError(
-        AppStrings.trOf(context, 'Could not update the primary account. Please try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not update the primary account. Please try again.',
+        ),
       );
     }
   }
@@ -149,16 +177,21 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (mounted) await _loadBankAccounts();
   }
 
-  String _field(Map<String, dynamic>? row, String key, String fallback) {
-    final String value =
-        row == null ? '' : (row[key] ?? '').toString().trim();
-    return value.isEmpty ? fallback : value;
+  String _field(Map<String, dynamic>? row, String key, String fallback,
+      {List<String> aliases = const <String>[]}) {
+    if (row == null) return fallback;
+    for (final String k in <String>[key, ...aliases]) {
+      final String value = (row[k] ?? '').toString().trim();
+      if (value.isNotEmpty) return value;
+    }
+    return fallback;
   }
 
   String _accountTail(Map<String, dynamic>? row, String fallback) {
     final String number = row == null
         ? ''
-        : (row['account_number'] ?? '').toString().replaceAll(' ', '');
+        : _field(row, 'account_number', '',
+            aliases: const <String>['accountNumber']).replaceAll(' ', '');
     if (number.length < 4) return fallback;
     return number.substring(number.length - 4);
   }
@@ -170,8 +203,9 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     // (or the empty state) afterwards.
     final bool mock = !_loaded && !_signedIn;
     final bool loading = !_loaded && _signedIn;
-    final Map<String, dynamic>? active =
-        _accounts.isEmpty ? null : _accounts[_activeIndex];
+    final Map<String, dynamic>? active = _accounts.isEmpty
+        ? null
+        : _accounts[_activeIndex];
     final List<int> otherIndexes = <int>[
       for (int i = 0; i < _accounts.length; i++)
         if (i != _activeIndex) i,
@@ -180,13 +214,28 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
 
     final String bankName = mock
         ? 'State Bank of India'
-        : _field(active, 'bank_name', AppStrings.trOf(context, 'No bank account yet'));
+        : _field(
+            active,
+            'bank_name',
+            AppStrings.trOf(context, 'No bank account yet'),
+          );
     final String tail = mock ? '3421' : _accountTail(active, '----');
     final String holder = mock
         ? 'Ramesh Kumar'
-        : _field(active, 'account_houlder_name', '-');
-    final String ifsc =
-        mock ? 'SBINOOO1234' : _field(active, 'IFSC_code', '-');
+        : _field(
+            active,
+            'account_houlder_name',
+            '-',
+            aliases: const <String>['account_holder_name', 'holder_name', 'accountHolderName'],
+          );
+    final String ifsc = mock
+        ? 'SBINOOO1234'
+        : _field(
+            active,
+            'IFSC_code',
+            '-',
+            aliases: const <String>['ifsc_code', 'ifsc', 'IFSC'],
+          );
 
     return Scaffold(
       backgroundColor: AppColors.homeBg,
@@ -194,14 +243,18 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
         bottom: false,
         child: DesignCanvas(
           designWidth: BankDetailsScreen.designWidth,
-          designHeight: BankDetailsScreen.designHeight,
+          designHeight:
+              BankDetailsScreen.designHeight +
+              (Localizations.localeOf(context).languageCode == 'ta' ? 40 : 0),
           trimTop: BankDetailsScreen.trimTop,
           child: Stack(
             children: [
               Positioned(
                 left: 0,
                 top: 73,
-                child: PageHeader(title: AppStrings.trOf(context, 'Bank Details')),
+                child: PageHeader(
+                  title: AppStrings.trOf(context, 'Bank Details'),
+                ),
               ),
               Positioned(
                 left: 25,
@@ -240,17 +293,26 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
               Positioned(
                 left: 25,
                 top: 456 + extra,
-                child: _AddAccountRow(onTap: _addAccount),
-              ),
-              Positioned(
-                left: 87,
-                top: 523 + extra,
-                width: 238,
-                height: 40,
-                child: Text(
-                  AppStrings.trOf(context, 'Withdrawals go to your primary account \nwithin 1 working day'),
-                  style: AppTextStyles.bankNote,
-                  textAlign: TextAlign.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _AddAccountRow(onTap: _addAccount),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: 362,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          AppStrings.trOf(
+                            context,
+                            'Withdrawals go to your primary account \nwithin 1 working day',
+                          ),
+                          style: AppTextStyles.bankNote,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -339,59 +401,98 @@ class _BankCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.all(Radius.circular(24)),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 20,
-              top: 21,
-              child: LabelText(
-                bankName,
-                AppTextStyles.bankName,
-                width: 240,
-                height: 13,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 17, 16, 14),
+          // Laid out instead of absolutely positioned so a long bank name or
+          // a wrapped large-font label can never collide with the primary
+          // pill or the account holder / IFSC rows.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      bankName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bankName,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const _PrimaryPill(),
+                ],
               ),
-            ),
-            const Positioned(left: 278, top: 17, child: _PrimaryPill()),
-            const Positioned(left: 20, top: 75.7, child: _CardDots()),
-            const Positioned(left: 110, top: 75.7, child: _CardDots()),
-            Positioned(
-              left: 203,
-              top: 67,
-              child: LabelText(
-                accountTail,
-                AppTextStyles.bankNumber,
-                width: 49,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const _CardDots(),
+                  const Spacer(),
+                  Flexible(
+                    child: Text(
+                      accountTail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.bankNumber,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Positioned(
-              left: 20,
-              top: 115,
-              child: LabelText(
-                AppStrings.trOf(context, 'Account holder'),
-                AppTextStyles.bankLabel,
-                width: 90,
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.trOf(context, 'Account holder'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankLabel,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          holderName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankValue,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.trOf(context, 'IFSC'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankLabel,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          ifsc,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bankValue,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Positioned(
-              left: 20,
-              top: 133,
-              child: LabelText(
-                holderName,
-                AppTextStyles.bankValue,
-                width: 200,
-              ),
-            ),
-            Positioned(
-              left: 318,
-              top: 115,
-              child: LabelText(AppStrings.trOf(context, 'IFSC'), AppTextStyles.bankLabel, width: 28),
-            ),
-            Positioned(
-              left: 245,
-              top: 133,
-              child: LabelText(ifsc, AppTextStyles.bankValue, width: 101),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -403,6 +504,34 @@ class _PrimaryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    if (isTa) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: const BoxDecoration(
+          color: AppColors.orderDark,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: AppColors.limeLight,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppStrings.trOf(context, 'Primary'),
+              style: AppTextStyles.profilePillText,
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       width: 68,
       height: 21,
@@ -571,7 +700,8 @@ class _UpiCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: 362,
-        height: 113,
+        constraints: const BoxConstraints(minHeight: 113),
+        padding: const EdgeInsets.fromLTRB(21, 13, 16, 16),
         decoration: const BoxDecoration(
           color: AppColors.profileCardBg,
           borderRadius: BorderRadius.all(Radius.circular(20)),
@@ -598,33 +728,48 @@ class _UpiCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Stack(
+        // Content-driven row: the UPI id gets the free width and the Active
+        // pill follows it, so the two texts (and the pill) can never overlap
+        // in English, Tamil or Hindi.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Positioned(
-              left: 22,
-              top: 13,
-              child: LabelText(AppStrings.trOf(context, 'UPI'), AppTextStyles.orderCardTitle, width: 36),
+            Text(
+              AppStrings.trOf(context, 'UPI'),
+              style: AppTextStyles.orderCardTitle,
             ),
-            const Positioned(left: 21, top: 56, child: _UpiTile()),
-            Positioned(
-              left: 66,
-              top: 53,
-              child: LabelText(
-                'anjith@upi',
-                AppTextStyles.profileMenuTitle,
-                width: 75,
-              ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const _UpiTile(),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'anjith@upi',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.profileMenuTitle,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppStrings.trOf(context, 'Linked to this account'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bankUpiSub,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const _ActivePill(),
+              ],
             ),
-            Positioned(
-              left: 67,
-              top: 68,
-              child: LabelText(
-                AppStrings.trOf(context, 'Linked to this account'),
-                AppTextStyles.bankUpiSub,
-                width: 107,
-              ),
-            ),
-            Positioned(left: 283, top: 63, child: _ActivePill()),
           ],
         ),
       ),
@@ -659,6 +804,34 @@ class _ActivePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
+    if (isTa) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: const BoxDecoration(
+          color: AppColors.orderTile,
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 4,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: AppColors.kycVerifiedText,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppStrings.trOf(context, 'Active'),
+              style: AppTextStyles.kycPillText,
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       width: 63,
       height: 19,
@@ -709,32 +882,33 @@ class _AddAccountRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: 362,
-        height: 53,
+        constraints: const BoxConstraints(minHeight: 53),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.all(Radius.circular(26)),
         ),
-        child: Stack(
-          children: [
-            const Positioned(
-              left: 78,
-              top: 21,
-              child: Image(
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Image(
                 image: AssetImage('assets/bank/ic_plus.png'),
                 width: 11,
                 height: 11,
               ),
-            ),
-            Positioned(
-              left: 99,
-              top: 14,
-              child: LabelText(
-                AppStrings.trOf(context, 'Add another bank account'),
-                AppTextStyles.bankAdd,
-                width: 185,
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  AppStrings.trOf(context, 'Add another bank account'),
+                  style: AppTextStyles.bankAdd,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -787,11 +961,14 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
         return;
       }
 
-      final List<Map<String, dynamic>> rows =
-          await SupabaseProductApi().getBankDetailsForUsers(ids);
+      final SupabaseProductApi api = SupabaseProductApi();
+      final SellerProfileStore store = SellerProfileStore.instance;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) api.userId = ids.first;
+      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
       if (!mounted) return;
 
-      final SellerProfileStore store = SellerProfileStore.instance;
       store.setBankAccounts(rows);
       setState(() {
         _accounts = rows;
@@ -815,7 +992,13 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
     if (id.isEmpty) return;
     try {
       final SupabaseProductApi api = SupabaseProductApi();
-      if (store.userId.isNotEmpty) api.userId = store.userId;
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
+      if (ids.isNotEmpty) api.userId = ids.first;
       await api.updateActiveBankAccountId(id);
     } on ApiException catch (error) {
       if (mounted) {
@@ -828,24 +1011,23 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
       setState(() => _activeIndex = previous);
       store.setActiveBankIndex(previous);
       _showError(
-        AppStrings.trOf(context, 'Could not update the primary account. Please try again.'),
+        AppStrings.trOf(
+          context,
+          'Could not update the primary account. Please try again.',
+        ),
       );
     }
   }
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   Future<void> _addAccount() async {
     final bool? added = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(
-        builder: (_) => const BankDetaileScreen(addMode: true),
-      ),
+      MaterialPageRoute<bool>(builder: (_) => const AddBankAccountScreen()),
     );
     if (added == true && mounted) await _load();
   }
@@ -877,13 +1059,14 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(AppStrings.trOf(context, 'All bank accounts'), style: AppTextStyles.title),
+          Text(
+            AppStrings.trOf(context, 'All bank accounts'),
+            style: AppTextStyles.title,
+          ),
           const SizedBox(height: 4),
           Text(
             AppStrings.trOf(context, 'Your saved bank details'),
-            style: AppTextStyles.body.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
           if (_loading)
@@ -986,9 +1169,18 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
               ],
             ),
             const SizedBox(height: 10),
-            _detailRow(AppStrings.trOf(context, 'Account number'), _field(row, 'account_number')),
-            _detailRow(AppStrings.trOf(context, 'Account holder'), _field(row, 'account_houlder_name')),
-            _detailRow(AppStrings.trOf(context, 'IFSC'), _field(row, 'IFSC_code')),
+            _detailRow(
+              AppStrings.trOf(context, 'Account number'),
+              _field(row, 'account_number'),
+            ),
+            _detailRow(
+              AppStrings.trOf(context, 'Account holder'),
+              _field(row, 'account_houlder_name'),
+            ),
+            _detailRow(
+              AppStrings.trOf(context, 'IFSC'),
+              _field(row, 'IFSC_code'),
+            ),
           ],
         ),
       ),

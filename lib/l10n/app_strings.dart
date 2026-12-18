@@ -31,8 +31,8 @@ class AppStrings extends InheritedWidget {
   /// Build-method helper: reads the nearest [AppStrings] scope, or falls back
   /// to English when the tree has none (widget tests pump bare `MaterialApp`s).
   static String trOf(BuildContext context, String key) {
-    final AppStrings? scope =
-        context.dependOnInheritedWidgetOfExactType<AppStrings>();
+    final AppStrings? scope = context
+        .dependOnInheritedWidgetOfExactType<AppStrings>();
     return scope?.tr(key) ?? key;
   }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import '../widgets/app_notice.dart';
 
 /// Watches WiFi / mobile-data connectivity and shows a small
 /// "Search for Network" toast the moment the app loses its connection.
@@ -62,16 +63,8 @@ class NetworkService with WidgetsBindingObserver {
   }
 
   void _showOfflineToast() {
-    final ScaffoldMessengerState? messenger = messengerKey.currentState;
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(offlineMessage),
-          duration: Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    final BuildContext? ctx = messengerKey.currentContext;
+    if (ctx == null) return;
+    AppNotice.show(ctx, offlineMessage, type: AppNoticeType.info);
   }
 }

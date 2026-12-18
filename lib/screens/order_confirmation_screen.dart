@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/currency.dart';
+import '../data/order_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_navigation.dart';
@@ -14,12 +16,17 @@ import '../widgets/page_header.dart';
 /// entering a 4-digit pickup code on the pickup-code state (154) — any code is
 /// accepted for now, there is no backend yet. It shows the completed check, the
 /// wallet credit and a simple "Back to orders" pill that returns to the My
-/// Orders tab and marks the order delivered.
+/// Orders tab and keeps the order delivered.
+///
+/// The buyer name, item count and wallet credit come from [order] when the
+/// navigation passes one. Without it the screen stays neutral — it shows
+/// the passed [orderId] (if any) and never invents another order's buyer,
+/// item count or amount (BUG-013).
 ///
 /// Built against a 412x917 artboard, sharing the 154/165 header and segment
 /// tabs. Geometry is measured from the design PNG at 2x.
 class OrderConfirmationScreen extends StatelessWidget {
-  const OrderConfirmationScreen({super.key, this.orderId = '#NX4582'});
+  const OrderConfirmationScreen({super.key, this.orderId = '', this.order});
 
   static const double designWidth = 412;
   static const double designHeight = 917;
@@ -27,6 +34,50 @@ class OrderConfirmationScreen extends StatelessWidget {
 
   /// Order that was completed; "Back to orders" marks it delivered.
   final String orderId;
+
+  /// The completed order, when the flow had it — drives the caption,
+  /// "· N items" reference and the wallet credit.
+  final Order? order;
+
+  /// Reference shown under the check: the order's own id when known.
+  String get _referenceId =>
+      order?.orderId.isNotEmpty == true ? order!.orderId : orderId;
+
+  /// Number of product lines on the completed order, or null when the
+  /// count is unknown (no order, or its lines were never loaded) — the
+  /// reference then omits the count instead of guessing one.
+  int? get _itemCount {
+    final Order? completed = order;
+    if (completed == null || completed.items.isEmpty) return null;
+    return completed.itemCount;
+  }
+
+  /// Amount credited to the wallet, or null when no order was passed.
+  ///
+  /// Mirrors the repository guard: loaded lines price the order from
+  /// [Order.finalTotal]; a bare backend row prices it from the stored
+  /// totals, so the card never credits the delivery charge alone.
+  double? get _walletAmount {
+    final Order? completed = order;
+    if (completed == null) return null;
+    return completed.items.isNotEmpty
+        ? completed.finalTotal
+        : completed.totalAmount + completed.deliveryCharges;
+  }
+
+  String get _amountLabel {
+    final double? amount = _walletAmount;
+    return amount == null ? '\u2014' : formatAmount(amount);
+  }
+
+  /// Buyer that collected the order, or null when unknown.
+  String? get _buyerLabel {
+    final String? name = order?.buyerName;
+    if (name != null && name.isNotEmpty) return name;
+    final String buyerId = order?.buyerId ?? '';
+    if (buyerId.isNotEmpty) return buyerId;
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,36 +98,45 @@ class OrderConfirmationScreen extends StatelessWidget {
                   top: 73,
                   child: PageHeader(title: 'Order Details'),
                 ),
-                const Positioned(left: 22, top: 117, child: _SegmentTabs()),
-                const Positioned(left: 22, top: 201, child: _Divider()),
-                const Positioned(
-                  left: 125,
-                  top: 203.5,
-                  child: _SuccessBadge(),
+                Positioned(
+                  left: 22,
+                  top: 117,
+                  child: _SegmentTabs(
+                    pickupType: order?.pickupType ?? PickupType.buyerPickup,
+                  ),
                 ),
+                const Positioned(left: 22, top: 201, child: _Divider()),
+                const Positioned(left: 125, top: 203.5, child: _SuccessBadge()),
                 const Positioned(
                   left: 0,
                   right: 0,
                   top: 380,
                   child: _OrderCompleted(),
                 ),
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   top: 420,
-                  child: _CollectedCaption(),
+                  child: _CollectedCaption(buyer: _buyerLabel),
                 ),
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   top: 441,
-                  child: _OrderReference(),
+                  child: _OrderReference(
+                    orderId: _referenceId,
+                    itemCount: _itemCount,
+                  ),
                 ),
-                const Positioned(left: 22, top: 477.5, child: _WalletCard()),
+                Positioned(
+                  left: 22,
+                  top: 477.5,
+                  child: _WalletCard(amount: _amountLabel),
+                ),
                 Positioned(
                   left: 22,
                   top: 834,
-                  child: _BackButton(orderId: orderId),
+                  child: _BackButton(orderId: _referenceId),
                 ),
               ],
             ),
@@ -88,10 +148,14 @@ class OrderConfirmationScreen extends StatelessWidget {
 }
 
 class _SegmentTabs extends StatelessWidget {
-  const _SegmentTabs();
+  const _SegmentTabs({required this.pickupType});
+
+  /// The completed order's own fulfilment mode: which half is active.
+  final PickupType pickupType;
 
   @override
   Widget build(BuildContext context) {
+    final bool pickup = pickupType == PickupType.buyerPickup;
     return SizedBox(
       width: 368,
       height: 45,
@@ -107,7 +171,7 @@ class _SegmentTabs extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 4,
+            left: pickup ? 4 : 187,
             top: 4,
             child: Container(
               width: 177,
@@ -117,19 +181,19 @@ class _SegmentTabs extends StatelessWidget {
                 color: AppColors.orderDark,
                 borderRadius: BorderRadius.all(Radius.circular(23)),
               ),
-              child: const Text(
-                'Buyer Pickup',
+              child: Text(
+                pickup ? 'Buyer Pickup' : 'Delivery',
                 style: AppTextStyles.orderSegmentActiveOnDark,
               ),
             ),
           ),
-          const Positioned(
-            left: 238,
+          Positioned(
+            left: pickup ? 238 : 44,
             top: 10,
             child: _Label(
-              'Delivery',
+              pickup ? 'Delivery' : 'Buyer Pickup',
               AppTextStyles.orderSegmentIdle,
-              width: 50,
+              width: pickup ? 50 : 96,
             ),
           ),
         ],
@@ -218,9 +282,7 @@ class _SuccessBadge extends StatelessWidget {
               ),
             ),
           ),
-          Positioned.fill(
-            child: CustomPaint(painter: _CheckPainter()),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _CheckPainter())),
         ],
       ),
     );
@@ -271,15 +333,21 @@ class _OrderCompleted extends StatelessWidget {
 }
 
 class _CollectedCaption extends StatelessWidget {
-  const _CollectedCaption();
+  const _CollectedCaption({required this.buyer});
+
+  /// Buyer credited with collecting the order; null stays neutral.
+  final String? buyer;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final String? name = buyer;
+    return Center(
       child: Text(
-        'Akash Stores collected the order.',
+        name == null || name.isEmpty
+            ? 'Order collected.'
+            : '$name collected the order.',
         textAlign: TextAlign.center,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w400,
           height: 18 / 14,
@@ -292,15 +360,24 @@ class _CollectedCaption extends StatelessWidget {
 }
 
 class _OrderReference extends StatelessWidget {
-  const _OrderReference();
+  const _OrderReference({required this.orderId, required this.itemCount});
+
+  /// Order number; empty when the caller never identified the order.
+  final String orderId;
+
+  /// Product lines it carried; null when the count is unknown.
+  final int? itemCount;
 
   @override
   Widget build(BuildContext context) {
+    if (orderId.isEmpty && itemCount == null) {
+      return const SizedBox.shrink();
+    }
     return Center(
       child: RichText(
         textAlign: TextAlign.center,
-        text: const TextSpan(
-          style: TextStyle(
+        text: TextSpan(
+          style: const TextStyle(
             fontFamily: 'Roboto',
             fontSize: 13,
             fontWeight: FontWeight.w400,
@@ -308,16 +385,23 @@ class _OrderReference extends StatelessWidget {
             color: Color(0xFF7F8078),
           ),
           children: [
-            TextSpan(text: 'Order '),
-            TextSpan(
-              text: '#NX4582',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
-                color: AppColors.orderIdGreen,
+            if (orderId.isNotEmpty) ...<TextSpan>[
+              const TextSpan(text: 'Order '),
+              TextSpan(
+                text: orderId,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                  color: AppColors.orderIdGreen,
+                ),
               ),
-            ),
-            TextSpan(text: ' \u00B7 3 items'),
+            ],
+            if (itemCount != null)
+              TextSpan(
+                text: orderId.isEmpty
+                    ? '$itemCount items'
+                    : ' \u00B7 $itemCount items',
+              ),
           ],
         ),
       ),
@@ -326,7 +410,10 @@ class _OrderReference extends StatelessWidget {
 }
 
 class _WalletCard extends StatelessWidget {
-  const _WalletCard();
+  const _WalletCard({required this.amount});
+
+  /// Credited amount, already formatted (`₹2,840`).
+  final String amount;
 
   @override
   Widget build(BuildContext context) {
@@ -374,12 +461,12 @@ class _WalletCard extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 76,
             top: 34,
             child: Text(
-              '\u20B92,840',
-              style: TextStyle(
+              amount,
+              style: const TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 height: 30 / 26,
@@ -433,8 +520,12 @@ class _BackButton extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // The order is complete and collected at this point: mark it delivered
-      // locally on the way back to the list (no backend yet).
-      onTap: () => goToOrdersRoot(context, completedOrderId: orderId),
+      // locally on the way back to the list. An empty id stamps nothing —
+      // goToOrdersRoot then only navigates.
+      onTap: () => goToOrdersRoot(
+        context,
+        completedOrderId: orderId.isEmpty ? null : orderId,
+      ),
       child: HoverPress.button(
         child: Container(
           width: 368,

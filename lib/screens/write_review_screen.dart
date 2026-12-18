@@ -6,6 +6,7 @@ import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+import '../widgets/app_notice.dart';
 class WriteReviewScreen extends StatefulWidget {
   const WriteReviewScreen({super.key});
 
@@ -61,9 +62,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppNotice.show(context, message);
   }
 
   @override

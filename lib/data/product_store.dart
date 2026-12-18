@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'app_storage.dart';
+import '../services/app_environment.dart';
 
 enum ProductStatus { active, outOfStock, draft }
+
+const int kLowStockThreshold = 5;
 
 extension ProductStatusLabel on ProductStatus {
   String get label {
@@ -97,6 +100,9 @@ class Product {
 
   String get quantityLabel => '$quantity $unit available';
 
+  bool get isLowStock =>
+      status == ProductStatus.active && quantity > 0 && quantity <= kLowStockThreshold;
+
   String get priceLabel {
     final String amount = price == price.roundToDouble()
         ? price.toStringAsFixed(0)
@@ -145,7 +151,12 @@ class Product {
   bool get isLocal => isLocalId(id);
 
   /// Whether [id] belongs to a product saved only on this device.
-  static bool isLocalId(String id) => id.startsWith(localIdPrefix);
+  static bool isLocalId(String id) {
+    if (id.startsWith(localIdPrefix)) return true;
+    // Seeded demo products use P<number> ids; they are local-only.
+    if (RegExp(r'^P\d+$').hasMatch(id)) return true;
+    return false;
+  }
 
   /// Serializes the product for the on-device record
   /// (`StorageKeys.productsKey`).
@@ -373,7 +384,16 @@ class ProductStore extends ChangeNotifier {
     // The record is written in list order (newest first), so restoring at
     // the front keeps that order.
     _products.insertAll(0, restored);
-    if (_products.length + 1 > _nextId) _nextId = _products.length + 1;
+
+    int maxId = 0;
+    for (final product in _products) {
+      if (product.id.startsWith('P')) {
+        final int idNum = int.tryParse(product.id.substring(1)) ?? 0;
+        if (idNum > maxId) maxId = idNum;
+      }
+    }
+    final int nextFromMax = maxId + 1;
+    if (nextFromMax > _nextId) _nextId = nextFromMax;
     notifyListeners();
   }
 
@@ -412,7 +432,17 @@ class ProductStore extends ChangeNotifier {
     _products
       ..clear()
       ..addAll(products);
-    _nextId = _products.length + 1;
+
+    // Fix ID generation: Find the highest ID among products
+    int maxId = 0;
+    for (final product in _products) {
+      if (product.id.startsWith('P')) {
+        final idNum = int.tryParse(product.id.substring(1)) ?? 0;
+        if (idNum > maxId) maxId = idNum;
+      }
+    }
+    _nextId = maxId + 1;
+
     notifyListeners();
     _persist();
   }
@@ -423,6 +453,10 @@ class ProductStore extends ChangeNotifier {
       _products.insert(0, product);
     } else {
       _products[index] = product;
+    }
+    if (product.id.startsWith('P')) {
+      final int idNum = int.tryParse(product.id.substring(1)) ?? 0;
+      if (idNum >= _nextId) _nextId = idNum + 1;
     }
     notifyListeners();
     _persist();
@@ -507,11 +541,12 @@ class ProductStore extends ChangeNotifier {
 /// the same [ProductPhoto] model the add-product flow produces. Does nothing
 /// when the store already has products.
 Future<void> seedDemoProducts() async {
+  if (!AppEnvironment.testOrderReadsEnabled) return;
   final ProductStore store = ProductStore.instance;
   if (store.count > 0) return;
 
   const List<(String, double, String)> demo = <(String, double, String)>[
-    ('Tomatoes', 48, 'assets/products/tomato.jpg'),
+    ('Tomatoes', 50, 'assets/products/tomato.jpg'),
     ('Spinach', 25, 'assets/products/spinach.jpg'),
     ('Carrots', 40, 'assets/products/carrots.jpg'),
   ];

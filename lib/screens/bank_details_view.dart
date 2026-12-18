@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../data/seller_profile_store.dart';
 import '../data/supabase_product_api.dart';
+import '../services/auth_flow.dart';
 import '../l10n/app_strings.dart';
+import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/page_header.dart';
-import 'bank_detaile.dart';
+import 'add_bank_account_screen.dart';
 
+import '../widgets/app_notice.dart';
 class BankDetailsViewScreen extends StatefulWidget {
   const BankDetailsViewScreen({super.key});
 
@@ -33,22 +36,40 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
+    final store = SellerProfileStore.instance;
+    final List<Map<String, dynamic>> localAccounts =
+        List<Map<String, dynamic>>.from(store.bankAccounts);
     try {
-      final api = SupabaseProductApi();
-      api.userId = SellerProfileStore.instance.userId;
+      final List<String> ids = <String>{
+        AuthFlow.instance.firebaseUid ?? '',
+        store.userId,
+      }.where((String id) => id.trim().isNotEmpty).toList();
 
-      final accounts = <Map<String, dynamic>>[];
-      if (SellerProfileStore.instance.userId.isNotEmpty) {
-        final fetched = await api.getBankDetailsForUsers(
-          [SellerProfileStore.instance.userId],
-        );
-        accounts.addAll(fetched);
+      final SupabaseProductApi api = SupabaseProductApi();
+      // Seed the API with the signed-in identity: the Firebase UID may be
+      // the only known id (not yet mirrored in the store).
+      if (ids.isNotEmpty) {
+        api.userId = ids.first;
+      } else if (store.userId.isNotEmpty) {
+        api.userId = store.userId;
       }
 
+      final List<Map<String, dynamic>> fetched = ids.isEmpty
+          ? const <Map<String, dynamic>>[]
+          : await api.getBankDetailsForUsers(ids);
+
       if (!mounted) return;
-      SellerProfileStore.instance.setBankAccounts(accounts);
+      if (fetched.isNotEmpty) {
+        store.setBankAccounts(fetched);
+      } else if (localAccounts.isNotEmpty) {
+        // Keep local saved accounts when remote returns empty.
+        store.setBankAccounts(localAccounts);
+      }
     } catch (_) {
-      // Ignore errors; show empty state.
+      // Keep local accounts on fetch failure.
+      if (localAccounts.isNotEmpty) {
+        store.setBankAccounts(localAccounts);
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -92,9 +113,7 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
       if (mounted) setState(() {});
       if (!mounted) return;
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.trOf(context, 'Bank account removed successfully'))),
-        );
+        AppNotice.show(context, AppStrings.trOf(context, 'Bank account removed successfully'),);
       }
     });
   }
@@ -124,12 +143,15 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
               Positioned(
                 left: 0,
                 top: 73,
-                child: PageHeader(title: AppStrings.trOf(context, 'Bank Details')),
+                child: PageHeader(
+                  title: AppStrings.trOf(context, 'Bank Details'),
+                ),
               ),
 
               if (_isLoading || accounts.isEmpty)
                 Positioned(
                   left: 24,
+                  right: 24,
                   top: 200,
                   child: _EmptyState(),
                 ),
@@ -142,25 +164,23 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
                     width: 364,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: List.generate(
-                        accounts.length,
-                        (index) {
-                          final acc = accounts[index];
-                          final isActive = index == activeIndex;
-return _BankAccountRow(
-                              account: acc,
-                              isActive: isActive,
-                              onTap: () {
-                                SellerProfileStore.instance
-                                    .setActiveBankIndex(index);
-                                setState(() {});
-                              },
-                              onDelete: () {
-                                _deleteBankAccount(index);
-                              },
+                      children: List.generate(accounts.length, (index) {
+                        final acc = accounts[index];
+                        final isActive = index == activeIndex;
+                        return _BankAccountRow(
+                          account: acc,
+                          isActive: isActive,
+                          onTap: () {
+                            SellerProfileStore.instance.setActiveBankIndex(
+                              index,
                             );
-                        },
-                      ),
+                            setState(() {});
+                          },
+                          onDelete: () {
+                            _deleteBankAccount(index);
+                          },
+                        );
+                      }),
                     ),
                   ),
                 ),
@@ -197,7 +217,7 @@ class _EmptyState extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => const BankDetaileScreen(),
+                builder: (_) => const AddBankAccountScreen(),
               ),
             ),
             child: Container(
@@ -267,11 +287,7 @@ class _BankAccountRow extends StatelessWidget {
         child: Stack(
           children: [
             if (isActive)
-              const Positioned(
-                left: 16,
-                top: 12,
-                child: _ActiveBadge(),
-              ),
+              const Positioned(left: 16, top: 12, child: _ActiveBadge()),
             Positioned(
               left: isActive ? 48 : 16,
               top: 20,
@@ -285,7 +301,9 @@ class _BankAccountRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bankName.isNotEmpty ? bankName : AppStrings.trOf(context, 'Bank Account'),
+                    bankName.isNotEmpty
+                        ? bankName
+                        : AppStrings.trOf(context, 'Bank Account'),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -295,10 +313,7 @@ class _BankAccountRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     holderName,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.white70,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                   const SizedBox(height: 6),
                   Row(
