@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'app_storage.dart';
+import '../services/geo_service.dart';
 
 /// Existing seller profile saver typedef.
 /// Kept for compatibility with the rest of the application.
@@ -81,6 +82,7 @@ class SellerProfileStore extends ChangeNotifier {
 
   String _name = defaultName;
   String _mobile = defaultMobile;
+  String _countryCode = 'IN';
   String _email = '';
   String _userId = '';
 
@@ -168,6 +170,27 @@ class SellerProfileStore extends ChangeNotifier {
   String get name => _name;
 
   String get mobile => _mobile;
+  String get countryCode => _countryCode;
+
+  static String countryCodeFromPhone(String? phone) {
+    final String raw = (phone ?? '').trim();
+    final String digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.startsWith('+94') || digits.startsWith('0094') || digits.startsWith('94')) {
+      return 'LK';
+    }
+    if (digits.startsWith('+91') || digits.startsWith('0091') || digits.startsWith('91')) {
+      return 'IN';
+    }
+    // Default to India for existing/local default numbers.
+    return 'IN';
+  }
+
+  void _syncCountryFromMobile() {
+    _countryCode = countryCodeFromPhone(_mobile);
+    try {
+      GeoService.instance.setCountryFromPhone(_mobile);
+    } catch (_) {}
+  }
 
   String get email => _email;
 
@@ -343,6 +366,12 @@ class SellerProfileStore extends ChangeNotifier {
     if (profile.isNotEmpty) {
       _name = _readString(profile, 'name', _name);
       _mobile = _readString(profile, 'mobile', _mobile);
+      _countryCode = _readString(
+        profile,
+        'countryCode',
+        countryCodeFromPhone(_mobile),
+      );
+      _syncCountryFromMobile();
       _email = _readString(profile, 'email', _email);
       _registrationId = _readString(profile, 'registrationId', _registrationId);
 
@@ -468,6 +497,7 @@ class SellerProfileStore extends ChangeNotifier {
     final Map<String, Object?> data = {
       'name': _name,
       'mobile': _mobile,
+      'countryCode': _countryCode,
       'email': _email,
       'businessName': _businessName,
       'businessLocation': _businessLocation,
@@ -546,6 +576,7 @@ class SellerProfileStore extends ChangeNotifier {
   }) {
     _name = name.trim();
     _mobile = mobile.trim();
+    _syncCountryFromMobile();
     _email = email.trim();
 
     if (avatarUrl != null) {
@@ -566,6 +597,7 @@ class SellerProfileStore extends ChangeNotifier {
 
   set mobile(String value) {
     _mobile = value.trim();
+    _syncCountryFromMobile();
 
     notifyListeners();
     _persistSellerProfile();
@@ -586,6 +618,7 @@ class SellerProfileStore extends ChangeNotifier {
   }) {
     _name = name.trim();
     _mobile = phone.trim();
+    _syncCountryFromMobile();
     _businessName = business.trim();
     _businessLocation = location.trim();
     _businessAddress = address.trim();
@@ -773,6 +806,10 @@ class SellerProfileStore extends ChangeNotifier {
   void reset() {
     _name = defaultName;
     _mobile = defaultMobile;
+    _countryCode = 'IN';
+    try {
+      GeoService.instance.setCountryFromPhone(_mobile);
+    } catch (_) {}
     _email = '';
     _avatarUrl = null;
     _userId = '';

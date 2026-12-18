@@ -89,6 +89,8 @@ class _OtpScreenState extends State<OtpScreen> {
   String _code = '';
   bool _verifying = false;
   bool _entered = false;
+  bool _suppressAutoVerify = false;
+  bool _animatingOtpFill = false;
   int _secondsLeft = OtpScreen.resendSeconds;
   Timer? _timer;
 
@@ -106,6 +108,36 @@ class _OtpScreenState extends State<OtpScreen> {
       });
     }
     _startResendCountdown();
+    _maybeAutofillTestOtp();
+  }
+
+  void _maybeAutofillTestOtp() {
+    final String digits = widget.phone.replaceAll(RegExp(r'[^0-9]'), '');
+    // Auto-fill OTP for known test login numbers / test-auth bypass mode.
+    final bool isKnownTestNumber = digits == '913005557887' ||
+        digits == '3005557887' ||
+        digits == '913005551234' ||
+        digits == '3005551234';
+    final bool shouldAutofill =
+        isKnownTestNumber || AppEnvironment.testAuthBypassEnabled;
+    if (!shouldAutofill) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _verifying || _code.isNotEmpty) return;
+      const String testOtp = '123123';
+      _animatingOtpFill = true;
+      for (int i = 1; i <= testOtp.length; i++) {
+        if (!mounted) return;
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (!mounted) return;
+        _suppressAutoVerify = true;
+        _rowKey.currentState?.setText(testOtp.substring(0, i));
+      }
+      if (!mounted) return;
+      setState(() {
+        _animatingOtpFill = false;
+        _code = testOtp;
+      });
+    });
   }
 
   @override
@@ -141,6 +173,11 @@ class _OtpScreenState extends State<OtpScreen> {
   /// required second step.
   void _onOtpChanged(String value) {
     debugPrint('[OTP] Changed: $value');
+    if (_suppressAutoVerify || _animatingOtpFill) {
+      _suppressAutoVerify = false;
+      setState(() => _code = value);
+      return;
+    }
     if (value.length == OtpFieldRow.boxCount && !_verifying) {
       _verify(value);
     } else {

@@ -318,6 +318,8 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   bool _slotHasDocument(_DocumentSlot slot) =>
       _documents.containsKey(slot) || _savedNames.containsKey(slot);
 
+  bool get _isSriLanka => SellerProfileStore.instance.countryCode == 'LK';
+
   /// The honest pill for [slot]: no document -> the upload prompt, a document
   /// picked here but not yet on the server -> the check button (the file is
   /// on this device), and a document that has reached the server -> its real
@@ -393,7 +395,12 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
     if (_saving || _canContinue) return;
     setState(() => _missingWarned = true);
     _showMessage(
-      AppStrings.trOf(context, 'Upload Aadhaar and PAN documents to continue.'),
+      _isSriLanka
+          ? 'Upload NIC and TIN documents to continue.'
+          : AppStrings.trOf(
+              context,
+              'Upload Aadhaar and PAN documents to continue.',
+            ),
     );
   }
 
@@ -423,10 +430,12 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
       if (!mounted) return;
       setState(() => _missingWarned = true);
       _showMessage(
-        AppStrings.trOf(
-          context,
-          'Upload Aadhaar and PAN documents to continue.',
-        ),
+        _isSriLanka
+            ? 'Upload NIC and TIN documents to continue.'
+            : AppStrings.trOf(
+                context,
+                'Upload Aadhaar and PAN documents to continue.',
+              ),
       );
       return;
     }
@@ -456,8 +465,10 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
             );
           }
           final KycDocumentSlot kycSlot = switch (slot) {
-            _DocumentSlot.aadhaar => KycDocumentSlot.aadhaar,
-            _DocumentSlot.pan => KycDocumentSlot.pan,
+            _DocumentSlot.aadhaar =>
+              _isSriLanka ? KycDocumentSlot.nic : KycDocumentSlot.aadhaar,
+            _DocumentSlot.pan =>
+              _isSriLanka ? KycDocumentSlot.tin : KycDocumentSlot.pan,
             _DocumentSlot.business => KycDocumentSlot.business,
           };
           return storage.uploadToCloudinary(
@@ -633,10 +644,9 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 532.94,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.aadhaar)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(
-                      context,
-                      'For individual farmers',
-                    ),
+                    defaultText: SellerProfileStore.instance.countryCode == 'LK'
+                        ? 'National Identity Card'
+                        : AppStrings.trOf(context, 'For individual farmers'),
                     text: _fileNameOf(_DocumentSlot.aadhaar),
                   ),
                 ),
@@ -658,10 +668,9 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 609.81,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.pan)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(
-                      context,
-                      'For businesses / traders',
-                    ),
+                    defaultText: SellerProfileStore.instance.countryCode == 'LK'
+                        ? 'Taxpayer Identification Number'
+                        : AppStrings.trOf(context, 'For businesses / traders'),
                     text: _fileNameOf(_DocumentSlot.pan),
                   ),
                 ),
@@ -982,6 +991,7 @@ class _PillNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
     return Container(
       width: 127,
       height: 27,
@@ -995,7 +1005,7 @@ class _PillNote extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          AppStrings.trOf(context, 'Aadhaar & PAN required'),
+          isLk ? 'NIC & TIN required' : AppStrings.trOf(context, 'Aadhaar & PAN required'),
           style: AppTextStyles.verifyPillNote,
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -1211,8 +1221,11 @@ class _TitleAadhaar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
     return Text(
-      AppStrings.trOf(context, 'Aadhaar card'),
+      isLk
+          ? AppStrings.trOf(context, 'NIC (National Identity Card)')
+          : AppStrings.trOf(context, 'Aadhaar card'),
       style: AppTextStyles.docCardTitle,
     );
   }
@@ -1247,8 +1260,11 @@ class _TitlePan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
     return Text(
-      AppStrings.trOf(context, 'PAN Card'),
+      isLk
+          ? AppStrings.trOf(context, 'TIN Certificate')
+          : AppStrings.trOf(context, 'PAN Card'),
       style: AppTextStyles.docCardTitle,
     );
   }
