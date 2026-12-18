@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/api_config.dart';
@@ -50,22 +51,31 @@ class EdgeApi {
   /// here so its token can never ride along (and so the phone OTP that follows
   /// can't fail with `credential-already-in-use`).
   Future<String?> _idTokenOrNull() async {
-    final FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-    if (user != null && user.isAnonymous) {
-      try {
-        await auth.signOut();
-      } catch (_) {
-        // Best effort — the request below simply goes out anonymously-free.
+    try {
+      if (Firebase.apps.isEmpty) return null;
+      final FirebaseAuth auth = FirebaseAuth.instance;
+      User? user = auth.currentUser;
+      if (user != null && user.isAnonymous) {
+        try {
+          await auth.signOut();
+        } catch (_) {
+          // Best effort — the request below simply goes out anonymously-free.
+        }
+        user = auth.currentUser;
       }
-      user = auth.currentUser;
+      if (user == null) return null;
+      final String? token = await user.getIdToken();
+      if (token == null || token.trim().isEmpty) {
+        throw const ApiException('Your session expired. Please try again.');
+      }
+      return token.trim();
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      // Firebase unavailable (desktop/web/tests) — pre-OTP calls travel
+      // without an Authorization header.
+      return null;
     }
-    if (user == null) return null;
-    final String? token = await user.getIdToken();
-    if (token == null || token.trim().isEmpty) {
-      throw const ApiException('Your session expired. Please try again.');
-    }
-    return token.trim();
   }
 
   /// Drops an anonymous session so the phone OTP that follows creates/returns
@@ -73,6 +83,7 @@ class EdgeApi {
   /// anonymous one (`credential-already-in-use`).
   Future<void> signOutAnonymous() async {
     try {
+      if (Firebase.apps.isEmpty) return;
       final User? user = FirebaseAuth.instance.currentUser;
       if (user != null && user.isAnonymous) {
         await FirebaseAuth.instance.signOut();

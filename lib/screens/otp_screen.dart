@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
@@ -213,21 +214,29 @@ class _OtpScreenState extends State<OtpScreen> {
     // registration id) resolve to this Firebase account.
     // -------------------------------------------------------------------------
     Map<String, dynamic>? link;
+    bool hasFirebase = false;
     try {
-      link = await EdgeApi.instance.linkAccount();
-    } on ApiException catch (error) {
-      // Real error, surfaced: the seller still signs in, but the link will
-      // be retried on the next login.
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(error.message)));
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(error.toString())));
+      hasFirebase = Firebase.apps.isNotEmpty;
+    } catch (_) {
+      hasFirebase = false;
+    }
+    if (hasFirebase) {
+      try {
+        link = await EdgeApi.instance.linkAccount();
+      } on ApiException catch (error) {
+        // Real error, surfaced: the seller still signs in, but the link will
+        // be retried on the next login.
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(error.message)));
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(error.toString())));
+        }
       }
     }
     if (!mounted) return;
@@ -250,6 +259,13 @@ class _OtpScreenState extends State<OtpScreen> {
 
         final String profileUserId =
             (profile?['user_id'] ?? '').toString().trim();
+        final String profileFirebaseUid =
+            (profile?['firebase_uid'] ?? '').toString().trim();
+        final String effectiveUid = firebaseUid.isNotEmpty
+            ? firebaseUid
+            : (profileFirebaseUid.isNotEmpty
+                ? profileFirebaseUid
+                : profileUserId);
 
         // Products are written under the Firebase UID, so keep that as the
         // store's user_id. Profile/bank/KYC rows may live under a legacy
@@ -257,18 +273,28 @@ class _OtpScreenState extends State<OtpScreen> {
         // before the first OTP, so look those up under every candidate.
         final List<String> candidateIds = <String>{
           firebaseUid,
+          profileFirebaseUid,
           profileUserId,
           registrationId,
         }.where((String id) => id.trim().isNotEmpty).toList();
 
         if (profile != null) {
           _populateProfileStore(profile);
+          if (effectiveUid.isNotEmpty && ProductStore.instance.userId != effectiveUid) {
+            ProductStore.instance.userId = effectiveUid;
+            store.userId = effectiveUid;
+            try {
+              await SellerProductRepository().refresh(ProductStore.instance);
+            } catch (_) {
+              // Home still opens with cached products.
+            }
+          }
           // Refresh the cached session display name with the Supabase row.
           SessionStore.instance.startSession(
             phone: firebasePhone ?? widget.phone,
             userName: store.name,
             method: SessionStore.loginMethod,
-            uid: firebaseUid,
+            uid: effectiveUid,
           );
         }
 
@@ -290,9 +316,9 @@ class _OtpScreenState extends State<OtpScreen> {
               await api.getVerificationForUsers(candidateIds);
 
           // Load active bank account ID from seller_profiles
-          if (firebaseUid.isNotEmpty) {
+          if (effectiveUid.isNotEmpty) {
             final activeBankId = await api.getActiveBankAccountId(
-              firebaseUid,
+              effectiveUid,
             );
             store.setActiveBankAccountId(
               activeBankId,
