@@ -1,17 +1,15 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
-import '../data/order_store.dart';
 import '../data/product_store.dart';
-import '../data/seller_order_repository.dart';
 import '../data/seller_profile_store.dart';
 import '../data/seller_product_repository.dart';
 import '../data/session_store.dart';
 import '../data/supabase_product_api.dart';
 import '../data/wallet_store.dart';
-import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 import '../services/onboarding_flow.dart';
@@ -23,52 +21,25 @@ import '../widgets/hover_press.dart';
 import '../widgets/keyboard_aware_canvas.dart';
 import '../widgets/otp_field_row.dart';
 import 'location_confirm_screen.dart';
-import 'location_screen.dart';
 import 'seller_home_screen.dart';
 
-import '../widgets/app_notice.dart';
 /// "Enter OTP" screen — replica of Zeplin "Android Compact - 50".
 ///
 /// Built against a 412x917 artboard. Every offset below is taken straight from
 /// the design, so on a matching device the layout renders 1:1; on shorter or
 /// wider viewports it scales down uniformly instead of overflowing.
 ///
-/// Verification starts as soon as all six digits are typed; the Verify
-/// button stays available as an explicit alternative, but is no longer
-/// required. Verification only continues after [AuthFlow.verifyOtp] confirms
-/// the code with Firebase (or Android auto-retrieves it and
-/// [_routeAfterVerification] fires from the auto-verify handler).
-///
-/// The same screen serves Login and Sign Up. A Sign Up verification writes the
-/// pending `seller_registrations` row *after* the OTP succeeds, then links it
-/// to the Firebase account and opens onboarding.
+/// Nothing here advances on its own: verification only continues after
+/// [AuthFlow.verifyOtp] confirms the code with Firebase (or Android
+/// auto-retrieves it and [_routeAfterVerification] fires from the auto-verify
+/// handler). A verified login always lands on the home page — the onboarding
+/// steps are walked by the sign-up flow instead.
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({
-    super.key,
-    required this.phone,
-    this.isRegistration = false,
-    this.pendingName,
-    this.registrationCreator,
-  });
+  const OtpScreen({super.key, required this.phone});
 
   /// The number the code was sent to, e.g. `+91 9876543210` — shown under
   /// "We've sent a 6-digit code to".
   final String phone;
-
-  /// Whether this OTP belongs to the Sign Up tab.
-  final bool isRegistration;
-
-  /// Name entered on the Sign Up form, saved with the registration row.
-  final String? pendingName;
-
-  /// Test seam: lets widget tests provide the registration row without a
-  /// network. Production uses [SupabaseProductApi.createRegistration].
-  @visibleForTesting
-  final Future<Map<String, dynamic>> Function({
-    required String name,
-    required String phoneE164,
-  })?
-  registrationCreator;
 
   static const double designWidth = 412;
   static const double designHeight = 917;
@@ -133,27 +104,16 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   void _showError(String message) {
-    AppNotice.show(context, message);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Keeps the displayed code in sync and starts verification the moment the
-  /// sixth digit arrives, so the button becomes a convenience rather than a
-  /// required second step.
-  void _onOtpChanged(String value) {
-    debugPrint('[OTP] Changed: $value');
-    if (value.length == OtpFieldRow.boxCount && !_verifying) {
-      _verify(value);
-    } else {
-      setState(() => _code = value);
-    }
-  }
-
-  Future<void> _verify([String? code]) async {
-    final String enteredCode = code ?? _code;
-    if (_verifying || enteredCode.length != OtpFieldRow.boxCount) return;
+  Future<void> _verify() async {
+    if (_verifying || _code.length != OtpFieldRow.boxCount) return;
     FocusScope.of(context).unfocus();
     setState(() => _verifying = true);
-    final String? error = await AuthFlow.instance.verifyOtp(enteredCode);
+    final String? error = await AuthFlow.instance.verifyOtp(_code);
     if (!mounted) return;
     setState(() => _verifying = false);
     if (error != null) {
@@ -173,194 +133,14 @@ class _OtpScreenState extends State<OtpScreen> {
       onCodeSent: () {
         if (!mounted) return;
         setState(_startResendCountdown);
-        AppNotice.show(context, AppStrings.trOf(context, 'New code sent.'));
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(AppStrings.trOf(context, 'New code sent.'))));
       },
       onError: (String message) {
         if (!mounted) return;
         _showError(message);
       },
-    );
-  }
-
-  /// Sign Up: persists the pending registration after the OTP succeeded.
-  ///
-  /// Nothing is written before this point, so an abandoned or failed OTP
-  /// never leaves an unverified `seller_registrations` row behind. A duplicate
-  /// row (409) is reported instead of being silently created again, and the
-  /// phone that Firebase verified must match the one the account was opened
-  /// for.
-  Future<void> _finishRegistration() async {
-    if (_entered) return;
-    _entered = true;
-    AuthFlow.instance.autoVerified = null;
-
-    final String verifiedPhone =
-        AuthFlow.instance.currentUserPhone ?? AuthFlow.instance.e164Phone;
-    final String requestedDigits = AuthFlow.instance.e164Phone.replaceAll(
-      RegExp(r'\D'),
-      '',
-    );
-    final String verifiedDigits = verifiedPhone.replaceAll(RegExp(r'\D'), '');
-    if (requestedDigits.isNotEmpty &&
-        verifiedDigits.isNotEmpty &&
-        requestedDigits != verifiedDigits) {
-      _entered = false;
-      _showError(
-        AppStrings.trOf(
-          context,
-          'The verified phone number does not match your registration number.',
-        ),
-      );
-      await AuthFlow.instance.signOut();
-      return;
-    }
-
-    final String e164 = '+$verifiedDigits';
-    final String name = (widget.pendingName ?? '').trim().isEmpty
-        ? 'Seller'
-        : widget.pendingName!.trim();
-    final SellerProfileStore store = SellerProfileStore.instance;
-
-    // A retry may already have written the row (e.g. the link call timed out).
-    // Reuse it only when it belongs to this same phone; otherwise a second
-    // sign-up on the same device would attach the new seller to the previous
-    // registration.
-    bool reuseStoredRegistration = store.registrationId.trim().isNotEmpty;
-    if (reuseStoredRegistration) {
-      final String storedDigits = store.mobile.replaceAll(RegExp(r'\D'), '');
-      if (storedDigits.isNotEmpty && storedDigits != verifiedDigits) {
-        reuseStoredRegistration = false;
-      }
-    }
-
-    if (!reuseStoredRegistration) {
-      store.reset();
-      try {
-        final Map<String, dynamic> registration =
-            widget.registrationCreator != null
-            ? await widget.registrationCreator!(name: name, phoneE164: e164)
-            : await SupabaseProductApi().createRegistration(
-                name: name,
-                phoneE164: e164,
-              );
-        final String registrationId = (registration['id'] ?? '')
-            .toString()
-            .trim();
-        if (registrationId.isEmpty) {
-          _entered = false;
-          if (mounted) {
-            _showError(
-              AppStrings.trOf(
-                context,
-                'Could not create your account. Please try again.',
-              ),
-            );
-          }
-          return;
-        }
-        store.registrationId = registrationId;
-        store.userId = registrationId;
-      } on ApiException catch (error) {
-        if (error.message.toLowerCase().contains('not configured')) {
-          final String localId = store.registrationId.trim().isNotEmpty
-              ? store.registrationId.trim()
-              : 'local-${DateTime.now().millisecondsSinceEpoch}';
-          store.registrationId = localId;
-          store.userId = localId;
-        } else {
-          _entered = false;
-          if (!mounted) return;
-          _showError(
-            error.statusCode == 409
-                ? AppStrings.trOf(
-                    context,
-                    'This mobile number is already registered. Please log in instead.',
-                  )
-                : error.message,
-          );
-          return;
-        }
-      } catch (_) {
-        _entered = false;
-        if (mounted) {
-          _showError(
-            AppStrings.trOf(
-              context,
-              'Could not create your account. Please check your connection and try again.',
-            ),
-          );
-        }
-        return;
-      }
-    }
-
-    if (!mounted) return;
-    store.save(
-      name: name,
-      mobile: e164,
-      email: '',
-      sellerType: store.sellerType,
-    );
-
-    final String firebaseUid = AuthFlow.instance.firebaseUid ?? '';
-    final String localUserId = AppEnvironment.testAuthBypassEnabled
-        ? store.registrationId.trim()
-        : '';
-
-    // Production: the row just written is linked to the Firebase account that
-    // verified the phone. A failure is surfaced but does not discard the
-    // verified sign-up — the next Login retries the link.
-    if (!AppEnvironment.testAuthBypassEnabled && firebaseUid.isNotEmpty) {
-      try {
-        final Map<String, dynamic> link = await EdgeApi.instance.linkAccount();
-        if (link['registered'] != true) {
-          if (mounted) {
-            _showError(
-              AppStrings.trOf(
-                context,
-                'Account linking failed. Please try again.',
-              ),
-            );
-          }
-        } else {
-          final String linkedId = (link['userId'] ?? '').toString().trim();
-          if (linkedId.isNotEmpty) store.userId = linkedId;
-        }
-      } on ApiException catch (error) {
-        final String msg = error.message.toLowerCase();
-        if (!msg.contains('not configured')) {
-          if (mounted) _showError(error.message);
-        }
-      } catch (_) {
-        if (mounted) {
-          _showError(
-            AppStrings.trOf(
-              context,
-              'Could not finish signing you in. Please try again.',
-            ),
-          );
-        }
-      }
-      if (!mounted) return;
-    }
-
-    final String sellerScopeId = firebaseUid.isNotEmpty
-        ? firebaseUid
-        : localUserId;
-    ProductStore.instance.userId = sellerScopeId;
-    if (sellerScopeId.isNotEmpty) store.userId = sellerScopeId;
-
-    SessionStore.instance.startSession(
-      phone: e164,
-      userName: name,
-      method: SessionStore.signupMethod,
-      uid: firebaseUid,
-      localUserId: localUserId,
-    );
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const Step01LocationScreen()),
-      (Route<dynamic> route) => false,
     );
   }
 
@@ -371,10 +151,6 @@ class _OtpScreenState extends State<OtpScreen> {
   /// Home, so a reinstall never re-asks something already answered.
   Future<void> _routeAfterVerification() async {
     if (_entered) return;
-    if (widget.isRegistration) {
-      await _finishRegistration();
-      return;
-    }
     _entered = true;
     AuthFlow.instance.autoVerified = null;
 
@@ -390,30 +166,17 @@ class _OtpScreenState extends State<OtpScreen> {
     // Get the verified phone number from Firebase Auth (null-safe in tests).
     final String? firebasePhone = AuthFlow.instance.currentUserPhone;
     final String firebaseUid = AuthFlow.instance.firebaseUid ?? '';
-    final String signedInPhone = firebasePhone ?? widget.phone;
 
     // Set the user_id for product queries and all user-scoped lookups. The
     // UID is only written when there is one: an empty value would wipe the
     // pending registration id this device's onboarding writes are keyed by.
-    // A debug test session has no Firebase UID; it uses the local
-    // registration/profile scope recorded separately (never as a UID).
-    final String initialTestUserId = AppEnvironment.testAuthBypassEnabled
-        ? store.registrationId.trim()
-        : '';
-    final String initialScopeId = firebaseUid.isNotEmpty
-        ? firebaseUid
-        : initialTestUserId;
-    ProductStore.instance.userId = initialScopeId;
-    if (firebaseUid.isNotEmpty) {
-      store.userId = firebaseUid;
-    } else if (initialTestUserId.isNotEmpty) {
-      store.userId = initialTestUserId;
-    }
+    ProductStore.instance.userId = firebaseUid;
+    if (firebaseUid.isNotEmpty) store.userId = firebaseUid;
 
     // Retry a location write that failed while offline (marker left by
     // LocationConfirmScreen) — Splash does not re-run on this login path.
     LocationConfirmScreen.retryPendingLocation(
-      uid: initialScopeId,
+      uid: firebaseUid,
       phone: firebasePhone,
     );
 
@@ -423,14 +186,6 @@ class _OtpScreenState extends State<OtpScreen> {
       await SellerProductRepository().refresh(ProductStore.instance);
     } catch (_) {
       // Home still opens with whatever products are cached locally.
-    }
-
-    // And this seller's orders — OrderStore feeds My Orders, Order
-    // Details, the pickup-code state and the confirmation state alike.
-    try {
-      await SellerOrderRepository().refresh(OrderStore.instance);
-    } catch (_) {
-      // Offline login: My Orders keeps whatever it already holds.
     }
 
     // Pull the wallet ledger in the background — Profile reads it later.
@@ -445,11 +200,10 @@ class _OtpScreenState extends State<OtpScreen> {
     // the Supabase lookup so an unreachable backend can never send a login
     // back to onboarding without a reason.
     SessionStore.instance.startSession(
-      phone: signedInPhone,
+      phone: firebasePhone ?? widget.phone,
       userName: store.name,
       method: SessionStore.loginMethod,
       uid: firebaseUid,
-      localUserId: initialTestUserId,
     );
 
     // -------------------------------------------------------------------------
@@ -458,25 +212,30 @@ class _OtpScreenState extends State<OtpScreen> {
     // else's pending registration by typing their number. Runs before the
     // restore below so the rows written during onboarding (keyed by the
     // registration id) resolve to this Firebase account.
-    //
-    // The debug test-auth bypass has no Firebase token and therefore no
-    // identity the server could verify, so it skips this call entirely.
     // -------------------------------------------------------------------------
     Map<String, dynamic>? link;
-    if (!AppEnvironment.testAuthBypassEnabled) {
+    bool hasFirebase = false;
+    try {
+      hasFirebase = Firebase.apps.isNotEmpty;
+    } catch (_) {
+      hasFirebase = false;
+    }
+    if (hasFirebase) {
       try {
         link = await EdgeApi.instance.linkAccount();
       } on ApiException catch (error) {
         // Real error, surfaced: the seller still signs in, but the link will
         // be retried on the next login.
-        final String msg = error.message.toLowerCase();
-        if (mounted && !msg.contains('not configured')) {
-          AppNotice.show(context, error.message);
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(error.message)));
         }
       } catch (error) {
-        final String msg = error.toString().toLowerCase();
-        if (mounted && !msg.contains('not configured')) {
-          AppNotice.show(context, error.toString());
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(error.toString())));
         }
       }
     }
@@ -489,78 +248,24 @@ class _OtpScreenState extends State<OtpScreen> {
     // bank/KYC are checked under every candidate id.
     bool foundAnyRow = false;
     final String registrationId = SellerProfileStore.instance.registrationId;
-    String resolvedTestOwnerId = '';
     if (mounted) {
       try {
         final api = SupabaseProductApi();
         api.userId = firebaseUid.isNotEmpty ? firebaseUid : registrationId;
         final profile = await api.getProfileByPhone(
-          signedInPhone,
+          firebasePhone ?? widget.phone,
           userId: firebaseUid,
         );
 
-        final String profileUserId = (profile?['user_id'] ?? '')
-            .toString()
-            .trim();
-
-        if (AppEnvironment.testAuthBypassEnabled) {
-          // Every local development login needs a local seller scope for
-          // profile/onboarding writes. Any returning account uses the profile
-          // we just matched by its login phone; a pending registration
-          // retained from a previous tester on this device is only a fallback
-          // when that profile does not exist.
-          final String localUserId = profileUserId.isNotEmpty
-              ? profileUserId
-              : registrationId.trim();
-          // Existing products/orders may be keyed either to the seller
-          // profile's legacy UUID or to the Firebase UID saved on that
-          // profile. Read whichever owner id the exact matched profile
-          // declares; it is deliberately kept separate from the local
-          // test-session identity.
-          final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
-              .toString()
-              .trim();
-          final String testOrderSellerId = profile == null
-              ? ''
-              : (profileFirebaseUid.isNotEmpty
-                    ? profileFirebaseUid
-                    : profileUserId);
-          resolvedTestOwnerId = testOrderSellerId;
-          if (localUserId.isNotEmpty) {
-            store.userId = localUserId;
-            // Product/order reads use the matched profile's server owner so a
-            // registered tester sees the rows already stored for their
-            // account, not another seller's.
-            final String resolvedOwnerId = testOrderSellerId.isNotEmpty
-                ? testOrderSellerId
-                : localUserId;
-            ProductStore.instance.userId = resolvedOwnerId;
-            SessionStore.instance.startSession(
-              phone: signedInPhone,
-              userName: store.name,
-              method: SessionStore.loginMethod,
-              localUserId: localUserId,
-              testOrderSellerId: testOrderSellerId,
-            );
-            if (resolvedOwnerId.isNotEmpty) {
-              // The earlier refresh ran before a scope was known.
-              try {
-                await SellerProductRepository().refresh(ProductStore.instance);
-              } catch (_) {
-                // Keep whatever products are already cached.
-              }
-            }
-            if (resolvedOwnerId.isNotEmpty) {
-              // The early refresh happens before the phone-matched profile is
-              // known. Retry after the owner id has been resolved.
-              try {
-                await SellerOrderRepository().refresh(OrderStore.instance);
-              } catch (_) {
-                // Keep whatever orders are already cached.
-              }
-            }
-          }
-        }
+        final String profileUserId =
+            (profile?['user_id'] ?? '').toString().trim();
+        final String profileFirebaseUid =
+            (profile?['firebase_uid'] ?? '').toString().trim();
+        final String effectiveUid = firebaseUid.isNotEmpty
+            ? firebaseUid
+            : (profileFirebaseUid.isNotEmpty
+                ? profileFirebaseUid
+                : profileUserId);
 
         // Products are written under the Firebase UID, so keep that as the
         // store's user_id. Profile/bank/KYC rows may live under a legacy
@@ -568,19 +273,28 @@ class _OtpScreenState extends State<OtpScreen> {
         // before the first OTP, so look those up under every candidate.
         final List<String> candidateIds = <String>{
           firebaseUid,
+          profileFirebaseUid,
           profileUserId,
           registrationId,
-          resolvedTestOwnerId,
         }.where((String id) => id.trim().isNotEmpty).toList();
 
         if (profile != null) {
           _populateProfileStore(profile);
+          if (effectiveUid.isNotEmpty && ProductStore.instance.userId != effectiveUid) {
+            ProductStore.instance.userId = effectiveUid;
+            store.userId = effectiveUid;
+            try {
+              await SellerProductRepository().refresh(ProductStore.instance);
+            } catch (_) {
+              // Home still opens with cached products.
+            }
+          }
           // Refresh the cached session display name with the Supabase row.
           SessionStore.instance.startSession(
             phone: firebasePhone ?? widget.phone,
             userName: store.name,
             method: SessionStore.loginMethod,
-            uid: firebaseUid,
+            uid: effectiveUid,
           );
         }
 
@@ -598,17 +312,17 @@ class _OtpScreenState extends State<OtpScreen> {
           // Publish every row to the store so Profile / Bank screens show
           // the saved account immediately instead of a placeholder.
           store.setBankAccounts(accounts);
-          verificationDetails = await api.getVerificationForUsers(candidateIds);
+          verificationDetails =
+              await api.getVerificationForUsers(candidateIds);
 
           // Load active bank account ID from seller_profiles
-          final String activeBankLookupId = firebaseUid.isNotEmpty
-              ? firebaseUid
-              : resolvedTestOwnerId;
-          if (activeBankLookupId.isNotEmpty) {
+          if (effectiveUid.isNotEmpty) {
             final activeBankId = await api.getActiveBankAccountId(
-              activeBankLookupId,
+              effectiveUid,
             );
-            store.setActiveBankAccountId(activeBankId);
+            store.setActiveBankAccountId(
+              activeBankId,
+            );
           }
         }
 
@@ -618,19 +332,17 @@ class _OtpScreenState extends State<OtpScreen> {
             profile != null && _isPersonalComplete(profile);
         final bool bankComplete =
             bankDetails != null && _isBankComplete(bankDetails);
-        final bool verificationComplete =
-            verificationDetails != null &&
+        final bool verificationComplete = verificationDetails != null &&
             _isVerificationComplete(verificationDetails);
 
         // STEP 01/STEP 02 are not part of setCompletion, so merge them here
         // from the profile row: a saved location means STEP 01 is done, and
         // business details could only have been saved after the seller type
         // was chosen (STEP 02 precedes STEP 03).
-        final bool locationComplete =
-            store.locationComplete ||
+        final bool locationComplete = store.locationComplete ||
             (profile != null && _isLocationComplete(profile));
-        final bool sellerTypeComplete =
-            store.sellerTypeComplete || serverProfileComplete;
+        final bool sellerTypeComplete = store.sellerTypeComplete ||
+            serverProfileComplete;
 
         store.setCompletion(
           profileComplete: serverProfileComplete,
@@ -640,8 +352,7 @@ class _OtpScreenState extends State<OtpScreen> {
         );
         store.setLocationComplete(locationComplete);
         store.setSellerTypeComplete(sellerTypeComplete);
-        foundAnyRow =
-            profile != null ||
+        foundAnyRow = profile != null ||
             bankDetails != null ||
             verificationDetails != null;
       } catch (_) {
@@ -660,8 +371,7 @@ class _OtpScreenState extends State<OtpScreen> {
     // could be read (offline, legacy account with no rows) the home page
     // still opens, exactly like an ordinary login.
     final String linkKind = (link?['kind'] ?? '').toString().trim();
-    final bool resumeOnboarding =
-        foundAnyRow ||
+    final bool resumeOnboarding = foundAnyRow ||
         linkKind == 'registration' ||
         store.locationComplete ||
         store.sellerTypeComplete;
@@ -680,7 +390,9 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['location'] ?? '',
       profile['business_address'] ?? '',
     ];
-    return fields.every((value) => value.toString().trim().isNotEmpty);
+    return fields.every(
+      (value) => value.toString().trim().isNotEmpty,
+    );
   }
 
   /// Determines whether STEP 01 (Location) has been answered: the profile row
@@ -690,7 +402,9 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['location'] ?? '',
       profile['business_address'] ?? '',
     ];
-    return fields.every((value) => value.toString().trim().isNotEmpty);
+    return fields.every(
+      (value) => value.toString().trim().isNotEmpty,
+    );
   }
 
   /// Determines whether the Personal Details section is complete based on
@@ -700,7 +414,9 @@ class _OtpScreenState extends State<OtpScreen> {
       profile['display_name'] ?? '',
       profile['phone_number'] ?? '',
     ];
-    return fields.every((value) => value.toString().trim().isNotEmpty);
+    return fields.every(
+      (value) => value.toString().trim().isNotEmpty,
+    );
   }
 
   /// Determines whether bank details are complete based on required fields.
@@ -711,7 +427,9 @@ class _OtpScreenState extends State<OtpScreen> {
       bank['account_number'] ?? '',
       bank['IFSC_code'] ?? '',
     ];
-    return fields.every((value) => value.toString().trim().isNotEmpty);
+    return fields.every(
+      (value) => value.toString().trim().isNotEmpty,
+    );
   }
 
   /// Determines whether verification/KYC is complete based on at least one
@@ -727,7 +445,9 @@ class _OtpScreenState extends State<OtpScreen> {
       verification['pan_file_name'] ?? '',
       verification['business_file_name'] ?? '',
     ];
-    return fields.any((value) => value.toString().trim().isNotEmpty);
+    return fields.any(
+      (value) => value.toString().trim().isNotEmpty,
+    );
   }
 
   /// Continues on the home page after a verified login. The whole stack is
@@ -747,15 +467,14 @@ class _OtpScreenState extends State<OtpScreen> {
     // The seller's chosen location travels with the profile row: it must be
     // restored, otherwise every screen falls back to a placeholder city and
     // the place picked during login disappears (BUG_SELLER_023).
-    final String location = (profile['location'] ?? '').toString().trim();
-    final String address = (profile['business_address'] ?? '')
-        .toString()
-        .trim();
-    final String business = (profile['business_name'] ?? '').toString().trim();
-    final String sellerTypeStr = (profile['seller_type'] ?? '')
-        .toString()
-        .trim()
-        .toLowerCase();
+    final String location =
+        (profile['location'] ?? '').toString().trim();
+    final String address =
+        (profile['business_address'] ?? '').toString().trim();
+    final String business =
+        (profile['business_name'] ?? '').toString().trim();
+    final String sellerTypeStr =
+        (profile['seller_type'] ?? '').toString().trim().toLowerCase();
     // Set location even when no name exists yet so the address shows up
     // regardless of how far onboarding has progressed.
     SellerProfileStore.instance.setBusinessLocation(
@@ -805,7 +524,7 @@ class _OtpScreenState extends State<OtpScreen> {
             bottom: false,
             child: KeyboardAwareCanvas(
               designWidth: OtpScreen.designWidth,
-              keyboardDesignHeight: 1100,
+              keyboardDesignHeight: 917,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(24, topGap, 24, 132),
                 child: Column(
@@ -821,45 +540,38 @@ class _OtpScreenState extends State<OtpScreen> {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    Text(
-                      AppStrings.trOf(context, 'Enter OTP'),
-                      style: AppTextStyles.title,
-                    ),
+                    Text(AppStrings.trOf(context, 'Enter OTP'), style: AppTextStyles.title),
                     const SizedBox(height: 12),
                     Text(
-                      AppStrings.trOf(
-                        context,
-                        'We\u2019ve sent a 6-digit code to',
-                      ),
+                      AppStrings.trOf(context, 'We\u2019ve sent a 6-digit code to'),
                       style: AppTextStyles.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      maxLines: 1,
                     ),
                     const SizedBox(height: 6),
                     Text(widget.phone, style: AppTextStyles.phone),
-                    if (AppEnvironment.testAuthBypassEnabled) ...[
-                      const SizedBox(height: 14),
-                      const _DemoOtpNotice(),
-                    ],
                     const SizedBox(height: 42),
-                    OtpFieldRow(key: _rowKey, onChanged: _onOtpChanged),
+                    OtpFieldRow(
+                      key: _rowKey,
+                      onChanged: (String value) =>
+                          setState(() => _code = value),
+                    ),
                     const SizedBox(height: 16),
                     Center(
                       child: GestureDetector(
                         key: const Key('otpResendLabel'),
                         behavior: HitTestBehavior.opaque,
                         onTap: _secondsLeft == 0 ? _resend : null,
-                        child: Text(
-                          _secondsLeft > 0
-                              ? '${AppStrings.trOf(context, 'Resent OTP in 00:')}${_secondsLeft.toString().padLeft(2, '0')}'
-                              : AppStrings.trOf(context, 'Resend OTP'),
-                          style: AppTextStyles.resend,
-                        ),
+                          child: Text(
+                            _secondsLeft > 0
+                                ? AppStrings.trOf(context, 'Resent OTP in 00:') +
+                                    '${_secondsLeft.toString().padLeft(2, '0')}'
+                                : AppStrings.trOf(context, 'Resend OTP'),
+                            style: AppTextStyles.resend,
+                          ),
                       ),
                     ),
-                    SizedBox(
-                      height: AppEnvironment.testAuthBypassEnabled ? 24 : 112,
-                    ),
+                    const SizedBox(height: 112),
                     _VerifyButton(
                       enabled: _code.length == OtpFieldRow.boxCount,
                       verifying: _verifying,
@@ -876,35 +588,6 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 }
 
-/// Debug-only hint for the test-auth build. It is deliberately styled as a
-/// development notice and says plainly that the login OTP is not an order
-/// pickup/delivery code, so the two mechanisms are never confused.
-class _DemoOtpNotice extends StatelessWidget {
-  const _DemoOtpNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('demoOtpBanner'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.attentionAmberBg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        'Test build: use ${SessionStore.validOtp} as the app login OTP.\n'
-        'Order pickup and delivery codes are separate.',
-        style: AppTextStyles.subtitle.copyWith(
-          color: AppColors.attentionAmber,
-          fontSize: 11,
-          height: 1.35,
-        ),
-      ),
-    );
-  }
-}
-
 class _VerifyButton extends StatelessWidget {
   const _VerifyButton({
     required this.enabled,
@@ -912,9 +595,8 @@ class _VerifyButton extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Kept as an explicit fallback even though the sixth digit already starts
-  /// verification. Six digits are still required, so a tap never asks Firebase
-  /// to verify a partial code.
+  /// Six digits typed — otherwise the tap would ask Firebase to verify a
+  /// partial code.
   final bool enabled;
 
   final bool verifying;
@@ -945,10 +627,7 @@ class _VerifyButton extends StatelessWidget {
                         color: AppColors.surface,
                       ),
                     )
-                  : Text(
-                      AppStrings.trOf(context, 'Verify'),
-                      style: AppTextStyles.button,
-                    ),
+                  : Text(AppStrings.trOf(context, 'Verify'), style: AppTextStyles.button),
             ),
           ),
         ),
