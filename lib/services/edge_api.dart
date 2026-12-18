@@ -265,4 +265,27 @@ class EdgeApi {
       fallback: 'Could not delete the bank account. Please try again.',
     );
   }
+
+  /// Securely opens one KYC document (`kyc-documents` bucket) owned by the
+  /// caller. The `kyc-document-view` Edge Function verifies the Firebase ID
+  /// token, checks that [documentId] (the Storage object path) belongs to the
+  /// caller's `seller_verify_your_details` row, and returns a short-lived
+  /// signed URL created with the service role. A null return means no signed
+  /// URL was produced; `ApiException` carries 401/403/404/5xx failures.
+  Future<String?> kycDocumentView(String documentId) async {
+    final Map<String, dynamic> response = await _post(
+      'kyc-document-view',
+      <String, dynamic>{'documentId': documentId},
+      fallback: 'Could not open the document. Please try again.',
+    );
+    final String url =
+        (response['url'] ??
+                response['signedUrl'] ??
+                response['signedURL'] ??
+                response['viewUrl'] ??
+                '')
+            .toString()
+            .trim();
+    return url.isEmpty ? null : url;
+  }
 }

@@ -122,4 +122,9 @@ class SalesStore extends ChangeNotifier {
   /// Completion percentage (0-100); 0 when there are no orders yet.
   int get progress =>
       orders == 0 ? 0 : ((complete / orders) * 100).round();
+
+  void clear() {
+    _sales.clear();
+    notifyListeners();
+  }
 }

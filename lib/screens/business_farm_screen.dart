@@ -14,6 +14,7 @@ import '../theme/app_text_styles.dart';
 import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
 
+import '../widgets/app_notice.dart';
 class BusinessFarmScreen extends StatefulWidget {
   const BusinessFarmScreen({super.key});
 
@@ -42,7 +43,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
 
   bool _isEditingCrops = false;
   bool _buyerPickup = true;
-  bool _delivery = true;
+  bool _delivery = false;
 
   final List<String> _allCrops = [
     'Tomatoes',
@@ -186,18 +187,10 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       final (double, double)? hit = await _searchWithFallback(query);
       if (seq != _geocodeSeq || !mounted) return;
       if (hit == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.trOf(
+        AppNotice.show(context, AppStrings.trOf(
                 context,
                 "Couldn't find this address on the map",
-              ),
-            ),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+              ),);
         return;
       }
       final LatLng point = LatLng(hit.$1, hit.$2);
@@ -390,14 +383,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       SellerProfileStore.instance
           .setSelectedCrops(_selectedCrops, forcePersist: true);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(AppStrings.trOf(context, 'Crop selection saved.')),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        AppNotice.show(context, AppStrings.trOf(context, 'Crop selection saved.'));
       }
     }
     setState(() => _isEditingCrops = !_isEditingCrops);
@@ -470,27 +456,13 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     // );
     if (!mounted) return;
 
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(successMessage),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    AppNotice.show(context, successMessage, type: AppNoticeType.success);
   } catch (error) {
     debugPrint('[BusinessFarm] saveBusinessDetails failed: $error');
 
     if (!mounted) return;
 
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    AppNotice.show(context, errorMessage, type: AppNoticeType.error);
     return;
   }
 }
@@ -580,7 +552,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
             ),
           ),
 
-          if (suffix != null) suffix,
+          ?suffix,
         ],
       ),
     );
@@ -627,8 +599,8 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withOpacity(0.08),
-                      Colors.black.withOpacity(0.30),
+                      Colors.white.withValues(alpha: 0.08),
+                      Colors.black.withValues(alpha: 0.30),
                     ],
                   ),
                 ),
@@ -1016,7 +988,7 @@ if (_locationController.text.trim().isNotEmpty)
 
         Switch(
           value: value,
-          activeColor: Colors.green,
+          activeThumbColor: Colors.green,
           onChanged: onChanged,
         ),
       ],

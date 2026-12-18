@@ -184,4 +184,19 @@ void main() {
     // than broken across two lines.
     expect(title.width, greaterThan(252));
   });
+
+  testWidgets('clicking the Payout delayed ticket opens the detail screen', (tester) async {
+    await pumpHelp(tester);
+
+    await tester.tap(find.byKey(const Key('help-tab-tickets')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Payout delayed'), findsOneWidget);
+    await tester.tap(find.text('Payout delayed'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ticket Details'), findsOneWidget);
+    expect(find.text('Status: Pending'), findsOneWidget);
+    expect(find.text('#HS-2026, 3Mar'), findsOneWidget);
+  });
 }

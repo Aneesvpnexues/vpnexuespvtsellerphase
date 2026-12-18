@@ -99,9 +99,32 @@ class SellerProductRepository {
       ProductStore.instance.updateProduct(product);
       return product;
     }
-    final Product updated = await _api.updateProduct(product);
-    ProductStore.instance.updateProduct(updated);
-    return updated;
+
+    final List<String> imageUrls = <String>[
+      ...product.imageUrls
+          .map((String value) => value.trim())
+          .where((String value) => value.isNotEmpty),
+    ];
+    for (final ProductPhoto photo in product.photos.take(5)) {
+      imageUrls.add(await _uploader.upload(photo, userId: product.userId));
+    }
+    final List<String> mergedUrls = imageUrls
+        .where((String value) => value.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
+
+    final Product toSave = product.copyWith(
+      photos: const <ProductPhoto>[],
+      imageUrls: mergedUrls,
+    );
+    final Product updated = await _api.updateProduct(toSave);
+    // Keep the merged image order/content we just saved (avoids backend
+    // response dropping or reordering images after edit).
+    final Product resolved = mergedUrls.isNotEmpty
+        ? updated.copyWith(imageUrls: mergedUrls)
+        : updated;
+    ProductStore.instance.updateProduct(resolved);
+    return resolved;
   }
 
   /// Deletes the row first, then removes its photos from Cloudinary (or the
@@ -127,13 +150,19 @@ class SellerProductRepository {
     // flows clear the store right before this call, and an unreachable
     // backend must never cost the seller their listings.
     store.hydrateFromStorage();
-    if (!ApiConfig.hasSupabaseCredentials) return;
-    final products = await _api.fetchProducts();
-    // Database rows replace their remote copies, while products that only
-    // exist on this device are kept alongside them.
-    store.replaceAll(<Product>[
-      ...store.products.where((Product product) => product.isLocal),
-      ...products,
-    ]);
+    if (!ApiConfig.hasSupabaseCredentials) {
+      return;
+    }
+    try {
+      final products = await _api.fetchProducts();
+      // Database rows replace their remote copies, while products that only
+      // exist on this device are kept alongside them.
+      store.replaceAll(<Product>[
+        ...store.products.where((Product product) => product.isLocal),
+        ...products,
+      ]);
+    } catch (_) {
+      // Keep local/cached products when the remote fetch fails.
+    }
   }
 }
