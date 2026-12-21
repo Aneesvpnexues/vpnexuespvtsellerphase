@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/review_store.dart';
+import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../widgets/hover_press.dart';
@@ -20,58 +22,19 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
   bool _showAll = false;
   final Map<String, String> _replies = <String, String>{};
 
-  static const List<_Review> _seedReviews = <_Review>[
-    _Review(
-      id: 'seed-1',
-      initials: 'AA',
-      name: 'Anand A',
-      rating: 4,
-      date: '17 Mar 2024',
-      timestamp: 1710633600,
-      comment: 'Cabbage and cauliflower were firm and clean.',
-    ),
-    _Review(
-      id: 'seed-2',
-      initials: 'JJ',
-      name: 'Jaya J',
-      rating: 5,
-      date: '11 Mar 2024',
-      timestamp: 1710115200,
-      comment: 'Our shop customers keep asking for this produce.',
-    ),
-    _Review(
-      id: 'seed-3',
-      initials: 'NN',
-      name: 'Naveen N',
-      rating: 5,
-      date: '4 Mar 2024',
-      timestamp: 1709510400,
-      comment: 'Dispatch was quick and the invoice matched the order.',
-    ),
-    _Review(
-      id: 'seed-4',
-      initials: 'KK',
-      name: 'Karthik K',
-      rating: 3,
-      date: '28 Feb 2024',
-      timestamp: 1709078400,
-      comment: 'Produce arrived fresh, though delivery took slightly longer.',
-    ),
-  ];
-
   List<_Review> _allReviews() {
+    final List<ReviewEntry> entries = ReviewStore.instance.allReviews;
     final List<_Review> list = <_Review>[
-      for (int i = 0; i < ReviewStore.instance.reviews.length; i++)
+      for (int i = 0; i < entries.length; i++)
         _Review(
-          id: 'user-$i-${ReviewStore.instance.reviews[i].name}',
-          initials: ReviewStore.instance.reviews[i].initials,
-          name: ReviewStore.instance.reviews[i].name,
-          rating: ReviewStore.instance.reviews[i].rating,
-          date: ReviewStore.instance.reviews[i].date,
+          id: 'user-$i-${entries[i].name}',
+          initials: entries[i].initials,
+          name: entries[i].name,
+          rating: entries[i].rating,
+          date: entries[i].date,
           timestamp: 2000000000 - i,
-          comment: ReviewStore.instance.reviews[i].comment,
+          comment: entries[i].comment,
         ),
-      ..._seedReviews,
     ];
 
     switch (_sort) {
@@ -172,7 +135,11 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
-          listenable: ReviewStore.instance,
+          listenable: Listenable.merge(<Listenable>[
+            ReviewStore.instance,
+            SessionStore.instance,
+            SellerProfileStore.instance,
+          ]),
           builder: (BuildContext context, _) {
             final List<_Review> all = _allReviews();
             final List<_Review> visible =
@@ -190,7 +157,7 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
                         title: AppStrings.trOf(context, 'Review & Ratings'),
                       ),
                       const SizedBox(height: 18),
-                      _RatingSummaryCard(reviews: all),
+                      const _RatingSummaryCard(),
                       const SizedBox(height: 20),
                       Row(
                         children: <Widget>[
@@ -331,230 +298,235 @@ class _HeaderBar extends StatelessWidget {
 // --------------------------------------------------
 
 class _RatingSummaryCard extends StatelessWidget {
-  const _RatingSummaryCard({required this.reviews});
-
-  final List<_Review> reviews;
+  const _RatingSummaryCard();
 
   @override
   Widget build(BuildContext context) {
-    final int totalCount = reviews.length;
-    final double average = totalCount == 0
-        ? 0
-        : reviews.fold<int>(0, (sum, r) => sum + r.rating) / totalCount;
+    return ListenableBuilder(
+      // The seller id comes from the active session/profile, so switching
+      // accounts rebuilds the summary with that account's numbers.
+      listenable: Listenable.merge(<Listenable>[
+        ReviewStore.instance,
+        SessionStore.instance,
+        SellerProfileStore.instance,
+      ]),
+      builder: (BuildContext context, _) {
+        final ReviewStore store = ReviewStore.instance;
+        final int totalCount = store.reviewCount;
+        final double average = store.averageRating;
+        final List<int> starCounts = store.starCounts;
+        final int maxCount =
+            starCounts.fold<int>(0, (a, b) => a > b ? a : b);
 
-    final List<int> starCounts = List<int>.filled(5, 0);
-    for (final _Review review in reviews) {
-      if (review.rating >= 1 && review.rating <= 5) {
-        starCounts[5 - review.rating]++;
-      }
-    }
-
-    final int maxCount = starCounts.fold<int>(0, (a, b) => a > b ? a : b);
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            Color(0xFF0E3E21),
-            Color(0xFF15512B),
-            Color(0xFF1E6337),
-          ],
-        ),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x180B341B),
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: <Widget>[
-            Positioned(
-              right: -45,
-              top: -55,
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: const BoxDecoration(
-                  color: Color(0x1F6CC07F),
-                  shape: BoxShape.circle,
-                ),
-              ),
+        return Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                Color(0xFF0E3E21),
+                Color(0xFF15512B),
+                Color(0xFF1E6337),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    Expanded(
-                      flex: 46,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Text(
-                            AppStrings.trOf(context, 'Average rating'),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFFDCE7DF),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: <Widget>[
-                                Text(
-                                  average.toStringAsFixed(1),
-                                  style: const TextStyle(
-                                    fontSize: 44,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.0,
-                                    letterSpacing: -0.8,
-                                    color: Color(0xFFC9EA6D),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Text(
-                                  '/ 5',
-                                  style: TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFC9EA6D),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Icon(
-                                  Icons.star_rounded,
-                                  color: Color(0xFFC9EA6D),
-                                  size: 28,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            '$totalCount ${AppStrings.trOf(context, 'Reviews')}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFFDCE7DF),
-                            ),
-                          ),
-                        ],
-                      ),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x180B341B),
+                blurRadius: 16,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: <Widget>[
+                Positioned(
+                  right: -45,
+                  top: -55,
+                  child: Container(
+                    width: 170,
+                    height: 170,
+                    decoration: const BoxDecoration(
+                      color: Color(0x1F6CC07F),
+                      shape: BoxShape.circle,
                     ),
-                    Container(
-                      width: 1,
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 4,
-                      ),
-                      color: const Color(0x26FFFFFF),
-                    ),
-                    Expanded(
-                      flex: 54,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List<Widget>.generate(5, (int index) {
-                          final int stars = 5 - index;
-                          final int count = starCounts[index];
-                          final double progress =
-                              maxCount == 0 ? 0.0 : count / maxCount;
-
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4.5),
-                            child: Row(
-                              children: <Widget>[
-                                SizedBox(
-                                  width: 12,
-                                  child: Text(
-                                    '$stars',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        Expanded(
+                          flex: 46,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                AppStrings.trOf(context, 'Average rating'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFFDCE7DF),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 14,
-                                  color: Color(0xFFC9EA6D),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      height: 8,
-                                      color: const Color(0x2BFFFFFF),
-                                      alignment: Alignment.centerLeft,
-                                      child: FractionallySizedBox(
-                                        widthFactor: progress,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFC9EA6D),
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                        ),
+                              ),
+                              const SizedBox(height: 10),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: <Widget>[
+                                    Text(
+                                      average.toStringAsFixed(1),
+                                      style: const TextStyle(
+                                        fontSize: 44,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.0,
+                                        letterSpacing: -0.8,
+                                        color: Color(0xFFC9EA6D),
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 4),
+                                    const Text(
+                                      '/ 5',
+                                      style: TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFC9EA6D),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      color: Color(0xFFC9EA6D),
+                                      size: 28,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 10),
-                                SizedBox(
-                                  width: 34,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: <Widget>[
-                                      if (count > 0) ...<Widget>[
-                                        Icon(
-                                          count > 1
-                                              ? Icons.group_outlined
-                                              : Icons.person_outline,
-                                          size: 13,
-                                          color: const Color(0xFFDCE7DF),
-                                        ),
-                                        const SizedBox(width: 4),
-                                      ],
-                                      Text(
-                                        '$count',
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                '$totalCount ${AppStrings.trOf(context, 'Reviews')}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFFDCE7DF),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          color: const Color(0x26FFFFFF),
+                        ),
+                        Expanded(
+                          flex: 54,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List<Widget>.generate(5, (int index) {
+                              final int stars = 5 - index;
+                              final int count = starCounts[index];
+                              final double progress =
+                                  maxCount == 0 ? 0.0 : count / maxCount;
+
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4.5),
+                                child: Row(
+                                  children: <Widget>[
+                                    SizedBox(
+                                      width: 12,
+                                      child: Text(
+                                        '$stars',
                                         style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.white,
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      size: 14,
+                                      color: Color(0xFFC9EA6D),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          height: 8,
+                                          color: const Color(0x2BFFFFFF),
+                                          alignment: Alignment.centerLeft,
+                                          child: FractionallySizedBox(
+                                            widthFactor: progress,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    const Color(0xFFC9EA6D),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      width: 34,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: <Widget>[
+                                          if (count > 0) ...<Widget>[
+                                            Icon(
+                                              count > 1
+                                                  ? Icons.group_outlined
+                                                  : Icons.person_outline,
+                                              size: 13,
+                                              color: const Color(0xFFDCE7DF),
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          Text(
+                                            '$count',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

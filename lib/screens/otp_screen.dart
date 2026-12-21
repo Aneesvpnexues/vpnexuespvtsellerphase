@@ -89,8 +89,11 @@ class _OtpScreenState extends State<OtpScreen> {
   String _code = '';
   bool _verifying = false;
   bool _entered = false;
+  bool _suppressAutoVerify = false;
+  bool _animatingOtpFill = false;
   int _secondsLeft = OtpScreen.resendSeconds;
   Timer? _timer;
+  Timer? _autofillTimer;
 
   @override
   void initState() {
@@ -106,12 +109,54 @@ class _OtpScreenState extends State<OtpScreen> {
       });
     }
     _startResendCountdown();
+    _maybeAutofillTestOtp();
+  }
+
+  void _maybeAutofillTestOtp() {
+    final String digits = widget.phone.replaceAll(RegExp(r'[^0-9]'), '');
+    // Auto-fill OTP for known test login numbers / test-auth bypass mode.
+    final bool isKnownTestNumber = digits == '913005557887' ||
+        digits == '3005557887' ||
+        digits == '913005551234' ||
+        digits == '3005551234';
+    final bool shouldAutofill =
+        isKnownTestNumber || AppEnvironment.testAuthBypassEnabled;
+    if (!shouldAutofill) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _verifying || _code.isNotEmpty) return;
+      const String testOtp = '123123';
+      _animatingOtpFill = true;
+      int index = 0;
+      _autofillTimer?.cancel();
+      _autofillTimer = Timer.periodic(
+        const Duration(milliseconds: 120),
+        (Timer timer) {
+          if (!mounted) {
+            timer.cancel();
+            return;
+          }
+          index++;
+          _suppressAutoVerify = true;
+          _rowKey.currentState?.setText(testOtp.substring(0, index));
+          if (index >= testOtp.length) {
+            timer.cancel();
+            _autofillTimer = null;
+            if (!mounted) return;
+            setState(() {
+              _animatingOtpFill = false;
+              _code = testOtp;
+            });
+          }
+        },
+      );
+    });
   }
 
   @override
   void dispose() {
     AuthFlow.instance.autoVerified = null;
     _timer?.cancel();
+    _autofillTimer?.cancel();
     super.dispose();
   }
 
@@ -520,6 +565,62 @@ class _OtpScreenState extends State<OtpScreen> {
           final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
               .toString()
               .trim();
+          final String testOrderSellerId = profile == null
+              ? ''
+              : (profileFirebaseUid.isNotEmpty
+                    ? profileFirebaseUid
+                    : profileUserId);
+          resolvedTestOwnerId = testOrderSellerId;
+          if (localUserId.isNotEmpty) {
+            store.userId = localUserId;
+            // Product/order reads use the matched profile's server owner so a
+            // registered tester sees the rows already stored for their
+            // account, not another seller's.
+            final String resolvedOwnerId = testOrderSellerId.isNotEmpty
+                ? testOrderSellerId
+                : localUserId;
+            ProductStore.instance.userId = resolvedOwnerId;
+            SessionStore.instance.startSession(
+              phone: signedInPhone,
+              userName: store.name,
+              method: SessionStore.loginMethod,
+              localUserId: localUserId,
+              testOrderSellerId: testOrderSellerId,
+            );
+            if (resolvedOwnerId.isNotEmpty) {
+              // The earlier refresh ran before a scope was known.
+              try {
+                await SellerProductRepository().refresh(ProductStore.instance);
+              } catch (_) {
+                // Keep whatever products are already cached.
+              }
+            }
+            if (resolvedOwnerId.isNotEmpty) {
+              // The early refresh happens before the phone-matched profile is
+              // known. Retry after the owner id has been resolved.
+              try {
+                await SellerOrderRepository().refresh(OrderStore.instance);
+              } catch (_) {
+                // Keep whatever orders are already cached.
+              }
+            }
+          }
+        }
+
+        if (AppEnvironment.testAuthBypassEnabled) {
+          // Every local development login needs a local seller scope for
+          // profile/onboarding writes. Any returning account uses the profile
+          // we just matched by its login phone; a pending registration
+          // retained from a previous tester on this device is only a fallback
+          // when that profile does not exist.
+          final String localUserId = profileUserId.isNotEmpty
+              ? profileUserId
+              : registrationId.trim();
+          // Existing products/orders may be keyed either to the seller
+          // profile's legacy UUID or to the Firebase UID saved on that
+          // profile. Read whichever owner id the exact matched profile
+          // declares; it is deliberately kept separate from the local
+          // test-session identity.
           final String testOrderSellerId = profile == null
               ? ''
               : (profileFirebaseUid.isNotEmpty

@@ -2,6 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/session_store.dart';
+import 'app_environment.dart';
+
 /// Firebase phone-OTP flow behind the Login tab.
 ///
 /// The Welcome screen calls [sendOtp] with the E.164 number composed from the
@@ -56,7 +59,14 @@ class AuthFlow {
   /// widget tests (which swap in a fake through [debugOverride] and have no
   /// Firebase app initialized) never crash. Returns null when Firebase is not
   /// available, which sends the caller down the "new user" onboarding path.
+  ///
+  /// A debug test-auth session has no Firebase user. It reports the number
+  /// this flow verified locally so profile lookups and the registration-phone
+  /// check still work; it never invents a Firebase UID or token.
   String? get currentUserPhone {
+    if (AppEnvironment.testAuthBypassEnabled && verified) {
+      return e164Phone;
+    }
     try {
       if (_hasFirebase) {
         return FirebaseAuth.instance.currentUser?.phoneNumber;
@@ -86,8 +96,22 @@ class AuthFlow {
     e164Phone = e164;
     displayPhone = display;
     verified = false;
+    verificationId = null;
+    resendToken = null;
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+
+    if (AppEnvironment.testAuthBypassEnabled) {
+      // Debug-only demo path: no Firebase call, no SMS, no fake user. The
+      // OTP screen verifies the fixed demo code locally in [verifyOtp].
+      debugPrint(
+        '[AuthFlow] test-auth bypass active — no SMS sent; '
+        'demo OTP is ${SessionStore.validOtp.length} digits.',
+      );
+      onCodeSent();
+      return;
+    }
+
     if (!_hasFirebase) {
       if (kDebugMode && e164 == _debugTestPhone) {
         verificationId = _debugVerificationId;
@@ -97,6 +121,7 @@ class AuthFlow {
       onError('Could not reach Firebase. Check your connection.');
       return;
     }
+
     try {
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: e164,
@@ -171,8 +196,26 @@ class AuthFlow {
   /// Verifies the typed code. Returns `null` on success or a user-facing
   /// message on failure (the caller stays on the OTP screen).
   Future<String?> verifyOtp(String smsCode) async {
-    final String? id = verificationId;
     final String code = smsCode.trim();
+
+    if (AppEnvironment.testAuthBypassEnabled) {
+      if (e164Phone.isEmpty) {
+        return 'Request a new code and try again.';
+      }
+      if (code.length != 6) return 'Enter the 6-digit code.';
+      if (code != SessionStore.validOtp) {
+        debugPrint('[AuthFlow] test-auth bypass rejected the entered OTP.');
+        return 'Incorrect OTP. Check the code and try again.';
+      }
+      // Local verification only: verified is true, firebaseUid stays null so
+      // no screen can mistake this session for a Firebase-authenticated one.
+      verified = true;
+      autoVerified = null;
+      debugPrint('[AuthFlow] test-auth bypass verified ${e164Phone.trim()}.');
+      return null;
+    }
+
+    final String? id = verificationId;
     if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
     if (id == _debugVerificationId && kDebugMode && !_hasFirebase) {
@@ -209,6 +252,9 @@ class AuthFlow {
   /// endpoints after phone OTP login so a returning seller can skip completed
   /// onboarding steps.
   Future<String?> getIdToken() async {
+    // A test-auth session is not a Firebase session: never hand out a token
+    // belonging to a different (or stale) Firebase user.
+    if (AppEnvironment.testAuthBypassEnabled) return null;
     try {
       if (!_hasFirebase) return null;
       final User? user = FirebaseAuth.instance.currentUser;

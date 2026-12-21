@@ -7,14 +7,28 @@ import '../l10n/app_strings.dart';
 import '../services/geo_service.dart';
 import '../data/currency.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 import '../widgets/hover_press.dart';
-import '../widgets/page_header.dart';
 
 import '../widgets/app_notice.dart';
-/// Wallet page: balance card, period totals, filters and transactions.
-/// Opened from Profile / Business "Wallet & Transactions". Figures come from
-/// [WalletStore] (Supabase `seller_transactions`).
+
+// Design tokens for the Wallet page.
+const Color _wInk = Color(0xFF111B14);
+const Color _wGreen = Color(0xFF1E6B33);
+const Color _wGreenDark = Color(0xFF0F5A2A);
+const Color _wScreenBg = Color(0xFFFAFBF6);
+const Color _wCardBg = Color(0xFFFDFDFB);
+const Color _wCardBorder = Color(0xFFE8EBE3);
+const Color _wGrey = Color(0xFF59655C);
+const Color _wIconTile = Color(0xFFE3F2D1);
+const Color _wPillGreenBg = Color(0xFFE1F4D1);
+const Color _wPillGreyBg = Color(0xFFEAEAEC);
+const Color _wChipOn = Color(0xFF124B23);
+const Color _wChipOffBg = Color(0xFFF4F5EF);
+const Color _wDivider = Color(0xFFE8EBE4);
+
+/// Wallet page: balance card, available / pending summary, filters and
+/// transactions. Opened from Profile / Business "Wallet & Transactions".
+/// Figures come from [WalletStore] (Supabase `seller_transactions`).
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
 
@@ -38,17 +52,70 @@ class _WalletPageState extends State<WalletPage> {
     SellerOrderRepository.instance.refresh(OrderStore.instance);
   }
 
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(19, 0, 20, 0),
+      child: Row(
+        children: [
+          Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            elevation: 2,
+            shadowColor: const Color(0x33000000),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).maybePop(),
+              child: const SizedBox(
+                width: 35,
+                height: 35,
+                child: Icon(Icons.arrow_back, size: 19, color: _wInk),
+              ),
+            ),
+          ),
+          const SizedBox(width: 19),
+          Expanded(
+            child: Text(
+              AppStrings.trOf(context, 'Wallet'),
+              style: const TextStyle(
+                color: _wInk,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Container(
+              width: 18,
+              height: 18,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFD3DCD0), width: 1.3),
+              ),
+              child: const Icon(
+                Icons.currency_rupee_rounded,
+                size: 11,
+                color: Color(0xFFD3DCD0),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.dashboardBg,
+      backgroundColor: _wScreenBg,
       body: SafeArea(
         bottom: false,
-        // ✅ FIX: Added top padding to push the header and content down
         child: Padding(
-          padding: const EdgeInsets.only(top: 24), 
+          padding: const EdgeInsets.only(top: 14),
           child: ListenableBuilder(
-            listenable: Listenable.merge([WalletStore.instance, OrderStore.instance]),
+            listenable:
+                Listenable.merge([WalletStore.instance, OrderStore.instance]),
             builder: (context, _) {
               final WalletPeriod period = WalletStore.instance.period;
               const List<(String, WalletPeriod)> periods = [
@@ -60,49 +127,93 @@ class _WalletPageState extends State<WalletPage> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  const PageHeader(title: 'Wallet'),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: _BalanceCard(
-                      onTransactions: () => _showFullHistory(context, _filter),
-                    ),
+                  _buildHeader(context),
+                  const SizedBox(height: 19),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: _BalanceCard(),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                    child: _PeriodSummary(period: period),
+                  const SizedBox(height: 19),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: _BalanceSummary(),
                   ),
+
+                  // TRANSACTION HISTORY HEADING + VIEW ALL
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Row(
-                        spacing: 4,
-                        children: [
-                          for (final (int, String) f in const [
-                            (0, 'All'),
-                            (1, 'Credited'),
-                            (2, 'Withdrawn'),
-                          ])
-                            Expanded(
-                              child: _Chip(
-                                label: AppStrings.trOf(context, f.$2),
-                                selected: _filter == f.$1,
-                                onTap: () => setState(() => _filter = f.$1),
-                              ),
+                    padding: const EdgeInsets.fromLTRB(17, 18, 19, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            AppStrings.trOf(context, 'Transaction History'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _wInk,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
+                        GestureDetector(
+                          key: const ValueKey<String>(
+                              'wallet-transactions-button'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _showFullHistory(context, _filter),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                AppStrings.trOf(context, 'View All'),
+                                style: const TextStyle(
+                                  color: _wGreen,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 12,
+                                color: _wGreen,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  // FILTER CHIPS
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 22, 24, 0),
+                    child: Row(
+                      spacing: 11,
+                      children: [
+                        for (final (int, String, int) f in const [
+                          (0, 'All', 101),
+                          (1, 'Credited', 112),
+                          (2, 'Withdrawn', 125),
+                        ])
+                          Expanded(
+                            flex: f.$3,
+                            child: _FilterChip(
+                              label: AppStrings.trOf(context, f.$2),
+                              selected: _filter == f.$1,
+                              onTap: () => setState(() => _filter = f.$1),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // PERIOD CHIPS
                   SizedBox(
-                    height: 60,
+                    height: 52,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      padding: const EdgeInsets.fromLTRB(26, 10, 20, 10),
                       children: [
                         for (final (String, WalletPeriod) p in periods)
                           Padding(
@@ -116,8 +227,9 @@ class _WalletPageState extends State<WalletPage> {
                       ],
                     ),
                   ),
+
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     child: _TransactionsCard(
                       filter: _filter,
                       period: period,
@@ -154,34 +266,39 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
-/// Balance card: gradient, decorative circles, balance, pending-orders pill
-/// and the Withdraw / Transactions actions.
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.onTransactions});
+/// Available balance and pending (orders in progress) figures, shared by the
+/// balance card and the summary panel.
+(double, double) _walletFigures() {
+  final WalletStore store = WalletStore.instance;
+  final bool hasLedger = store.txns.isNotEmpty;
+  final double balance = hasLedger
+      ? store.withdrawalBalance
+      : OrderStore.instance.deliveredSalesForPeriod(null);
+  final double pending = OrderStore.instance.orders.fold<double>(0.0, (
+    double sum,
+    Order order,
+  ) {
+    final OrderStatus status =
+        OrderStore.instance.statusOf(order.orderId, fallback: order.status);
+    final bool isPending = status == OrderStatus.pending ||
+        status == OrderStatus.accepted ||
+        status == OrderStatus.confirmed;
+    return isPending ? sum + order.totalAmount : sum;
+  });
+  return (balance, pending);
+}
 
-  final VoidCallback onTransactions;
+/// Balance card: gradient, decorative arc, balance and the Withdraw action.
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard();
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([WalletStore.instance, GeoService.instance, OrderStore.instance]),
+      listenable: Listenable.merge(
+          [WalletStore.instance, GeoService.instance, OrderStore.instance]),
       builder: (context, _) {
-        final WalletStore store = WalletStore.instance;
-        final bool hasLedger = store.txns.isNotEmpty;
-        final double balance = hasLedger
-            ? store.withdrawalBalance
-            : OrderStore.instance.deliveredSalesForPeriod(null);
-        final double pending = OrderStore.instance.orders.fold<double>(0.0, (
-          double sum,
-          Order order,
-        ) {
-          final OrderStatus status =
-              OrderStore.instance.statusOf(order.orderId, fallback: order.status);
-          final bool isPending = status == OrderStatus.pending ||
-              status == OrderStatus.accepted ||
-              status == OrderStatus.confirmed;
-          return isPending ? sum + order.totalAmount : sum;
-        });
+        final (double balance, double _) = _walletFigures();
         final String code = GeoService.instance.countryCode ?? '';
         return Container(
           decoration: BoxDecoration(
@@ -190,94 +307,76 @@ class _BalanceCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.balanceCardStart,
-                AppColors.balanceCardMid,
-                AppColors.balanceCardEnd,
+                Color(0xFF3A7548),
+                Color(0xFF236238),
+                Color(0xFF0E4D22),
               ],
             ),
             boxShadow: const [
-              BoxShadow(color: Color(0x33103A22), blurRadius: 24, offset: Offset(0, 12)),
+              BoxShadow(
+                color: Color(0x22103A22),
+                blurRadius: 16,
+                offset: Offset(0, 8),
+              ),
             ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
             child: Stack(
               children: [
-                const Positioned(right: -60, top: -70, child: _Circle(200, AppColors.walletCardDecor)),
-                const Positioned(right: 40, bottom: -90, child: _Circle(140, Color(0x1AFFFFFF))),
+                // Large soft circle: its lower edge forms the curve in the
+                // top-right of the design.
+                const Positioned(
+                  right: -124,
+                  top: -308,
+                  child: _Circle(400, Color(0x1FFFFFFF)),
+                ),
                 Padding(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        spacing: 8,
-                        children: [
-                          const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.balanceSoft),
-                          Flexible(
-                            child: Text(
-                              AppStrings.trOf(context, 'Available balance (all-time)'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.balanceLabel.copyWith(color: AppColors.balanceSoft),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
+                      Padding(
+                        padding: const EdgeInsets.only(left: 3),
                         child: Text(
-                          formatCurrency(balance, countryCode: code),
-                          style: AppTextStyles.balanceAmount,
+                          AppStrings.trOf(context, 'Available Balance'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFD3E8C2),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                      if (pending > 0) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: const Color(0x26FFFFFF),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            '${formatCurrency(pending, countryCode: code)} more coming '
-                            'from orders in prog.',
-                            style: AppTextStyles.balanceSub.copyWith(color: AppColors.balanceSoft),
+                            formatCurrency(balance, countryCode: code),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 20),
-                      Row(
-                        spacing: 12,
-                        children: [
-                          Expanded(
-                            child: _CardButton(
-                              icon: Icons.north_east,
-                              label: AppStrings.trOf(context, 'Withdraw'),
-                              background: AppColors.limeAccent,
-                              foreground: AppColors.withdrawText,
-                              onTap: () {
-                                AppNotice.show(
-                                  context,
-                                  AppStrings.trOf(context, 'Withdrawals coming soon'),
-                                  type: AppNoticeType.info,
-                                  duration: const Duration(seconds: 2),
-                                );
-                              },
-                            ),
-                          ),
-                          Expanded(
-                            child: _CardButton(
-                              key: const ValueKey<String>('wallet-transactions-button'),
-                              icon: Icons.receipt_long_rounded,
-                              label: AppStrings.trOf(context, 'Transactions'),
-                              background: AppColors.transactionsBtnSoft,
-                              foreground: AppColors.surface,
-                              onTap: onTransactions,
-                            ),
-                          ),
-                        ],
+                      ),
+                      const SizedBox(height: 28),
+                      _WithdrawButton(
+                        onTap: () {
+                          AppNotice.show(
+                            context,
+                            AppStrings.trOf(
+                                context, 'Withdrawals coming soon'),
+                            type: AppNoticeType.info,
+                            duration: const Duration(seconds: 2),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -299,26 +398,16 @@ class _Circle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }
 
-class _CardButton extends StatelessWidget {
-  const _CardButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.background,
-    required this.foreground,
-    required this.onTap,
-  });
+/// White pill "Withdraw" button inside the balance card.
+class _WithdrawButton extends StatelessWidget {
+  const _WithdrawButton({required this.onTap});
 
-  final IconData icon;
-  final String label;
-  final Color background;
-  final Color foreground;
   final VoidCallback onTap;
 
   @override
@@ -328,21 +417,28 @@ class _CardButton extends StatelessWidget {
       onTap: onTap,
       child: HoverPress.button(
         child: Container(
-          height: 48,
-          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(24)),
+          height: 45,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(23),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 8,
             children: [
-              Icon(icon, size: 18, color: foreground),
+              const Icon(Icons.north_east, size: 17, color: _wGreenDark),
+              const SizedBox(width: 12),
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
                   child: Text(
-                    label,
+                    AppStrings.trOf(context, 'Withdraw'),
                     maxLines: 1,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: foreground),
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: _wGreenDark,
+                    ),
                   ),
                 ),
               ),
@@ -354,88 +450,187 @@ class _CardButton extends StatelessWidget {
   }
 }
 
-/// Credited / withdrawn totals for the selected period.
-class _PeriodSummary extends StatelessWidget {
-  const _PeriodSummary({required this.period});
+/// Panel under the balance card: available and pending balance side by side.
+class _BalanceSummary extends StatelessWidget {
+  const _BalanceSummary();
 
-  final WalletPeriod period;
-
-  static double _sum(List<Map<String, dynamic>> rows) {
-    double total = 0;
-    for (final Map<String, dynamic> row in rows) {
-      final Object? v = row['amount'];
-      total += v is num ? v.toDouble() : double.tryParse((v ?? '').toString()) ?? 0;
-    }
-    return total;
+  Widget _stat(
+    BuildContext context, {
+    required Widget badge,
+    required double badgeGap,
+    required String amount,
+    required String label,
+  }) {
+    return Row(
+      children: [
+        badge,
+        SizedBox(width: badgeGap),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  amount,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: _wInk,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(color: _wGrey, fontSize: 11.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([WalletStore.instance, OrderStore.instance, GeoService.instance]),
+      listenable: Listenable.merge(
+          [WalletStore.instance, OrderStore.instance, GeoService.instance]),
       builder: (context, _) {
-        final List<Map<String, dynamic>> credited =
-            WalletStore.instance.transactionsIn(period, filter: 1);
-        final double credit = _sum(
-          credited.isNotEmpty ? credited : _TransactionsCard._fallbackFromOrders(period, 1),
-        );
-        final double debit = _sum(WalletStore.instance.transactionsIn(period, filter: 2));
+        final (double balance, double pending) = _walletFigures();
         final String code = GeoService.instance.countryCode ?? '';
-        Widget tile(IconData icon, Color tile, Color ink, String label, double v) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 4))],
-            ),
-            child: Row(
-              spacing: 10,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, size: 18, color: ink),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: const TextStyle(fontSize: 11, color: AppColors.listSubtitle)),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          formatCurrency(v, countryCode: code),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+        return Container(
+          height: 76,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F5EA),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: const Color(0xFFE3E8DC), width: 1.2),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 195,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 30, right: 8),
+                  child: _stat(
+                    context,
+                    badge: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: const BoxDecoration(
+                        color: _wGreen,
+                        shape: BoxShape.circle,
                       ),
-                    ],
+                      child: const Icon(Icons.check,
+                          size: 13, color: Colors.white),
+                    ),
+                    badgeGap: 14,
+                    amount: formatCurrency(balance, countryCode: code),
+                    label: AppStrings.trOf(context, 'Available Balance'),
                   ),
                 ),
-              ],
-            ),
+              ),
+              Container(
+                width: 1.5,
+                height: 45,
+                color: const Color(0xFFDDE3D6),
+              ),
+              Expanded(
+                flex: 176,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 29, right: 10),
+                  child: _stat(
+                    context,
+                    badge: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFF1D1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.schedule,
+                        size: 22,
+                        color: Color(0xFFD97706),
+                      ),
+                    ),
+                    badgeGap: 10,
+                    amount: formatCurrency(pending, countryCode: code),
+                    label: AppStrings.trOf(context, 'Pending Balance'),
+                  ),
+                ),
+              ),
+            ],
           ),
-        );
-        return Row(
-          spacing: 12,
-          children: [
-            tile(Icons.south_west, AppColors.listIconTile, AppColors.walletCredit,
-                AppStrings.trOf(context, 'Credited'), credit),
-            tile(Icons.north_east, AppColors.logoutTile, AppColors.logoutInk,
-                AppStrings.trOf(context, 'Withdrawn'), debit),
-          ],
         );
       },
     );
   }
 }
 
-/// Wallet filter chip; width comes from its parent so labels stay aligned.
+/// All / Credited / Withdrawn filter pill.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: HoverPress.chip(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 37,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? _wChipOn : _wChipOffBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: selected ? _wChipOn : const Color(0xFFE6E9E1),
+                width: 1.2,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? Colors.white : const Color(0xFF3C4A40),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Period chip (Today / Weekly / Monthly / Yearly).
 class _Chip extends StatelessWidget {
   const _Chip({
     required this.label,
@@ -458,25 +653,26 @@ class _Chip extends StatelessWidget {
         child: HoverPress.chip(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.chipActive
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: selected
-                  ? const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))]
-                  : null,
+              color: selected ? const Color(0xFFDFEFC8) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: selected ? const Color(0xFFDFEFC8) : _wCardBorder,
+                width: 1.2,
+              ),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
-                style: selected
-                    ? AppTextStyles.chipActiveLabel
-                    : AppTextStyles.chipLabel.copyWith(color: AppColors.tabUnselectedText),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? _wGreen : const Color(0xFF3C4A40),
+                ),
               ),
             ),
           ),
@@ -486,8 +682,8 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Period-filtered transaction list; the balance-card Transactions button
-/// opens the complete all-time history in a scrollable sheet.
+/// Period-filtered transaction list; the "View All" link opens the complete
+/// all-time history in a scrollable sheet.
 class _TransactionsCard extends StatelessWidget {
   const _TransactionsCard({
     required this.filter,
@@ -508,17 +704,16 @@ class _TransactionsCard extends StatelessWidget {
     return '${date.day} ${_months[date.month - 1]} ${date.year}';
   }
 
-  static String _displayTitle(Map<String, dynamic> row) {
+  /// The order id of a ledger row: the `order_id` column, or the id embedded
+  /// in an "Order <id> completed" title.
+  static String _orderIdOf(Map<String, dynamic> row) {
+    final String id = (row['order_id'] ?? '').toString().trim();
+    if (id.isNotEmpty) return id;
     final String raw = (row['title'] ?? '').toString().trim();
-    final String orderId = (row['order_id'] ?? '').toString().trim();
-    if (orderId.isNotEmpty) {
-      return 'Order $orderId';
-    }
     final RegExpMatch? match =
-        RegExp(r'^(Order\s+.+?)\s+completed$', caseSensitive: false)
+        RegExp(r'^Order\s+(.+?)\s+completed$', caseSensitive: false)
             .firstMatch(raw);
-    if (match != null) return match.group(1)!.trim();
-    return raw;
+    return match?.group(1)?.trim() ?? '';
   }
 
   static _Txn _txnFromRow(Map<String, dynamic> row) {
@@ -526,49 +721,81 @@ class _TransactionsCard extends StatelessWidget {
     final double amount = row['amount'] is num
         ? (row['amount'] as num).toDouble()
         : double.tryParse((row['amount'] ?? '').toString()) ?? 0;
-    final String amountStr = '${credit ? '+' : '-'}${formatCurrency(amount)}';
+    final String amountStr =
+        '${credit ? '+' : '-'} ${formatCurrency(amount)}';
+
+    final String orderId = _orderIdOf(row);
+    final String rawTitle = (row['title'] ?? '').toString().trim();
+    final String title = orderId.isNotEmpty
+        ? 'Order Payment'
+        : (rawTitle.isNotEmpty
+            ? rawTitle
+            : (credit ? 'Order Payment' : 'Withdrawal'));
+
+    final String date = _formatDate(row['created_at']);
+    String ref = '';
+    if (orderId.isNotEmpty) {
+      ref = '#$orderId';
+    } else {
+      final String r = (row['reference'] ?? row['ref'] ?? '').toString().trim();
+      if (r.isNotEmpty) ref = 'Ref: $r';
+    }
+    final String subtitle =
+        ref.isEmpty ? date : (date.isEmpty ? ref : '$date • $ref');
+
     return _Txn(
-      icon: credit ? Icons.south_west : Icons.north_east,
-      tileColor: credit ? AppColors.listIconTile : AppColors.logoutTile,
-      ink: credit ? AppColors.walletCredit : AppColors.logoutInk,
-      title: _displayTitle(row),
-      date: _formatDate(row['created_at']),
+      icon: credit ? Icons.arrow_downward : Icons.north_east,
+      tileColor: _wIconTile,
+      ink: _wGreen,
+      title: title,
+      subtitle: subtitle,
       amount: amountStr,
       credit: credit,
+      status: credit ? 'Credited' : 'Processed',
     );
   }
 
   /// Delivered orders as credits when the ledger is empty. A null [period]
   /// returns all-time rows (used by the history sheet).
-  static List<Map<String, dynamic>> _fallbackFromOrders(WalletPeriod? period, int filter) {
+  static List<Map<String, dynamic>> _fallbackFromOrders(
+      WalletPeriod? period, int filter) {
     if (filter == 2) return const <Map<String, dynamic>>[];
     final DateTime now = DateTime.now();
     final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
     for (final Order order in OrderStore.instance.orders) {
-      final OrderStatus status = OrderStore.instance.statusOf(order.orderId, fallback: order.status);
+      final OrderStatus status =
+          OrderStore.instance.statusOf(order.orderId, fallback: order.status);
       if (status != OrderStatus.delivered) continue;
-      final DateTime? when = order.deliveredAt ?? order.updatedAt ?? order.createdAt;
+      final DateTime? when =
+          order.deliveredAt ?? order.updatedAt ?? order.createdAt;
       if (when != null && period != null) {
         final DateTime local = when.toLocal();
         final bool inPeriod = switch (period) {
-          WalletPeriod.today => !local.isBefore(DateTime(now.year, now.month, now.day)),
-          WalletPeriod.week => !local.isBefore(DateTime(now.year, now.month, now.day - (now.weekday - 1))),
-          WalletPeriod.month => local.year == now.year && local.month == now.month,
+          WalletPeriod.today =>
+            !local.isBefore(DateTime(now.year, now.month, now.day)),
+          WalletPeriod.week => !local.isBefore(
+              DateTime(now.year, now.month, now.day - (now.weekday - 1))),
+          WalletPeriod.month =>
+            local.year == now.year && local.month == now.month,
           WalletPeriod.year => local.year == now.year,
         };
         if (!inPeriod) continue;
       }
       out.add(<String, dynamic>{
         'type': 'credit',
-        'amount': order.items.isNotEmpty ? order.finalTotal : (order.totalAmount + order.deliveryCharges),
+        'amount': order.items.isNotEmpty
+            ? order.finalTotal
+            : (order.totalAmount + order.deliveryCharges),
         'title': 'Order ${order.orderId}',
         'order_id': order.orderId,
         'created_at': when?.toUtc().toIso8601String(),
       });
     }
     out.sort((a, b) {
-      final DateTime da = DateTime.tryParse((a['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final DateTime db = DateTime.tryParse((b['created_at'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime da = DateTime.tryParse((a['created_at'] ?? '').toString()) ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime db = DateTime.tryParse((b['created_at'] ?? '').toString()) ??
+          DateTime.fromMillisecondsSinceEpoch(0);
       return db.compareTo(da);
     });
     return out;
@@ -583,31 +810,18 @@ class _TransactionsCard extends StatelessWidget {
             WalletStore.instance.transactionsIn(period, filter: filter);
         final List<Map<String, dynamic>> rows =
             ledger.isNotEmpty ? ledger : _fallbackFromOrders(period, filter);
-        final List<_Txn> visible = rows.map(_txnFromRow).toList(growable: false);
+        final List<_Txn> visible =
+            rows.map(_txnFromRow).toList(growable: false);
         return Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-          decoration: const BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.all(Radius.circular(24)),
-            boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 4))],
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+          decoration: BoxDecoration(
+            color: _wCardBg,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: _wCardBorder, width: 1.2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      AppStrings.trOf(context, 'Transactions'),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
               if (visible.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 36),
@@ -615,7 +829,8 @@ class _TransactionsCard extends StatelessWidget {
                     child: Column(
                       spacing: 10,
                       children: [
-                        const Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.listSubtitle),
+                        const Icon(Icons.receipt_long_outlined,
+                            size: 40, color: AppColors.listSubtitle),
                         Text(
                           AppStrings.trOf(context, 'No transactions yet'),
                           textAlign: TextAlign.center,
@@ -652,13 +867,16 @@ class _TransactionsHistorySheet extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([WalletStore.instance, OrderStore.instance]),
       builder: (context, _) {
-        final List<Map<String, dynamic>> rows = WalletStore.instance.transactionsFor(filter);
-        final List<Map<String, dynamic>> effectiveRows =
-            rows.isNotEmpty ? rows : _TransactionsCard._fallbackFromOrders(null, filter);
-        final List<_Txn> transactions =
-            effectiveRows.map(_TransactionsCard._txnFromRow).toList(growable: false);
+        final List<Map<String, dynamic>> rows =
+            WalletStore.instance.transactionsFor(filter);
+        final List<Map<String, dynamic>> effectiveRows = rows.isNotEmpty
+            ? rows
+            : _TransactionsCard._fallbackFromOrders(null, filter);
+        final List<_Txn> transactions = effectiveRows
+            .map(_TransactionsCard._txnFromRow)
+            .toList(growable: false);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -674,30 +892,32 @@ class _TransactionsHistorySheet extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                AppStrings.trOf(context, 'Transactions'),
+                AppStrings.trOf(context, 'Transaction History'),
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: _wInk,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 AppStrings.trOf(context, 'Full transaction history'),
-                style: const TextStyle(fontSize: 13, color: AppColors.listSubtitle),
+                style: const TextStyle(fontSize: 12, color: _wGrey),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Expanded(
                 child: transactions.isEmpty
                     ? Center(
                         child: Text(
                           AppStrings.trOf(context, 'No transactions yet'),
-                          style: const TextStyle(fontSize: 13, color: AppColors.listSubtitle),
+                          style: const TextStyle(
+                              fontSize: 13, color: AppColors.listSubtitle),
                         ),
                       )
                     : ListView.separated(
                         itemCount: transactions.length,
-                        itemBuilder: (context, index) => _TxnRow(txn: transactions[index]),
+                        itemBuilder: (context, index) =>
+                            _TxnRow(txn: transactions[index]),
                         separatorBuilder: (context, index) => const _Divider(),
                       ),
               ),
@@ -716,18 +936,20 @@ class _Txn {
     required this.tileColor,
     required this.ink,
     required this.title,
-    required this.date,
+    required this.subtitle,
     required this.amount,
     required this.credit,
+    required this.status,
   });
 
   final IconData icon;
   final Color tileColor;
   final Color ink;
   final String title;
-  final String date;
+  final String subtitle;
   final String amount;
   final bool credit;
+  final String status;
 }
 
 class _TxnRow extends StatelessWidget {
@@ -737,55 +959,81 @@ class _TxnRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 64),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: txn.tileColor,
-              borderRadius: BorderRadius.circular(14),
+              shape: BoxShape.circle,
             ),
-            child: Icon(txn.icon, size: 19, color: txn.ink),
+            child: Icon(txn.icon, size: 20, color: txn.ink),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  txn.title,
+                  AppStrings.trOf(context, txn.title),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: _wInk,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
-                  txn.date,
+                  txn.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppColors.listSubtitle),
+                  style: const TextStyle(fontSize: 11.5, color: _wGrey),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            txn.amount,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: txn.credit ? AppColors.walletCredit : AppColors.textPrimary,
-            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                txn.amount,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: txn.credit ? const Color(0xFF2A7A3C) : _wInk,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: 21,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: txn.credit ? _wPillGreenBg : _wPillGreyBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  AppStrings.trOf(context, txn.status),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: txn.credit ? _wGreen : const Color(0xFF3C4540),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -798,6 +1046,6 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(height: 1, child: ColoredBox(color: AppColors.listDivider));
+    return const SizedBox(height: 1.2, child: ColoredBox(color: _wDivider));
   }
 }

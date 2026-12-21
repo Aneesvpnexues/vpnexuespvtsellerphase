@@ -821,7 +821,10 @@ class _Subtitle extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.center,
       child: Text(
-        AppStrings.trOf(context, 'Let\u2019s grow together.\nSell fresh. Reach further.'),
+        AppStrings.trOf(
+          context,
+          'Let\u2019s grow together.\nSell fresh. Reach further.',
+        ),
         textAlign: TextAlign.center,
         style: AppTextStyles.welcomeSubtitle,
       ),
@@ -895,14 +898,20 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        AppStrings.trOf(context, 'Welcome back 👋'),
-        style: AppTextStyles.welcomeBack,
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Welcome back 👋'),
+      style: AppTextStyles.welcomeBack.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
       ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -925,14 +934,21 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        AppStrings.trOf(context, 'Enter your phone number to proceed'),
-        style: AppTextStyles.phoneHint,
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Enter your phone number to proceed'),
+      style: AppTextStyles.phoneHint.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.darkGreen,
       ),
+      maxLines: isSi ? 2 : 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: true,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 

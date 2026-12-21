@@ -12,12 +12,10 @@ import '../services/kyc_document_validator.dart';
 import '../services/kyc_repository.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import '../widgets/design_canvas.dart';
-import '../widgets/label_text.dart';
-import '../widgets/page_header.dart';
 import 'kyc_document_viewer_screen.dart';
 
 import '../widgets/app_notice.dart';
+
 /// Verification KYC Screen (Profile → Verification (KYC)).
 ///
 /// Document rows come from Supabase (`seller_verify_your_details`), the same
@@ -25,6 +23,10 @@ import '../widgets/app_notice.dart';
 /// as Under Review and cannot be uploaded again here; only a missing (or
 /// rejected) slot offers an upload. New files go to the private Supabase
 /// `kyc-documents` bucket through [SupabaseKycRepository].
+///
+/// Visuals follow the "Complete Your KYC" design (banner, progress card,
+/// Required Documents list, pinned Submit for Verification button).
+/// Logic, keys and repository calls are unchanged.
 class VerificationKycScreen extends StatefulWidget {
   const VerificationKycScreen({super.key, this.repository});
 
@@ -37,6 +39,65 @@ class VerificationKycScreen extends StatefulWidget {
 
   @override
   State<VerificationKycScreen> createState() => _VerificationKycScreenState();
+}
+
+// Shared design tokens for this screen.
+const Color _kycInk = Color(0xFF111B14);
+const Color _kycGreen = Color(0xFF205630);
+const Color _kycMuted = Color(0xFF6E7A70);
+const Color _kycBorder = Color(0xFFE5E8E0);
+const Color _kycPillBg = Color(0xFFDFEFC8);
+const Color _kycScreenBg = Color(0xFFFAFBF6);
+const Color _kycTractorBrown = Color(0xFF8A6420);
+
+// Info strip texts (as in the design).
+const String _kycFormatsText = 'PDF, JPG, PNG';
+const String _kycMaxSizeText = 'Max size: 5 MB per file';
+
+const TextStyle _tsHeader = TextStyle(
+  color: _kycGreen,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsBannerTitle = TextStyle(
+  color: Colors.white,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+  height: 1.15,
+);
+const TextStyle _tsBannerSub = TextStyle(
+  color: Color(0xFFF0F7E9),
+  fontSize: 11,
+  height: 1.3,
+);
+const TextStyle _tsCardTitle = TextStyle(
+  color: _kycInk,
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsSection = TextStyle(
+  color: _kycInk,
+  fontSize: 16,
+  fontWeight: FontWeight.w800,
+);
+const TextStyle _tsRowTitle = TextStyle(
+  color: _kycInk,
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+  height: 1.2,
+);
+const TextStyle _tsRowSub = TextStyle(
+  color: _kycMuted,
+  fontSize: 11,
+  height: 1.25,
+);
+const TextStyle _tsSmall = TextStyle(color: _kycMuted, fontSize: 11);
+
+/// "PAN Card" as in the design. Falls back to the translated text when a
+/// translation for the old 'Pan Card' key exists, so localisation still works.
+String _panCardTitle(BuildContext context) {
+  final String translated = AppStrings.trOf(context, 'Pan Card');
+  return translated == 'Pan Card' ? 'PAN Card' : translated;
 }
 
 class _VerificationKycScreenState extends State<VerificationKycScreen>
@@ -156,14 +217,20 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
     final String message;
     switch (slot) {
       case KycDocumentSlot.aadhaar:
-        title = 'Aadhaar Card';
+        title = AppStrings.trOf(context, 'Aadhaar Card');
         message = 'View your Aadhaar document or replace it when needed.';
       case KycDocumentSlot.pan:
-        title = 'Pan Card';
+        title = _panCardTitle(context);
         message = 'View your PAN document or replace it when needed.';
       case KycDocumentSlot.business:
-        title = 'Farm Ownership Certificate';
+        title = AppStrings.trOf(context, 'Farm Ownership Certificate');
         message = 'View your farm proof or replace it when needed.';
+      case KycDocumentSlot.nic:
+        title = AppStrings.trOf(context, 'NIC (National Identity Card)');
+        message = 'View your NIC document or replace it when needed.';
+      case KycDocumentSlot.tin:
+        title = AppStrings.trOf(context, 'TIN Certificate');
+        message = 'View your TIN certificate or replace it when needed.';
     }
 
     showModalBottomSheet<void>(
@@ -204,6 +271,20 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
     _load(showLoading: false);
   }
 
+  /// Documents are sent for review the moment each one is uploaded, so there
+  /// is no separate submit request. Once every slot is on record this button
+  /// confirms that and refreshes the live status.
+  void _onSubmitTap() {
+    AppNotice.show(
+      context,
+      AppStrings.trOf(
+        context,
+        'Your documents are submitted and under review.',
+      ),
+    );
+    _load(refreshing: true);
+  }
+
   static String _messageOf(Object error, {required String fallback}) {
     if (error is ApiException && error.message.isNotEmpty) {
       return error.message;
@@ -213,83 +294,355 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
 
   @override
   Widget build(BuildContext context) {
+    final slots = KycStore.requiredSlots;
+    final completed = slots.where((slot) {
+      final state = _documents[slot]?.state;
+      return state == KycDocumentState.uploaded ||
+          state == KycDocumentState.pendingVerification ||
+          state == KycDocumentState.verified;
+    }).length;
+    final bool allDone = slots.isNotEmpty && completed == slots.length;
     return Scaffold(
-      backgroundColor: AppColors.homeBg,
+      backgroundColor: _kycScreenBg,
       body: SafeArea(
-        bottom: false,
-        child: DesignCanvas(
-          designWidth: VerificationKycScreen.designWidth,
-          designHeight: VerificationKycScreen.designHeight,
-          trimTop: VerificationKycScreen.trimTop,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                top: 73,
-                child: PageHeader(
-                  title: AppStrings.trOf(context, 'Verification (KYC)'),
-                ),
-              ),
-
-              const Positioned(left: 22, top: 132, child: _KycBanner()),
-
-              Positioned(
-                left: 22,
-                right: 22,
-                top: 235,
-                child: Center(
-                  child: SizedBox(
-                    width: 362,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(17, 14, 17, 12),
+                children: [
+                  _KycHeader(
+                    title: AppStrings.trOf(context, 'Verification (KYC)'),
+                  ),
+                  const SizedBox(height: 15),
+                  const _KycBanner(),
+                  const SizedBox(height: 17),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _kycBorder),
+                    ),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _DocumentsCard(
-                          documents: _documents,
-                          onDocTap: _openDoc,
-                          refreshing: _loading || _refreshing,
-                          onRefresh: () => _load(refreshing: true),
-                        ),
-                        if (_loadError != null && !_loading)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.info_outline,
-                                  size: 14,
-                                  color: AppColors.attentionRed,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                AppStrings.trOf(
+                                  context,
+                                  'Document Verification',
                                 ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    _loadError!,
-                                    maxLines: 2,
-                                    style: AppTextStyles.profileMenuSub
-                                        .copyWith(
-                                          color: AppColors.attentionRed,
-                                          fontSize: 10,
-                                        ),
+                                style: _tsCardTitle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$completed / ${slots.length} '
+                              '${AppStrings.trOf(context, 'Completed')}',
+                              style: const TextStyle(
+                                color: _kycGreen,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 9),
+                        LinearProgressIndicator(
+                          value: slots.isEmpty ? 0.0 : completed / slots.length,
+                          minHeight: 9,
+                          borderRadius: BorderRadius.circular(8),
+                          backgroundColor: const Color(0xFFE6EBDD),
+                          color: _kycGreen,
+                        ),
+                        if (completed < slots.length) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            AppStrings.trOf(
+                              context,
+                              'Upload all required documents to proceed.',
+                            ),
+                            style: const TextStyle(
+                              color: _kycMuted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 19),
+                  _DocumentsCard(
+                    documents: _documents,
+                    onDocTap: _openDoc,
+                    refreshing: _loading || _refreshing,
+                    onRefresh: () => _load(refreshing: true),
+                  ),
+                  if (_loadError != null && !_loading)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _loadError!,
+                        style: const TextStyle(
+                          color: AppColors.attentionRed,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 15),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF3DC),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 16,
+                          height: 16,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF14796A),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Text(
+                            'i',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text:
+                                      '${AppStrings.trOf(context, 'Supported formats')}:',
+                                  style: const TextStyle(
+                                    color: Color(0xFF1E3A28),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: ' $_kycFormatsText   •   ',
+                                ),
+                                TextSpan(
+                                  text: AppStrings.trOf(
+                                    context,
+                                    _kycMaxSizeText,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            AppStrings.trOf(
-                              context,
-                              'Your documents are encrypted and only used\nto verify your identity',
+                            style: const TextStyle(
+                              color: Color(0xFF3D4F43),
+                              fontSize: 10.5,
+                              height: 1.3,
                             ),
-                            style: AppTextStyles.kycFooter,
-                            textAlign: TextAlign.center,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+            // Pinned submit area (same position as the design).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(17, 4, 17, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      key: const ValueKey('kyc-submit'),
+                      onPressed: allDone ? _onSubmitTap : null,
+                      icon: const Icon(Icons.send_rounded, size: 18),
+                      label: Text(
+                        AppStrings.trOf(context, 'Submit for Verification'),
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _kycGreen,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: _kycGreen,
+                        disabledForegroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    AppStrings.trOf(
+                      context,
+                      allDone
+                          ? 'All documents are uploaded and sent for review.'
+                          : 'Enabled only after all required documents are uploaded.',
+                    ),
+                    style: _tsSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Header: white round back button + green title (same as the design).
+class _KycHeader extends StatelessWidget {
+  const _KycHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 1.5,
+          shadowColor: const Color(0x33000000),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const SizedBox(
+              width: 35,
+              height: 35,
+              child: Icon(Icons.arrow_back, size: 19, color: _kycGreen),
+            ),
+          ),
+        ),
+        const SizedBox(width: 19),
+        Expanded(
+          child: Text(title, style: _tsHeader),
+        ),
+      ],
+    );
+  }
+}
+
+class _KycBanner extends StatelessWidget {
+  const _KycBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: KycStore.instance,
+      builder: (context, _) {
+        final states = KycStore.requiredSlots.map(
+          (slot) => KycStore.instance.documentFor(slot)?.state,
+        );
+        final bool verified = KycStore.instance.isStoreVerified;
+        final bool rejected = states.contains(KycDocumentState.rejected);
+        final bool pending = states.contains(KycDocumentState.pendingVerification) ||
+            states.contains(KycDocumentState.uploaded);
+        final (title, subtitle) = switch ((verified, rejected, pending)) {
+          (true, _, _) => ('Verified Seller', 'Buyer see a green tick on your profile'),
+          (_, true, _) => ('Action Required', 'Re-upload rejected documents to continue verification'),
+          (_, _, true) => ('Verification in Review', 'Your documents are being reviewed'),
+          _ => ('Complete Your KYC', 'Verify your identity to build trust with buyers.'),
+        };
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: ColoredBox(
+            color: _kycGreen,
+            child: Stack(
+              children: [
+                // Light green curved swoosh at the bottom right.
+                Positioned.fill(
+                  child: CustomPaint(painter: _SwooshPainter()),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+                  child: Row(
+                    children: [
+                      const _ShieldBadge(),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.trOf(context, title),
+                              style: _tsBannerTitle,
+                            ),
+                            const SizedBox(height: 6),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 180),
+                              child: Text(
+                                AppStrings.trOf(context, subtitle),
+                                style: _tsBannerSub,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Lime shield tile with a dark green shield + check inside (banner icon).
+class _ShieldBadge extends StatelessWidget {
+  const _ShieldBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 60,
+      height: 64,
+      child: ClipPath(
+        clipper: _ShieldClipper(),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFDAF394), Color(0xFFA9DD45)],
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Stack(
+            alignment: Alignment.center,
+            children: const [
+              Icon(Icons.shield, size: 36, color: Color(0xFF2B6B3A)),
+              Padding(
+                padding: EdgeInsets.only(bottom: 2),
+                child: Icon(Icons.check, size: 20, color: Color(0xFFB8E554)),
               ),
             ],
           ),
@@ -299,152 +652,193 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
   }
 }
 
-/// KYC banner - reflects actual verification state.
-class _KycBanner extends StatelessWidget {
-  const _KycBanner();
+class _ShieldClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Path p = Path()
+      ..moveTo(w * 0.5, 0)
+      ..cubicTo(w * 0.62, h * 0.06, w * 0.80, h * 0.10, w * 0.93, h * 0.10)
+      ..cubicTo(w * 0.98, h * 0.10, w, h * 0.12, w, h * 0.17)
+      ..lineTo(w, h * 0.55)
+      ..cubicTo(w, h * 0.78, w * 0.75, h * 0.92, w * 0.5, h)
+      ..cubicTo(w * 0.25, h * 0.92, 0, h * 0.78, 0, h * 0.55)
+      ..lineTo(0, h * 0.17)
+      ..cubicTo(0, h * 0.12, w * 0.02, h * 0.10, w * 0.07, h * 0.10)
+      ..cubicTo(w * 0.20, h * 0.10, w * 0.38, h * 0.06, w * 0.5, 0)
+      ..close();
+    return p;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _SwooshPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Path path = Path()
+      ..moveTo(w * 0.657, h * 0.95)
+      ..quadraticBezierTo(w * 0.82, h * 0.60, w, h * 0.54)
+      ..lineTo(w, h)
+      ..lineTo(w * 0.80, h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF4A7F3E));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Outline glyphs drawn to match the design (ID card, document, tractor,
+/// upload). Drawn in a 24x24 box and scaled to the requested size.
+enum _KycGlyph { idCard, document, tractor, upload }
+
+class _KycGlyphIcon extends StatelessWidget {
+  const _KycGlyphIcon({
+    required this.glyph,
+    required this.color,
+    this.size = 28,
+    this.strokeWidth = 1.8,
+  });
+
+  final _KycGlyph glyph;
+  final Color color;
+  final double size;
+  final double strokeWidth;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: KycStore.instance,
-      builder: (BuildContext context, _) {
-        final bool verified = KycStore.instance.isStoreVerified;
-        final bool hasRejected = KycStore.requiredSlots.any(
-          (KycDocumentSlot slot) =>
-              KycStore.instance.documentFor(slot)?.state ==
-              KycDocumentState.rejected,
-        );
-        final bool hasPending = KycStore.requiredSlots.any((
-          KycDocumentSlot slot,
-        ) {
-          final KycDocumentState? state = KycStore.instance
-              .documentFor(slot)
-              ?.state;
-          return state == KycDocumentState.pendingVerification ||
-              state == KycDocumentState.uploaded;
-        });
-
-        final String title;
-        final String subtitle;
-        final Color bg;
-        final Color blob;
-        final Color titleColor;
-        final Color subtitleColor;
-        if (verified) {
-          title = 'Verified Seller';
-          subtitle = 'Buyer see a green tick on your profile';
-          bg = AppColors.kycBanner;
-          blob = AppColors.kycBlob;
-          titleColor = Colors.white;
-          subtitleColor = Colors.white.withValues(alpha: 0.9);
-        } else if (hasRejected) {
-          title = 'Action Required';
-          subtitle = 'Re-upload rejected documents to continue verification';
-          bg = const Color(0xFFFFF1F0);
-          blob = const Color(0xFFFFDAD6);
-          titleColor = AppColors.textPrimary;
-          subtitleColor = AppColors.textSecondary;
-        } else if (hasPending) {
-          title = 'Verification in Review';
-          subtitle = 'Your documents are being reviewed';
-          bg = const Color(0xFFFFF8E6);
-          blob = const Color(0xFFFFECC2);
-          titleColor = AppColors.textPrimary;
-          subtitleColor = AppColors.textSecondary;
-        } else {
-          title = 'Verification Pending';
-          subtitle = 'Submit all required documents for verification';
-          bg = const Color(0xFFFFF8E6);
-          blob = const Color(0xFFFFECC2);
-          titleColor = AppColors.textPrimary;
-          subtitleColor = AppColors.textSecondary;
-        }
-
-        return Container(
-          width: 362,
-          height: 86,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: const BorderRadius.all(Radius.circular(22)),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: 211,
-                top: 0,
-                child: Container(
-                  width: 151,
-                  height: 86,
-                  decoration: BoxDecoration(
-                    color: blob,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: Container(
-                  width: 54,
-                  height: 54,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.orderDivider,
-                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                  ),
-                  child: const Image(
-                    image: AssetImage('assets/kyc/ic_shield.png'),
-                    width: 29,
-                    height: 29,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 92,
-                top: 22,
-                child: LabelText(
-                  AppStrings.trOf(context, title),
-                  AppTextStyles.kycBannerTitle.copyWith(color: titleColor),
-                  width: 190,
-                ),
-              ),
-              Positioned(
-                left: 92,
-                top: 50,
-                child: LabelText(
-                  AppStrings.trOf(context, subtitle),
-                  AppTextStyles.kycBannerSub.copyWith(color: subtitleColor),
-                  width: 210,
-                  height: 13,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _GlyphPainter(glyph, color, strokeWidth),
+      ),
     );
   }
 }
 
-class _CardTitle extends StatelessWidget {
-  const _CardTitle();
+class _GlyphPainter extends CustomPainter {
+  _GlyphPainter(this.glyph, this.color, this.strokeWidth);
+
+  final _KycGlyph glyph;
+  final Color color;
+  final double strokeWidth;
 
   @override
-  Widget build(BuildContext context) {
-    return LabelText(
-      AppStrings.trOf(context, 'Documents'),
-      AppTextStyles.orderCardTitle,
-      height: 22,
-    );
+  void paint(Canvas canvas, Size size) {
+    final double s = size.width / 24.0;
+    canvas.scale(s, s);
+    final Paint p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    switch (glyph) {
+      case _KycGlyph.idCard:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTRB(3, 4.5, 21, 19.5),
+            const Radius.circular(2.6),
+          ),
+          p,
+        );
+        canvas.drawCircle(const Offset(8.4, 10.2), 1.9, p);
+        final Path shoulders = Path()
+          ..moveTo(5.4, 16)
+          ..quadraticBezierTo(5.4, 13.2, 8.4, 13.2)
+          ..quadraticBezierTo(11.4, 13.2, 11.4, 16);
+        canvas.drawPath(shoulders, p);
+        canvas.drawLine(const Offset(14.2, 9.6), const Offset(18.2, 9.6), p);
+        canvas.drawLine(const Offset(14.2, 12.4), const Offset(18.2, 12.4), p);
+        canvas.drawLine(const Offset(14.2, 15.2), const Offset(17, 15.2), p);
+      case _KycGlyph.document:
+        final Path doc = Path()
+          ..moveTo(7, 3)
+          ..lineTo(14, 3)
+          ..lineTo(19, 8)
+          ..lineTo(19, 19.5)
+          ..quadraticBezierTo(19, 21, 17.5, 21)
+          ..lineTo(7, 21)
+          ..quadraticBezierTo(5.5, 21, 5.5, 19.5)
+          ..lineTo(5.5, 4.5)
+          ..quadraticBezierTo(5.5, 3, 7, 3);
+        canvas.drawPath(doc, p);
+        canvas.drawPath(
+          Path()
+            ..moveTo(14, 3)
+            ..lineTo(14, 8)
+            ..lineTo(19, 8),
+          p,
+        );
+        canvas.drawLine(const Offset(8.8, 12.4), const Offset(15.8, 12.4), p);
+        canvas.drawLine(const Offset(8.8, 15.4), const Offset(15.8, 15.4), p);
+        canvas.drawLine(const Offset(8.8, 18.2), const Offset(13, 18.2), p);
+      case _KycGlyph.tractor:
+        // Big rear wheel + hub.
+        canvas.drawCircle(const Offset(7.2, 16.6), 4.1, p);
+        canvas.drawCircle(const Offset(7.2, 16.6), 1.3, p);
+        // Small front wheel + hub.
+        canvas.drawCircle(const Offset(19.2, 18.2), 2.4, p);
+        canvas.drawCircle(const Offset(19.2, 18.2), 0.7, p);
+        // Cabin.
+        canvas.drawPath(
+          Path()
+            ..moveTo(3.6, 12.6)
+            ..lineTo(3.6, 5)
+            ..lineTo(9.8, 5)
+            ..lineTo(11.2, 9.6),
+          p,
+        );
+        // Hood.
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.2, 9.6)
+            ..lineTo(20.6, 9.6)
+            ..lineTo(20.6, 15.8),
+          p,
+        );
+        // Chassis between the wheels and the exhaust pipe.
+        canvas.drawLine(const Offset(11.2, 16.6), const Offset(16.8, 16.6), p);
+        canvas.drawLine(const Offset(17, 9.6), const Offset(17, 5.6), p);
+      case _KycGlyph.upload:
+        canvas.drawLine(const Offset(12, 15), const Offset(12, 4.8), p);
+        canvas.drawPath(
+          Path()
+            ..moveTo(7.6, 9)
+            ..lineTo(12, 4.6)
+            ..lineTo(16.4, 9),
+          p,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(4.6, 14)
+            ..lineTo(4.6, 19.4)
+            ..lineTo(19.4, 19.4)
+            ..lineTo(19.4, 14),
+          p,
+        );
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant _GlyphPainter old) =>
+      old.glyph != glyph || old.color != color || old.strokeWidth != strokeWidth;
 }
 
 /// Documents card. Every row shows the backend status plus its allowed action.
 ///
-/// Rows use a real flex layout instead of hand-placed offsets: the tile, text
-/// column and action pill always share the same baseline and the status never
-/// runs underneath the pill. The card wraps its content so there is no empty
-/// white band below the last row.
+/// The "Required Documents" heading (with the refresh icon) sits above the
+/// card, as in the design. Rows use a real flex layout: the tile, text column
+/// and action pill always share the same baseline and the status never runs
+/// underneath the pill. The card wraps its content so there is no empty white
+/// band below the last row.
 class _DocumentsCard extends StatelessWidget {
   const _DocumentsCard({
     required this.documents,
@@ -464,89 +858,133 @@ class _DocumentsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      child: Container(
-        key: const ValueKey('kyc-documents-card'),
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.profileCardBg,
-          borderRadius: const BorderRadius.all(Radius.circular(20)),
-          border: Border.all(color: const Color(0x14000000)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Expanded(child: _CardTitle()),
-                  SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: refreshing
-                        ? const Center(
-                            child: SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : IconButton(
-                            key: const ValueKey('kyc-refresh'),
-                            onPressed: onRefresh,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            icon: const Icon(
-                              Icons.refresh,
-                              size: 18,
-                              color: AppColors.darkGreen,
-                            ),
-                            tooltip: AppStrings.trOf(
-                              context,
-                              'Refresh KYC status',
-                            ),
-                          ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    AppStrings.trOf(context, 'Required Documents'),
+                    style: _tsSection,
                   ),
+                ),
+                SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: refreshing
+                      ? const Center(
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          key: const ValueKey('kyc-refresh'),
+                          onPressed: onRefresh,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: const Icon(
+                            Icons.refresh,
+                            size: 18,
+                            color: AppColors.darkGreen,
+                          ),
+                          tooltip: AppStrings.trOf(
+                            context,
+                            'Refresh KYC status',
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 13),
+          Container(
+            key: const ValueKey('kyc-documents-card'),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+              border: Border.all(color: _kycBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(13, 2, 11, 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int i = 0; i < KycStore.requiredSlots.length; i++) ...[
+                    _rowForSlot(context, KycStore.requiredSlots[i]),
+                    if (i != KycStore.requiredSlots.length - 1)
+                      const _RowDivider(),
+                  ],
                 ],
               ),
-              const SizedBox(height: 6),
-              _row(
-                slot: KycDocumentSlot.aadhaar,
-                title: AppStrings.trOf(context, 'Aadhaar Card'),
-                icon: 'assets/kyc/ic_credit_card.png',
-                key: const ValueKey('kyc-doc-aadhaar'),
-              ),
-              const _RowDivider(),
-              _row(
-                slot: KycDocumentSlot.pan,
-                title: AppStrings.trOf(context, 'Pan Card'),
-                icon: 'assets/kyc/ic_sim_card.png',
-                key: const ValueKey('kyc-doc-pan'),
-              ),
-              const _RowDivider(),
-              _row(
-                slot: KycDocumentSlot.business,
-                title: AppStrings.trOf(context, 'Farm Ownership Certificate'),
-                icon: 'assets/kyc/ic_id_card.png',
-                iconColor: AppColors.kycAmberTile,
-                twoLineTitle: true,
-                key: const ValueKey('kyc-doc-farm'),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
+  }
+
+  Widget _rowForSlot(BuildContext context, KycDocumentSlot slot) {
+    switch (slot) {
+      case KycDocumentSlot.aadhaar:
+        return _row(
+          slot: slot,
+          title: AppStrings.trOf(context, 'Aadhaar Card'),
+          glyph: _KycGlyph.idCard,
+          subtitle: AppStrings.trOf(context, 'Upload your identity proof'),
+          key: const ValueKey('kyc-doc-aadhaar'),
+        );
+      case KycDocumentSlot.pan:
+        return _row(
+          slot: slot,
+          title: _panCardTitle(context),
+          glyph: _KycGlyph.document,
+          subtitle: AppStrings.trOf(context, 'Upload your PAN document'),
+          key: const ValueKey('kyc-doc-pan'),
+        );
+      case KycDocumentSlot.business:
+        return _row(
+          slot: slot,
+          title: AppStrings.trOf(context, 'Farm Ownership Certificate'),
+          glyph: _KycGlyph.tractor,
+          subtitle: AppStrings.trOf(context, 'Proof of farm ownership or cultivation'),
+          tileColor: AppColors.kycAmberTile,
+          glyphColor: _kycTractorBrown,
+          key: const ValueKey('kyc-doc-farm'),
+        );
+      case KycDocumentSlot.nic:
+        return _row(
+          slot: slot,
+          title: AppStrings.trOf(context, 'NIC (National Identity Card)'),
+          glyph: _KycGlyph.idCard,
+          subtitle: AppStrings.trOf(context, 'Upload your identity proof'),
+          key: const ValueKey('kyc-doc-nic'),
+        );
+      case KycDocumentSlot.tin:
+        return _row(
+          slot: slot,
+          title: AppStrings.trOf(context, 'TIN Certificate'),
+          glyph: _KycGlyph.document,
+          subtitle: AppStrings.trOf(context, 'Upload your TIN certificate'),
+          key: const ValueKey('kyc-doc-tin'),
+        );
+    }
   }
 
   Widget _row({
     required KycDocumentSlot slot,
     required String title,
-    required String icon,
+    required _KycGlyph glyph,
+    required String subtitle,
     required Key key,
-    Color iconColor = AppColors.orderTile,
-    bool twoLineTitle = false,
+    Color tileColor = AppColors.orderTile,
+    Color glyphColor = _kycGreen,
   }) {
     return Material(
       key: key,
@@ -554,11 +992,11 @@ class _DocumentsCard extends StatelessWidget {
       child: InkWell(
         onTap: () => onDocTap(slot),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _DocTile(icon: icon, color: iconColor),
+              _DocTile(glyph: glyph, color: tileColor, glyphColor: glyphColor),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -567,18 +1005,23 @@ class _DocumentsCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: twoLineTitle
-                          ? AppTextStyles.kycDocTitleTwoLines
-                          : AppTextStyles.profileMenuTitle,
-                      maxLines: twoLineTitle ? 2 : 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      style: _tsRowTitle,
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _tsRowSub,
+                    ),
+                    const SizedBox(height: 6),
                     _StatusLine(document: _doc(slot)),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               _ActionPill(document: _doc(slot), onTap: () => onDocTap(slot)),
             ],
           ),
@@ -589,22 +1032,27 @@ class _DocumentsCard extends StatelessWidget {
 }
 
 class _DocTile extends StatelessWidget {
-  const _DocTile({required this.icon, this.color = AppColors.orderTile});
+  const _DocTile({
+    required this.glyph,
+    this.color = AppColors.orderTile,
+    this.glyphColor = _kycGreen,
+  });
 
-  final String icon;
+  final _KycGlyph glyph;
   final Color color;
+  final Color glyphColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 36,
-      height: 36,
+      width: 50,
+      height: 50,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: const BorderRadius.all(Radius.circular(11)),
+        borderRadius: const BorderRadius.all(Radius.circular(15)),
       ),
-      child: Image(image: AssetImage(icon), width: 16, height: 16),
+      child: _KycGlyphIcon(glyph: glyph, color: glyphColor, size: 29),
     );
   }
 }
@@ -641,7 +1089,11 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final KycDocumentState state =
         document?.state ?? KycDocumentState.notSubmitted;
-    final String status = AppStrings.trOf(context, state.label);
+    final bool missing = state == KycDocumentState.notSubmitted;
+    final String status = AppStrings.trOf(
+      context,
+      missing ? 'Not Uploaded' : state.label,
+    );
     final String suffix = document?.last4 == null
         ? ''
         : ' · ${document!.maskedDisplay}';
@@ -649,13 +1101,35 @@ class _StatusLine extends StatelessWidget {
       document?.state,
     );
 
-    return Text(
-      '$status$suffix',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTextStyles.profileMenuSub.copyWith(
-        color: palette.foreground,
-        fontSize: 11,
+    final Color foreground = missing
+        ? const Color(0xFFB8700A)
+        : palette.foreground;
+    final Color iconColor = missing
+        ? const Color(0xFFE08A00)
+        : palette.foreground;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: missing ? const Color(0xFFFFEFC8) : palette.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(missing ? Icons.error : Icons.circle, size: 12, color: iconColor),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '$status$suffix',
+              style: AppTextStyles.profileMenuSub.copyWith(
+                color: foreground,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -678,41 +1152,44 @@ class _ActionPill extends StatelessWidget {
       document?.state,
     );
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 26,
-        constraints: const BoxConstraints(minWidth: 74, maxWidth: 112),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: palette.background,
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: const Color(0x12000000)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                color: palette.foreground,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.kycPillText.copyWith(
-                  color: palette.foreground,
-                  fontSize: 11,
+    final bool missing = state == KycDocumentState.notSubmitted;
+    return Material(
+      color: missing ? _kycPillBg : palette.background,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 37, maxWidth: 100),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              missing
+                  ? _KycGlyphIcon(
+                      glyph: _KycGlyph.upload,
+                      color: palette.foreground,
+                      size: 18,
+                      strokeWidth: 2.4,
+                    )
+                  : Icon(
+                      Icons.description_outlined,
+                      size: 17,
+                      color: palette.foreground,
+                    ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.kycPillText.copyWith(
+                    color: palette.foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -725,11 +1202,11 @@ class _RowDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+      padding: EdgeInsets.symmetric(horizontal: 2, vertical: 0),
       child: SizedBox(
         height: 1,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Color(0x12000000)),
+          decoration: BoxDecoration(color: Color(0x14000000)),
         ),
       ),
     );
@@ -943,13 +1420,14 @@ class _DocSheetState extends State<_DocSheet> {
     } on ApiException catch (error) {
       if (!mounted || !context.mounted) return;
       _showMessage(error.message);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[KYC] upload failed: $error');
       if (!mounted || !context.mounted) return;
+      final String detail = error.toString().trim();
       _showMessage(
-        AppStrings.trOf(
-          context,
-          'Unable to upload document. Please try again.',
-        ),
+        detail.isEmpty
+            ? AppStrings.trOf(context, 'Unable to upload document. Please try again.')
+            : 'Unable to upload document. $detail',
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1031,11 +1509,12 @@ class _DocSheetState extends State<_DocSheet> {
       }
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
+        // BoxFit.contain keeps the WHOLE document visible, never cropped.
         child: Image.memory(
           imageBytes,
           fit: BoxFit.contain,
           width: double.infinity,
-          height: 220,
+          height: _previewHeight,
           gaplessPlayback: true,
           errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
               _previewFallback(),
@@ -1050,6 +1529,8 @@ class _DocSheetState extends State<_DocSheet> {
     }
     return _previewFallback();
   }
+
+  static const double _previewHeight = 280;
 
   Widget _previewFallback() {
     if (_isEmpty) {
@@ -1124,6 +1605,8 @@ class _DocSheetState extends State<_DocSheet> {
       KycDocumentSlot.aadhaar => 'Aadhaar',
       KycDocumentSlot.pan => 'PAN',
       KycDocumentSlot.business => 'Farm Ownership Certificate',
+      KycDocumentSlot.nic => 'NIC',
+      KycDocumentSlot.tin => 'TIN',
     };
 
     if (!hasImage) {
@@ -1222,26 +1705,40 @@ class _DocSheetState extends State<_DocSheet> {
           const SizedBox(height: 16),
           Text(
             AppStrings.trOf(context, widget.title),
-            style: AppTextStyles.title,
+            style: AppTextStyles.title.copyWith(fontSize: 17),
           ),
           const SizedBox(height: 8),
           Text(
             AppStrings.trOf(context, _messageForState()),
-            style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 12),
           _buildStatusBanner(),
           const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            height: 220,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.fieldFill,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.fieldBorder),
+          // Tapping the preview opens the whole document full screen.
+          GestureDetector(
+            key: const ValueKey('kyc-preview-open'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _isEmpty || _saving || _viewing ? null : _view,
+            child: Container(
+              width: double.infinity,
+              height: _previewHeight,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.fieldFill,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.fieldBorder),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _buildImage(),
+                ],
+              ),
             ),
-            child: _buildImage(),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -1282,6 +1779,7 @@ class _DocSheetState extends State<_DocSheet> {
                       ),
                       maxLines: 1,
                       textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14),
                     ),
             ),
           ),
@@ -1304,6 +1802,7 @@ class _DocSheetState extends State<_DocSheet> {
                             ? 'Replace Document'
                             : 'Re-upload Document',
                   ),
+                  style: const TextStyle(fontSize: 13),
                 ),
               ),
             ),

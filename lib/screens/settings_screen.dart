@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../data/kyc_store.dart';
+import '../data/notification_preferences_store.dart';
+import '../data/notification_store.dart';
+import '../data/order_store.dart';
 import '../data/product_store.dart';
+import '../data/review_store.dart';
+import '../data/sales_store.dart';
 import '../data/seller_profile_store.dart';
 import '../data/session_store.dart';
+import '../data/user_store.dart';
 import '../data/wallet_store.dart';
 import '../l10n/app_languages.dart';
 import '../l10n/app_strings.dart';
@@ -26,15 +33,22 @@ class SettingsScreen extends StatelessWidget {
     ProductStore.instance.clear();
     SellerProfileStore.instance.reset();
     WalletStore.instance.reset();
+    await OrderStore.instance.clear();
+    KycStore.instance.clear();
+    await NotificationStore.instance.clear();
+    SalesStore.instance.clear();
+    ReviewStore.instance.clearAll();
+    UserStore.instance.clear();
 
     SessionStore.instance.endSession();
 
     await AuthFlow.instance.signOut();
 
-    navigator.pushReplacement(
+    navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => const WelcomeSellerScreen(),
       ),
+      (Route<dynamic> _) => false,
     );
   }
 
@@ -327,57 +341,66 @@ class _PreferencesCard extends StatelessWidget {
   }
 }
 
-class _NotificationsCard extends StatefulWidget {
+class _NotificationsCard extends StatelessWidget {
   const _NotificationsCard();
 
   @override
-  State<_NotificationsCard> createState() => _NotificationsCardState();
-}
-
-class _NotificationsCardState extends State<_NotificationsCard> {
-  final List<bool> _toggleStates = <bool>[true, false];
-
-  void _onToggleChanged(int index) {
-    setState(() {
-      _toggleStates[index] = !_toggleStates[index];
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return _SettingsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _SectionTitle(AppStrings.trOf(context, 'Notifications')),
-          const SizedBox(height: 12),
-          _ToggleMenuRow(
-            icon: Icons.view_in_ar_outlined,
-            title: AppStrings.trOf(context, 'New Orders'),
-            subtitle: AppStrings.trOf(
-              context,
-              'Alert me the moment an order arrives',
-            ),
-            value: _toggleStates[0],
-            onChanged: () => _onToggleChanged(0),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: Color(0xFFEEEEEE),
-            ),
-          ),
-          _ToggleMenuRow(
-            icon: Icons.notifications_none_rounded,
-            title: AppStrings.trOf(context, 'Stock Alerts'),
-            subtitle: AppStrings.trOf(context, 'When a product is running low'),
-            value: _toggleStates[1],
-            onChanged: () => _onToggleChanged(1),
-          ),
-        ],
-      ),
+    final NotificationPreferencesStore preferences =
+        NotificationPreferencesStore.instance;
+
+    return ValueListenableBuilder<bool>(
+      valueListenable: preferences.newOrders,
+      builder: (BuildContext context, bool newOrders, _) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: preferences.stockAlerts,
+          builder: (BuildContext context, bool stockAlerts, _) {
+            return _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _SectionTitle(AppStrings.trOf(context, 'Notifications')),
+                  const SizedBox(height: 12),
+                  _ToggleMenuRow(
+                    toggleKey: const Key('settings-new-orders-toggle'),
+                    icon: Icons.view_in_ar_outlined,
+                    title: AppStrings.trOf(context, 'New orders'),
+                    subtitle: AppStrings.trOf(
+                      context,
+                      'Alert me the moment an order arrives',
+                    ),
+                    value: newOrders,
+                    onChanged: () {
+                      preferences.setNewOrders(!newOrders);
+                    },
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFEEEEEE),
+                    ),
+                  ),
+                  _ToggleMenuRow(
+                    toggleKey: const Key('settings-stock-alerts-toggle'),
+                    icon: Icons.notifications_none_rounded,
+                    title: AppStrings.trOf(context, 'Stock alerts'),
+                    subtitle: AppStrings.trOf(
+                      context,
+                      'When a product is running low',
+                    ),
+                    value: stockAlerts,
+                    onChanged: () {
+                      preferences.setStockAlerts(!stockAlerts);
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -397,13 +420,13 @@ class _AppInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _SectionTitle(AppStrings.trOf(context, 'App Info')),
+          _SectionTitle(AppStrings.trOf(context, 'App info')),
           const SizedBox(height: 12),
           _NavMenuRow(
             rowKey: const Key('settings-about'),
             icon: Icons.info_outline_rounded,
             title: AppStrings.trOf(context, 'About VP NEXUES'),
-            subtitle: AppStrings.trOf(context, 'Version 1.0'),
+            subtitle: AppStrings.trOf(context, 'version 1.0'),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -485,7 +508,7 @@ class _LogoutCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      AppStrings.trOf(context, 'Log Out'),
+                      AppStrings.trOf(context, 'Log out'),
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -615,6 +638,7 @@ class _CircleIconBadge extends StatelessWidget {
 
 class _ToggleMenuRow extends StatelessWidget {
   const _ToggleMenuRow({
+    this.toggleKey,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -622,6 +646,7 @@ class _ToggleMenuRow extends StatelessWidget {
     required this.onChanged,
   });
 
+  final Key? toggleKey;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -665,6 +690,7 @@ class _ToggleMenuRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         GestureDetector(
+          key: toggleKey,
           behavior: HitTestBehavior.opaque,
           onTap: onChanged,
           child: HoverPress.control(
@@ -749,30 +775,21 @@ class _Toggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      width: 46,
-      height: 26,
-      padding: const EdgeInsets.symmetric(horizontal: 2.5),
+    return Container(
+      width: 40,
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: on ? const Color(0xFF2E7D47) : const Color(0xFFDCE1DD),
-        borderRadius: BorderRadius.circular(13),
+        color: on ? AppColors.businessToggle : AppColors.settingsToggleOff,
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Container(
-        width: 21,
-        height: 21,
+        width: 14,
+        height: 14,
         decoration: const BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 3,
-              offset: Offset(0, 1),
-            ),
-          ],
         ),
       ),
     );

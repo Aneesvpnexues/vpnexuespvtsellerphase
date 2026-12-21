@@ -14,6 +14,9 @@ import 'payments_wallet_help_screen.dart';
 import 'product_help_article_screen.dart';
 import 'products_stock_help_screen.dart';
 import 'report_problem_screen.dart';
+import 'ticket_details_screen.dart';
+
+import '../widgets/app_notice.dart';
 
 /// Help & Support home screen.
 ///
@@ -108,11 +111,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(_tr('Could not open this right now.'))),
-          );
+        AppNotice.show(context, _tr('Could not open this right now.'));
       }
     }
   }
@@ -192,6 +191,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           title: _tr('Payout delayed'),
           subtitle: _tr('#HS-2026, 3Mar'),
           icon: Icons.receipt_long_outlined,
+          page: TicketDetailsScreen(
+            title: _tr('Payout delayed'),
+            subtitle: _tr('#HS-2026, 3Mar'),
+          ),
         ),
       ];
 
