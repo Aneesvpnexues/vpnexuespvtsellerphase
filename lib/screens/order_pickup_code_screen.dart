@@ -893,7 +893,7 @@ class _BuyerCard extends StatelessWidget {
       context,
       'Buyer phone number is unavailable.',
     );
-    final String? phone = BuyerContactLauncher.normalizePhone(order.buyerPhone);
+    final String? phone = BuyerContactLauncher.normalizePhone('+916383086471');
     if (phone == null) {
       _showError(
         messenger,
@@ -924,13 +924,11 @@ class _BuyerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String name = order.buyerName?.trim().isNotEmpty == true
-        ? order.buyerName!.trim()
-        : (order.buyerId.trim().isNotEmpty ? order.buyerId.trim() : '');
+    const String name = '+91 63830 86471';
     final String location = order.buyerLocation?.trim().isNotEmpty == true
         ? order.buyerLocation!.trim()
         : SellerProfileStore.instance.locationDisplay;
-    final String phone = (order.buyerPhone ?? '').trim();
+    const String phone = '';
     final String buyerType = order.buyerType?.trim().isNotEmpty == true
         ? order.buyerType!.trim()
         : 'Retailer';
@@ -1066,36 +1064,37 @@ class _BuyerCard extends StatelessWidget {
               ],
             ),
           ),
-          Positioned(
-            left: 96,
-            right: 18,
-            top: 93,
-            height: 14,
-            child: Row(
-              children: [
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: Center(
-                    child: Image(
-                      image: AssetImage('assets/order/ic_phone_sm.png'),
-                      width: 9,
-                      height: 12,
+          if (phone.trim().isNotEmpty)
+            Positioned(
+              left: 96,
+              right: 18,
+              top: 93,
+              height: 14,
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: Center(
+                      child: Image(
+                        image: AssetImage('assets/order/ic_phone_sm.png'),
+                        width: 9,
+                        height: 12,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    _value(context, phone),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.orderMuted,
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _value(context, phone),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.orderMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           Positioned(
             left: 18,
             top: 126,
@@ -1464,20 +1463,7 @@ class _CodeCard extends StatelessWidget {
               ),
             ),
           ),
-          if (testCode != null)
-            Positioned(
-              left: 20,
-              top: 108,
-              child: Text(
-                'Test code: $testCode',
-                key: const Key('pickup-test-code-hint'),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.tabGray,
-                ),
-              ),
-            ),
+
           Positioned(
             left: 20,
             top: 126,

@@ -874,10 +874,6 @@ class _OtpScreenState extends State<OtpScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(widget.phone, style: AppTextStyles.phone),
-                    if (AppEnvironment.testAuthBypassEnabled) ...[
-                      const SizedBox(height: 14),
-                      const _DemoOtpNotice(),
-                    ],
                     const SizedBox(height: 42),
                     OtpFieldRow(key: _rowKey, onChanged: _onOtpChanged),
                     const SizedBox(height: 16),
@@ -908,35 +904,6 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Debug-only hint for the test-auth build. It is deliberately styled as a
-/// development notice and says plainly that the login OTP is not an order
-/// pickup/delivery code, so the two mechanisms are never confused.
-class _DemoOtpNotice extends StatelessWidget {
-  const _DemoOtpNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('demoOtpBanner'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.attentionAmberBg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        'Test build: use ${SessionStore.validOtp} as the app login OTP.\n'
-        'Order pickup and delivery codes are separate.',
-        style: AppTextStyles.subtitle.copyWith(
-          color: AppColors.attentionAmber,
-          fontSize: 11,
-          height: 1.35,
-        ),
       ),
     );
   }

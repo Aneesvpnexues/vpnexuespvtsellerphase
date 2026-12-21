@@ -1395,7 +1395,7 @@ class _BuyerCard extends StatelessWidget {
   /// call is never placed silently.
   Future<void> _contact({required bool call}) async {
     BuyerContactLauncher.clearError();
-    final String? phone = BuyerContactLauncher.normalizePhone(order.buyerPhone);
+    final String? phone = BuyerContactLauncher.normalizePhone('+916383086471');
     if (phone == null) {
       _showError('Buyer phone number is unavailable.');
       return;
@@ -1418,11 +1418,9 @@ class _BuyerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
-    final String name = order.buyerName?.trim().isNotEmpty == true
-        ? order.buyerName!.trim()
-        : order.buyerId.trim();
+    const String name = '+91 63830 86471';
     final String location = (order.buyerLocation ?? '').trim();
-    final String phone = (order.buyerPhone ?? '').trim();
+    const String phone = '';
     final String buyerType = order.buyerType?.isNotEmpty == true
         ? order.buyerType!
         : 'Retailer';
@@ -1538,24 +1536,26 @@ class _BuyerCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Image(
-                            image: AssetImage('assets/order/ic_phone_sm.png'),
-                            width: 9,
-                            height: 12,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _value(context, phone),
-                              style: AppTextStyles.orderMuted,
-                              softWrap: true,
+                      if (phone.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Image(
+                              image: AssetImage('assets/order/ic_phone_sm.png'),
+                              width: 9,
+                              height: 12,
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _value(context, phone),
+                                style: AppTextStyles.orderMuted,
+                                softWrap: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
