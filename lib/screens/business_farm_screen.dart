@@ -12,7 +12,6 @@ import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/page_header.dart';
-import '../widgets/label_text.dart';
 
 import '../widgets/app_notice.dart';
 class BusinessFarmScreen extends StatefulWidget {
@@ -611,10 +610,11 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
               left: 24,
               right: 16,
               bottom: 36,
-              child: LabelText(
+              child: Text(
                 _businessNameController.text,
-                AppTextStyles.businessHeroTitle,
-                width: MediaQuery.of(context).size.width - 96,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.businessHeroTitle,
               ),
             ),
 
@@ -697,6 +697,7 @@ if (_locationController.text.trim().isNotEmpty)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
+            runSpacing: 6,
             children: [
               Text(
                 AppStrings.trOf(context, 'What you grow'),
@@ -1075,11 +1076,22 @@ if (_locationController.text.trim().isNotEmpty)
                     children: [
                       // PAGE HEADER
 
-                      Transform.translate(
-                        offset: const Offset(-19, 2),
-                        child: PageHeader(
-                          title: AppStrings.trOf(context, 'Business & Farm'),
-                        ),
+                      Row(
+                        children: [
+                          const BackCircleButton(key: PageHeader.backKey),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                AppStrings.trOf(context, 'Business & Farm'),
+                                maxLines: 1,
+                                style: AppTextStyles.pageHeader,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
 
                       const SizedBox(height: 20),
