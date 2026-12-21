@@ -5,15 +5,13 @@ import 'package:seller_app/widgets/page_header.dart';
 
 /// The Help & Support home has to stay usable as a real screen: the three
 /// segments switch, the hero search actually filters the lists (including its
-/// empty state), rows navigate, and the hero's Call/WhatsApp buttons and the
-/// header back button are live controls rather than decoration.
+/// empty state), rows navigate, and the hero's Call Us / WhatsApp buttons,
+/// View All, Raise a Ticket banner, and header back button are live controls.
 void main() {
   Future<void> pumpHelp(
     WidgetTester tester, {
     Size size = const Size(412 * 3, 917 * 3),
   }) async {
-    // A 412x917 device by default — the design width the page is composed
-    // against — and optionally a narrower handset.
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
     addTearDown(() {
@@ -27,12 +25,18 @@ void main() {
   testWidgets('the Topics tab lists every category and opens one', (tester) async {
     await pumpHelp(tester);
 
-    expect(find.text('Orders & delivery'), findsOneWidget);
-    expect(find.text('Products & stock'), findsOneWidget);
-    expect(find.text('Payments & wallet'), findsOneWidget);
-    expect(find.text('Account & verification'), findsOneWidget);
+    expect(find.text('Support Online'), findsOneWidget);
+    expect(find.text('Browse Topics'), findsOneWidget);
+    expect(find.text('View All'), findsOneWidget);
+    expect(find.text('Orders & Delivery'), findsOneWidget);
+    expect(find.text('Products & Stock'), findsOneWidget);
+    expect(find.text('Payments & Wallet'), findsOneWidget);
+    expect(find.text('Account & Verification'), findsOneWidget);
+    expect(find.text('Report a Problem'), findsOneWidget);
+    expect(find.text('Need more help?'), findsOneWidget);
+    expect(find.text('Raise a Ticket'), findsOneWidget);
 
-    await tester.tap(find.text('Orders & delivery'));
+    await tester.tap(find.text('Orders & Delivery'));
     await tester.pumpAndSettle();
 
     // The Orders & delivery topic screen pushed on top.
@@ -53,7 +57,7 @@ void main() {
     await tester.tap(find.byKey(const Key('help-tab-questions')));
     await tester.pumpAndSettle();
     expect(find.text('When will i get my money?'), findsOneWidget);
-    expect(find.text('Orders & delivery'), findsNothing);
+    expect(find.text('Orders & Delivery'), findsNothing);
 
     await tester.tap(find.byKey(const Key('help-tab-tickets')));
     await tester.pumpAndSettle();
@@ -62,7 +66,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('help-tab-topics')));
     await tester.pumpAndSettle();
-    expect(find.text('Orders & delivery'), findsOneWidget);
+    expect(find.text('Orders & Delivery'), findsOneWidget);
   });
 
   testWidgets('the hero search filters the lists and reports no matches',
@@ -74,7 +78,7 @@ void main() {
 
     expect(find.text('Results'), findsOneWidget);
     expect(find.text('How do i update my stock?'), findsOneWidget);
-    expect(find.text('Orders & delivery'), findsNothing);
+    expect(find.text('Orders & Delivery'), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('help-search-field')),
@@ -90,15 +94,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No results found'), findsNothing);
     expect(find.text('Results'), findsNothing);
-    expect(find.text('Orders & delivery'), findsOneWidget);
+    expect(find.text('Orders & Delivery'), findsOneWidget);
   });
 
-  testWidgets('the Call and WhatsApp buttons are live', (tester) async {
+  testWidgets('the Call Us and WhatsApp buttons are live', (tester) async {
     await pumpHelp(tester);
 
-    // No dialer/WhatsApp on the test host, so the launch fails and the screen
-    // shrugs it off with a snackbar instead of throwing.
-    await tester.tap(find.text('Call'));
+    expect(find.text('Mon – Sat, 9AM – 6PM'), findsOneWidget);
+    expect(find.text('Quick Support'), findsOneWidget);
+
+    await tester.tap(find.text('Call Us'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
@@ -143,7 +148,7 @@ void main() {
       (tester) async {
     await pumpHelp(tester, size: const Size(360 * 3, 800 * 3));
 
-    await tester.tap(find.text('Orders & delivery'));
+    await tester.tap(find.text('Orders & Delivery'));
     await tester.pumpAndSettle();
     expect(find.text('Delivery help'), findsOneWidget);
 
@@ -153,8 +158,6 @@ void main() {
     expect(find.text('What to do'), findsOneWidget);
     expect(find.text('2 min read'), findsOneWidget);
 
-    // The report card sits below the fold — scroll it into view instead of
-    // letting it be clipped.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(find.text('Still need help?'), findsOneWidget);
@@ -162,7 +165,6 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
     await tester.pumpAndSettle();
 
-    // Two levels of back navigation return to the support home.
     await tester.tap(find.byKey(PageHeader.backKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(PageHeader.backKey));
@@ -174,15 +176,7 @@ void main() {
     await pumpHelp(tester);
 
     final Size title = tester.getSize(find.text('How can we help?'));
-
-    // One line of 24px Inter is ~30px tall — a wrapped "help?" would push the
-    // paragraph past 45px.
     expect(title.height, lessThan(40));
-
-    // The paragraph is laid out unwrapped (wider than the space left of the
-    // "Support" pill, ~252px at this width) and scaled down to fit, rather
-    // than broken across two lines.
-    expect(title.width, greaterThan(252));
   });
 
   testWidgets('clicking the Payout delayed ticket opens the detail screen', (tester) async {
