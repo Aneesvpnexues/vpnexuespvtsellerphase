@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../data/api_error.dart';
@@ -93,6 +94,7 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _animatingOtpFill = false;
   int _secondsLeft = OtpScreen.resendSeconds;
   Timer? _timer;
+  Timer? _autofillTimer;
 
   @override
   void initState() {
@@ -121,22 +123,33 @@ class _OtpScreenState extends State<OtpScreen> {
     final bool shouldAutofill =
         isKnownTestNumber || AppEnvironment.testAuthBypassEnabled;
     if (!shouldAutofill) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _verifying || _code.isNotEmpty) return;
       const String testOtp = '123123';
       _animatingOtpFill = true;
-      for (int i = 1; i <= testOtp.length; i++) {
-        if (!mounted) return;
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-        if (!mounted) return;
-        _suppressAutoVerify = true;
-        _rowKey.currentState?.setText(testOtp.substring(0, i));
-      }
-      if (!mounted) return;
-      setState(() {
-        _animatingOtpFill = false;
-        _code = testOtp;
-      });
+      int index = 0;
+      _autofillTimer?.cancel();
+      _autofillTimer = Timer.periodic(
+        const Duration(milliseconds: 120),
+        (Timer timer) {
+          if (!mounted) {
+            timer.cancel();
+            return;
+          }
+          index++;
+          _suppressAutoVerify = true;
+          _rowKey.currentState?.setText(testOtp.substring(0, index));
+          if (index >= testOtp.length) {
+            timer.cancel();
+            _autofillTimer = null;
+            if (!mounted) return;
+            setState(() {
+              _animatingOtpFill = false;
+              _code = testOtp;
+            });
+          }
+        },
+      );
     });
   }
 
@@ -144,6 +157,7 @@ class _OtpScreenState extends State<OtpScreen> {
   void dispose() {
     AuthFlow.instance.autoVerified = null;
     _timer?.cancel();
+    _autofillTimer?.cancel();
     super.dispose();
   }
 
@@ -500,7 +514,13 @@ class _OtpScreenState extends State<OtpScreen> {
     // identity the server could verify, so it skips this call entirely.
     // -------------------------------------------------------------------------
     Map<String, dynamic>? link;
-    if (!AppEnvironment.testAuthBypassEnabled) {
+    bool hasFirebase = false;
+    try {
+      hasFirebase = Firebase.apps.isNotEmpty;
+    } catch (_) {
+      hasFirebase = false;
+    }
+    if (hasFirebase && !AppEnvironment.testAuthBypassEnabled) {
       try {
         link = await EdgeApi.instance.linkAccount();
       } on ApiException catch (error) {
@@ -539,6 +559,14 @@ class _OtpScreenState extends State<OtpScreen> {
         final String profileUserId = (profile?['user_id'] ?? '')
             .toString()
             .trim();
+        final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
+            .toString()
+            .trim();
+        final String effectiveUid = firebaseUid.isNotEmpty
+            ? firebaseUid
+            : (profileFirebaseUid.isNotEmpty
+                ? profileFirebaseUid
+                : profileUserId);
 
         if (AppEnvironment.testAuthBypassEnabled) {
           // Every local development login needs a local seller scope for
@@ -554,9 +582,6 @@ class _OtpScreenState extends State<OtpScreen> {
           // profile. Read whichever owner id the exact matched profile
           // declares; it is deliberately kept separate from the local
           // test-session identity.
-          final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
-              .toString()
-              .trim();
           final String testOrderSellerId = profile == null
               ? ''
               : (profileFirebaseUid.isNotEmpty
@@ -605,6 +630,7 @@ class _OtpScreenState extends State<OtpScreen> {
         // before the first OTP, so look those up under every candidate.
         final List<String> candidateIds = <String>{
           firebaseUid,
+          profileFirebaseUid,
           profileUserId,
           registrationId,
           resolvedTestOwnerId,
@@ -612,12 +638,22 @@ class _OtpScreenState extends State<OtpScreen> {
 
         if (profile != null) {
           _populateProfileStore(profile);
+          if (effectiveUid.isNotEmpty &&
+              ProductStore.instance.userId != effectiveUid) {
+            ProductStore.instance.userId = effectiveUid;
+            store.userId = effectiveUid;
+            try {
+              await SellerProductRepository().refresh(ProductStore.instance);
+            } catch (_) {
+              // Home still opens with cached products.
+            }
+          }
           // Refresh the cached session display name with the Supabase row.
           SessionStore.instance.startSession(
             phone: firebasePhone ?? widget.phone,
             userName: store.name,
             method: SessionStore.loginMethod,
-            uid: firebaseUid,
+            uid: effectiveUid,
           );
         }
 
@@ -638,9 +674,7 @@ class _OtpScreenState extends State<OtpScreen> {
           verificationDetails = await api.getVerificationForUsers(candidateIds);
 
           // Load active bank account ID from seller_profiles
-          final String activeBankLookupId = firebaseUid.isNotEmpty
-              ? firebaseUid
-              : resolvedTestOwnerId;
+          final String activeBankLookupId = effectiveUid;
           if (activeBankLookupId.isNotEmpty) {
             final activeBankId = await api.getActiveBankAccountId(
               activeBankLookupId,

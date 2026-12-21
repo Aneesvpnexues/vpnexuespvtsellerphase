@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/session_store.dart';
@@ -32,6 +33,18 @@ class AuthFlow {
 
   static AuthFlow get instance => debugOverride ?? _real;
 
+  static const String _debugTestPhone = '+913005557887';
+  static const String _debugTestOtp = '123123';
+  static const String _debugVerificationId = 'debug-test-verification';
+
+  bool get _hasFirebase {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Verification state for the OTP currently on screen.
   String? verificationId;
   int? resendToken;
@@ -55,7 +68,10 @@ class AuthFlow {
       return e164Phone;
     }
     try {
-      return FirebaseAuth.instance.currentUser?.phoneNumber;
+      if (_hasFirebase) {
+        return FirebaseAuth.instance.currentUser?.phoneNumber;
+      }
+      return verified && e164Phone.isNotEmpty ? e164Phone : null;
     } catch (_) {
       return null;
     }
@@ -93,6 +109,16 @@ class AuthFlow {
         'demo OTP is ${SessionStore.validOtp.length} digits.',
       );
       onCodeSent();
+      return;
+    }
+
+    if (!_hasFirebase) {
+      if (kDebugMode && e164 == _debugTestPhone) {
+        verificationId = _debugVerificationId;
+        onCodeSent();
+        return;
+      }
+      onError('Could not reach Firebase. Check your connection.');
       return;
     }
 
@@ -192,6 +218,15 @@ class AuthFlow {
     final String? id = verificationId;
     if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
+    if (id == _debugVerificationId && kDebugMode && !_hasFirebase) {
+      if (code == _debugTestOtp) {
+        verified = true;
+        firebaseUid = null;
+        autoVerified = null;
+        return null;
+      }
+      return 'Incorrect OTP. Check the code and try again.';
+    }
     try {
       final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(
         PhoneAuthProvider.credential(verificationId: id, smsCode: code),
@@ -221,6 +256,7 @@ class AuthFlow {
     // belonging to a different (or stale) Firebase user.
     if (AppEnvironment.testAuthBypassEnabled) return null;
     try {
+      if (!_hasFirebase) return null;
       final User? user = FirebaseAuth.instance.currentUser;
       if (user == null) return null;
       return await user.getIdToken();
@@ -236,7 +272,9 @@ class AuthFlow {
   /// login screen instead of the home page.
   Future<void> signOut() async {
     try {
-      await FirebaseAuth.instance.signOut();
+      if (_hasFirebase) {
+        await FirebaseAuth.instance.signOut();
+      }
     } catch (_) {
       // Ignore sign-out errors; clear local state anyway.
     }
