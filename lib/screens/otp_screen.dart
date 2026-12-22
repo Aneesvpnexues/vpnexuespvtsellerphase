@@ -93,7 +93,6 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _animatingOtpFill = false;
   int _secondsLeft = OtpScreen.resendSeconds;
   Timer? _timer;
-  Timer? _autofillTimer;
 
   @override
   void initState() {
@@ -122,33 +121,22 @@ class _OtpScreenState extends State<OtpScreen> {
     final bool shouldAutofill =
         isKnownTestNumber || AppEnvironment.testAuthBypassEnabled;
     if (!shouldAutofill) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || _verifying || _code.isNotEmpty) return;
       const String testOtp = '123123';
       _animatingOtpFill = true;
-      int index = 0;
-      _autofillTimer?.cancel();
-      _autofillTimer = Timer.periodic(
-        const Duration(milliseconds: 120),
-        (Timer timer) {
-          if (!mounted) {
-            timer.cancel();
-            return;
-          }
-          index++;
-          _suppressAutoVerify = true;
-          _rowKey.currentState?.setText(testOtp.substring(0, index));
-          if (index >= testOtp.length) {
-            timer.cancel();
-            _autofillTimer = null;
-            if (!mounted) return;
-            setState(() {
-              _animatingOtpFill = false;
-              _code = testOtp;
-            });
-          }
-        },
-      );
+      for (int i = 1; i <= testOtp.length; i++) {
+        if (!mounted) return;
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (!mounted) return;
+        _suppressAutoVerify = true;
+        _rowKey.currentState?.setText(testOtp.substring(0, i));
+      }
+      if (!mounted) return;
+      setState(() {
+        _animatingOtpFill = false;
+        _code = testOtp;
+      });
     });
   }
 
@@ -156,7 +144,6 @@ class _OtpScreenState extends State<OtpScreen> {
   void dispose() {
     AuthFlow.instance.autoVerified = null;
     _timer?.cancel();
-    _autofillTimer?.cancel();
     super.dispose();
   }
 
@@ -621,6 +608,9 @@ class _OtpScreenState extends State<OtpScreen> {
           // profile. Read whichever owner id the exact matched profile
           // declares; it is deliberately kept separate from the local
           // test-session identity.
+          final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
+              .toString()
+              .trim();
           final String testOrderSellerId = profile == null
               ? ''
               : (profileFirebaseUid.isNotEmpty
@@ -938,10 +928,6 @@ class _OtpScreenState extends State<OtpScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(widget.phone, style: AppTextStyles.phone),
-                    if (AppEnvironment.testAuthBypassEnabled) ...[
-                      const SizedBox(height: 14),
-                      const _DemoOtpNotice(),
-                    ],
                     const SizedBox(height: 42),
                     OtpFieldRow(key: _rowKey, onChanged: _onOtpChanged),
                     const SizedBox(height: 16),
@@ -972,35 +958,6 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Debug-only hint for the test-auth build. It is deliberately styled as a
-/// development notice and says plainly that the login OTP is not an order
-/// pickup/delivery code, so the two mechanisms are never confused.
-class _DemoOtpNotice extends StatelessWidget {
-  const _DemoOtpNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('demoOtpBanner'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.attentionAmberBg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        'Test build: use ${SessionStore.validOtp} as the app login OTP.\n'
-        'Order pickup and delivery codes are separate.',
-        style: AppTextStyles.subtitle.copyWith(
-          color: AppColors.attentionAmber,
-          fontSize: 11,
-          height: 1.35,
-        ),
       ),
     );
   }

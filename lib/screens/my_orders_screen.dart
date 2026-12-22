@@ -18,7 +18,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/order_item_image.dart';
 import 'order_details_screen.dart';
 
-import '../widgets/app_notice.dart';
+
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({
     super.key,
@@ -349,7 +349,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       buyerNote: 'Sample test order created from the seller app.',
       buyerName: 'Test Customer',
       buyerLocation: 'Anna Nagar, Chennai',
-      buyerPhone: '+919876543210',
+      buyerPhone: '+916383086471',
       buyerLatitude: 13.0850,
       buyerLongitude: 80.2101,
       pickupCode: pickupCode == '1234' ? '4582' : pickupCode,
@@ -387,8 +387,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       _searchQuery = '';
       _searchController.clear();
     });
-    AppNotice.show(context, 'Test order created. Slide to accept to send it to the delivery '
-          'partner.',);
     _openOrder(_Order(order));
   }
 
@@ -714,8 +712,7 @@ class _Order {
     return date.isNotEmpty ? base : (thumbImages.isEmpty ? 90 : 132);
   }
 
-  String get store =>
-      (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
+  String get store => '+91 63830 86471';
 
   String get orderId => order.orderId;
 
