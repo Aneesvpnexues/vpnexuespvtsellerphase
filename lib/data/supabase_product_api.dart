@@ -759,13 +759,27 @@ class SupabaseProductApi {
       return;
     }
 
+    // Restored Firebase UID from local session.
+    final String sessionUid = SessionStore.instance.uid.trim();
+    if (sessionUid.isNotEmpty) {
+      userId = sessionUid;
+      return;
+    }
+
+    // Local test session id (debug/test-number bypass without Firebase UID).
+    final String localUserId = SessionStore.instance.localUserId.trim();
+    if (localUserId.isNotEmpty) {
+      userId = localUserId;
+      return;
+    }
+
     // Debug test-auth sessions have no Firebase UID but still need a local
     // seller scope for onboarding writes. It remains a separate value so it
     // can never be written into `firebase_uid` (see [_isRegistrationId]).
     if (AppEnvironment.testAuthBypassEnabled) {
-      final String localUserId = SessionStore.instance.localUserId.trim();
-      if (localUserId.isNotEmpty) {
-        userId = localUserId;
+      final String regId = SellerProfileStore.instance.registrationId.trim();
+      if (regId.isNotEmpty) {
+        userId = regId;
         return;
       }
     }

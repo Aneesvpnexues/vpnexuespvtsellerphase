@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/api_error.dart';
 import '../data/seller_profile_store.dart';
-import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -152,60 +150,16 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
     }
 
     setState(() => _saving = true);
-    try {
-      final Map<String, dynamic>? saved = await SupabaseProductApi()
-          .saveBankDetails(
-            holderName: holderName,
-            bankName: bankName,
-            accountNumber: accountNumber,
-            ifsc: ifsc,
-          );
-      if (!mounted) return;
-      if (saved != null) {
-        _mergeSavedRow(saved);
-      } else {
-        // No remote row returned; keep a local copy so the user doesn't lose it.
-        _mergeSavedRow(<String, dynamic>{
-          'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
-          'account_houlder_name': holderName,
-          'bank_name': bankName,
-          'account_number': accountNumber,
-          'IFSC_code': ifsc,
-          'user_id': SellerProfileStore.instance.userId,
-          'is_local_only': true,
-        });
-      }
-    } on ApiException catch (error) {
-      final String msg = error.message.toLowerCase();
-      if (msg.contains('not configured')) {
-        // Backend unavailable in this environment: save locally so the account
-        // still appears in Profile/Bank Details.
-        _mergeSavedRow(<String, dynamic>{
-          'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
-          'account_houlder_name': holderName,
-          'bank_name': bankName,
-          'account_number': accountNumber,
-          'IFSC_code': ifsc,
-          'user_id': SellerProfileStore.instance.userId,
-          'is_local_only': true,
-        });
-      } else {
-        if (mounted) setState(() => _saving = false);
-        if (mounted) _showMessage(error.message);
-        return;
-      }
-    } catch (_) {
-      if (mounted) setState(() => _saving = false);
-      if (mounted) {
-        _showMessage(
-          AppStrings.trOf(
-            context,
-            'Could not save bank details. Please try again.',
-          ),
-        );
-      }
-      return;
-    }
+    // Temporary testing mode: save bank details locally only.
+    _mergeSavedRow(<String, dynamic>{
+      'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
+      'account_houlder_name': holderName,
+      'bank_name': bankName,
+      'account_number': accountNumber,
+      'IFSC_code': ifsc,
+      'user_id': SellerProfileStore.instance.userId,
+      'is_local_only': true,
+    });
     if (!mounted) return;
     setState(() => _saving = false);
     Navigator.pop(context, true);

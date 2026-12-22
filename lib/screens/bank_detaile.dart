@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/api_error.dart';
 import '../data/seller_profile_store.dart';
-import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
-import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/artboard.dart';
@@ -102,18 +99,10 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
   Future<void> _prefillSavedDetails() async {
     if (widget.addMode) return;
     try {
-      final List<String> ids = <String>{
-        AuthFlow.instance.firebaseUid ?? '',
-        SellerProfileStore.instance.userId,
-      }.where((String id) => id.trim().isNotEmpty).toList();
-      if (ids.isEmpty) return;
-      final SupabaseProductApi api = SupabaseProductApi();
-      // Seed the API with the signed-in identity: the Firebase UID may be
-      // the only known id (not yet mirrored in the store).
-      if (ids.isNotEmpty) api.userId = ids.first;
-      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
-      final Map<String, dynamic>? best =
-          SupabaseProductApi.mostCompleteBankAccount(rows);
+      // Temporary testing mode: prefill from local store only.
+      final List<Map<String, dynamic>> rows =
+          SellerProfileStore.instance.bankAccounts;
+      final Map<String, dynamic>? best = rows.isEmpty ? null : rows.last;
       if (best == null || !mounted) return;
       _existingRowId = best['id']?.toString();
 
@@ -246,36 +235,16 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
     }
 
     setState(() => _saving = true);
-    try {
-      final Map<String, dynamic>? saved = await SupabaseProductApi()
-          .saveBankDetails(
-            holderName: holderName,
-            bankName: bankName,
-            accountNumber: accountNumber,
-            ifsc: ifsc,
-            updateId: widget.addMode ? null : _existingRowId,
-          );
-      if (!mounted) return;
-      if (saved != null) _mergeSavedRow(saved);
-    } on ApiException catch (error) {
-      // The save did not happen: stay on this step and show the server's
-      // real message. Bank is only marked complete below, after a confirmed
-      // write — never before.
-      if (mounted) setState(() => _saving = false);
-      if (mounted) _showMessage(error.message);
-      return;
-    } catch (_) {
-      if (mounted) setState(() => _saving = false);
-      if (mounted) {
-        _showMessage(
-          AppStrings.trOf(
-            context,
-            'Could not save bank details. Please try again.',
-          ),
-        );
-      }
-      return;
-    }
+    // Temporary testing mode: save bank details locally only.
+    _mergeSavedRow(<String, dynamic>{
+      'id': _existingRowId ?? 'local-${DateTime.now().millisecondsSinceEpoch}',
+      'account_houlder_name': holderName,
+      'bank_name': bankName,
+      'account_number': accountNumber,
+      'IFSC_code': ifsc,
+      'user_id': SellerProfileStore.instance.userId,
+      'is_local_only': true,
+    });
     if (!mounted) return;
     setState(() => _saving = false);
 

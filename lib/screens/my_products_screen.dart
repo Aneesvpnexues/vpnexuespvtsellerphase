@@ -99,6 +99,15 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
     }
   }
 
+  /// Hardcoded local demo/test products should never appear in My Products.
+  bool _isHardcodedDemoProduct(Product product) {
+    const Set<String> demoNames = <String>{'Tomatoes', 'Spinach', 'Carrots'};
+    final bool localDemoId = RegExp(r'^P\d+$').hasMatch(product.id);
+    final bool noRemoteImages = product.imageUrls.isEmpty;
+    final bool noOwner = product.userId.trim().isEmpty;
+    return localDemoId && noRemoteImages && noOwner && demoNames.contains(product.name);
+  }
+
   List<Product> _visibleProducts(List<Product> products) {
     return _visibleProductsFor(products, _filter);
   }
@@ -107,7 +116,8 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
     final query = _query.trim().toLowerCase();
     return [
       for (final product in products)
-        if (filter.matches(product) &&
+        if (!_isHardcodedDemoProduct(product) &&
+            filter.matches(product) &&
             (query.isEmpty ||
                 product.name.toLowerCase().contains(query) ||
                 product.category.toLowerCase().contains(query)))

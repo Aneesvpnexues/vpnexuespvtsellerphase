@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/session_store.dart';
+
 /// Firebase phone-OTP flow behind the Login tab.
 ///
 /// The Welcome screen calls [sendOtp] with the E.164 number composed from the
@@ -68,6 +70,15 @@ class AuthFlow {
   /// auto-retrieval). Consumed on the first call so navigation happens once.
   void Function()? autoVerified;
 
+  static bool isTestPhone(String e164) {
+    final digits = e164.replaceAll(RegExp(r'\D'), '');
+    const testDigits = '913005557887';
+    return digits == testDigits ||
+        e164.trim() == SessionStore.testDataSellerPhoneE164;
+  }
+
+  bool get _isTestBypassNumber => isTestPhone(e164Phone);
+
   /// Starts the OTP round: Firebase sends an SMS to [e164].
   ///
   /// [display] is the number shown on the OTP screen, e.g. `+91 9876543210`.
@@ -84,6 +95,15 @@ class AuthFlow {
     verified = false;
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+
+    // Test number: skip real SMS and use local test OTP (123123).
+    if (isTestPhone(e164)) {
+      verificationId = 'TEST_BYPASS';
+      resendToken = null;
+      onCodeSent();
+      return;
+    }
+
     if (!_hasFirebase) {
       onError('Could not reach Firebase. Check your connection.');
       return;
@@ -166,6 +186,18 @@ class AuthFlow {
     final String code = smsCode.trim();
     if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
+
+    // Local test bypass for the designated test number.
+    if (id == 'TEST_BYPASS' || _isTestBypassNumber) {
+      if (code == SessionStore.validOtp) {
+        verified = true;
+        firebaseUid = null;
+        autoVerified = null;
+        return null;
+      }
+      return 'Incorrect OTP. Check the code and try again.';
+    }
+
     try {
       final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(
         PhoneAuthProvider.credential(verificationId: id, smsCode: code),

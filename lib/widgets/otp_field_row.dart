@@ -128,11 +128,22 @@ class _OtpBox extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: character != null
-          ? Text(character!, style: AppTextStyles.otpDigit)
-          : active
-          ? const OtpCaret()
-          : null,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, animation) => ScaleTransition(
+          scale: animation,
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: character != null
+            ? Text(
+                character!,
+                key: ValueKey<String>('otp-digit-$character'),
+                style: AppTextStyles.otpDigit,
+              )
+            : active
+            ? const OtpCaret(key: ValueKey<String>('otp-caret'))
+            : const SizedBox.shrink(key: ValueKey<String>('otp-empty')),
+      ),
     );
   }
 }

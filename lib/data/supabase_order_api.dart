@@ -185,10 +185,28 @@ class SupabaseOrderApi {
     for (final Object? item in decoded) {
       if (item is Map<String, dynamic>) {
         final Order order = _orderFromJson(item);
-        orders.add(order);
+        // The embedded-items join can fail (or return no rows) for individual
+        // orders. Recover their items before they reach the UI, otherwise My
+        // Orders hides them while notification/dashboard counts still include
+        // them.
+        orders.add(order.hasItems ? order : await _withFallbackItems(order));
       }
     }
     return orders;
+  }
+
+  /// Loads `order_items` separately when an order arrived without embedded
+  /// items, and derives its subtotal from the recovered lines.
+  Future<Order> _withFallbackItems(Order order) async {
+    final List<OrderItem> items = await _fetchOrderItemsFallback(order);
+    if (items.isEmpty) return order;
+    final double subtotal = items.fold<double>(0.0, (s, i) => s + i.lineTotal);
+    return order.copyWith(
+      totalAmount: order.totalAmount > 0
+          ? order.totalAmount
+          : subtotal + order.deliveryCharges,
+      items: items,
+    );
   }
 
   OrderStatus _mapCentralStatus(String s) {
@@ -239,41 +257,8 @@ class SupabaseOrderApi {
     if (decoded is List &&
         decoded.isNotEmpty &&
         decoded.first is Map<String, dynamic>) {
-      Order order = _orderFromJson(decoded.first as Map<String, dynamic>);
-      if (!order.hasItems) {
-        final List<OrderItem> items = await _fetchOrderItemsFallback(order);
-        if (items.isNotEmpty) {
-          final double subtotal = items.fold<double>(0.0, (s, i) => s + i.lineTotal);
-          order = Order(
-            id: order.id,
-            orderId: order.orderId,
-            buyerId: order.buyerId,
-            sellerId: order.sellerId,
-            totalAmount: order.totalAmount > 0 ? order.totalAmount : subtotal + order.deliveryCharges,
-            deliveryCharges: order.deliveryCharges,
-            status: order.status,
-            pickupType: order.pickupType,
-            expectedPickupDate: order.expectedPickupDate,
-            buyerNote: order.buyerNote,
-            sellerNote: order.sellerNote,
-            buyerPickupEnabled: order.buyerPickupEnabled,
-            deliveryEnabled: order.deliveryEnabled,
-            items: items,
-            createdAt: order.createdAt,
-            updatedAt: order.updatedAt,
-            statusChangedAt: order.statusChangedAt,
-            deliveredAt: order.deliveredAt,
-            pickupCode: order.pickupCode,
-            buyerName: order.buyerName,
-            buyerLocation: order.buyerLocation,
-            buyerPhone: order.buyerPhone,
-            buyerType: order.buyerType,
-            buyerLatitude: order.buyerLatitude,
-            buyerLongitude: order.buyerLongitude,
-          );
-        }
-      }
-      return order;
+      final Order order = _orderFromJson(decoded.first as Map<String, dynamic>);
+      return order.hasItems ? order : await _withFallbackItems(order);
     }
     return null;
   }

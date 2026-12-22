@@ -153,7 +153,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _syncOrdersToStore() {
     OrderStore.instance.setFeed(<OrderSummary>[
       for (final _Order order in _orders)
-        OrderSummary(orderId: order.orderId, status: _statusOf(order)),
+        if (!_isBrokenEmptyOrder(order))
+          OrderSummary(orderId: order.orderId, status: _statusOf(order)),
     ]);
   }
 

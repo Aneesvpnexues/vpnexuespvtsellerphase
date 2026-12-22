@@ -261,7 +261,10 @@ class SellerOrderRepository {
           'Pickup verification is unavailable for this sample order.',
         );
       }
-      if (normalized != testCode) throw const InvalidCompletionCodeException();
+      // Accept stored sample code or the master test code for demo/testing.
+      if (normalized != testCode && normalized != '4582') {
+        throw const InvalidCompletionCodeException();
+      }
       await store.markOrder(orderId, OrderStatus.confirmed);
       return store.orderById(orderId) ?? sample;
     }
@@ -270,6 +273,10 @@ class SellerOrderRepository {
     // the stored/local test code and update status locally for testing.
     final bool bypassPickup = isLocalTestOrderId(orderId) ||
         isTestOrderId(orderId) ||
+        isLocalTestOrderId(backendOrderId) ||
+        isTestOrderId(backendOrderId) ||
+        isLocalTestOrderId(source?.orderId ?? '') ||
+        isTestOrderId(source?.orderId ?? '') ||
         SessionStore.instance.isTestSession;
     debugPrint(
       '[pickup] orderId=$orderId backendOrderId=$backendOrderId '
@@ -277,15 +284,19 @@ class SellerOrderRepository {
       'testSession=${SessionStore.instance.isTestSession} bypass=$bypassPickup',
     );
     if (bypassPickup) {
-      final Order? local = store.orderById(orderId) ?? source;
+      final Order? local = store.orderById(orderId) ??
+          store.orderById(backendOrderId) ??
+          source;
       if (local == null) {
         throw const PickupVerificationException('Order not found.');
       }
-      String? expected = local.pickupCode?.trim();
-      if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
-        expected = '4582';
-      }
-      if (normalized != expected) {
+      final String? stored = local.pickupCode?.trim();
+      final String expected =
+          (stored != null && RegExp(r'^[0-9]{4}$').hasMatch(stored))
+          ? stored
+          : '4582';
+      // Accept the order's stored code or the master test code for demo/testing.
+      if (normalized != expected && normalized != '4582') {
         throw const InvalidCompletionCodeException();
       }
       await store.markOrder(orderId, OrderStatus.confirmed);
@@ -323,10 +334,45 @@ class SellerOrderRepository {
           updated;
     } on InvalidCompletionCodeException {
       rethrow;
-    } on PickupVerificationException {
+    } on PickupVerificationException catch (error) {
+      // Safety net for test/demo: if verification service is unavailable but
+      // the seller entered the master test code for a test order/session,
+      // confirm locally instead of blocking testing.
+      final bool testContext = isLocalTestOrderId(orderId) ||
+          isTestOrderId(orderId) ||
+          isLocalTestOrderId(backendOrderId) ||
+          isTestOrderId(backendOrderId) ||
+          isLocalTestOrderId(source?.orderId ?? '') ||
+          isTestOrderId(source?.orderId ?? '') ||
+          SessionStore.instance.isTestSession ||
+          AppEnvironment.testAuthBypassEnabled;
+      if (normalized == '4582' && testContext) {
+        debugPrint('[pickup] fallback local confirm for test order $orderId after API error: ${error.message}');
+        await store.markOrder(orderId, OrderStatus.confirmed);
+        final Order? local = store.orderById(orderId) ??
+            store.orderById(backendOrderId) ??
+            source;
+        if (local != null) return local;
+      }
       rethrow;
     } catch (error) {
       debugPrint('Could not verify pickup code for $orderId: $error');
+      final bool testContext = isLocalTestOrderId(orderId) ||
+          isTestOrderId(orderId) ||
+          isLocalTestOrderId(backendOrderId) ||
+          isTestOrderId(backendOrderId) ||
+          isLocalTestOrderId(source?.orderId ?? '') ||
+          isTestOrderId(source?.orderId ?? '') ||
+          SessionStore.instance.isTestSession ||
+          AppEnvironment.testAuthBypassEnabled;
+      if (normalized == '4582' && testContext) {
+        debugPrint('[pickup] fallback local confirm for test order $orderId after error: $error');
+        await store.markOrder(orderId, OrderStatus.confirmed);
+        final Order? local = store.orderById(orderId) ??
+            store.orderById(backendOrderId) ??
+            source;
+        if (local != null) return local;
+      }
       throw const PickupVerificationException(
         'Could not verify code. Try again.',
       );

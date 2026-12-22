@@ -91,6 +91,8 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _entered = false;
   int _secondsLeft = OtpScreen.resendSeconds;
   Timer? _timer;
+  Timer? _autoFillTimer;
+  bool _suppressAutoVerify = false;
 
   @override
   void initState() {
@@ -105,13 +107,41 @@ class _OtpScreenState extends State<OtpScreen> {
         if (mounted) _routeAfterVerification();
       });
     }
+    // Test number: animate-fill the fixed test OTP for quick testing.
+    if (AuthFlow.isTestPhone(widget.phone)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _animateTestOtpFill();
+      });
+    }
     _startResendCountdown();
+  }
+
+  void _animateTestOtpFill() {
+    _autoFillTimer?.cancel();
+    const String otp = SessionStore.validOtp; // e.g. 123123
+    _suppressAutoVerify = true;
+    var index = 0;
+    _autoFillTimer = Timer.periodic(const Duration(milliseconds: 180), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      index++;
+      final String partial = otp.substring(0, index.clamp(0, otp.length));
+      _rowKey.currentState?.setText(partial);
+      if (index >= otp.length) {
+        timer.cancel();
+        _suppressAutoVerify = false;
+      }
+    });
   }
 
   @override
   void dispose() {
     AuthFlow.instance.autoVerified = null;
     _timer?.cancel();
+    _autoFillTimer?.cancel();
     super.dispose();
   }
 
@@ -141,10 +171,10 @@ class _OtpScreenState extends State<OtpScreen> {
   /// required second step.
   void _onOtpChanged(String value) {
     debugPrint('[OTP] Changed: $value');
+    setState(() => _code = value);
+    if (_suppressAutoVerify) return;
     if (value.length == OtpFieldRow.boxCount && !_verifying) {
       _verify(value);
-    } else {
-      setState(() => _code = value);
     }
   }
 
@@ -303,14 +333,16 @@ class _OtpScreenState extends State<OtpScreen> {
     );
 
     final String firebaseUid = AuthFlow.instance.firebaseUid ?? '';
-    final String localUserId = AppEnvironment.testAuthBypassEnabled
+    final bool testBypass =
+        AppEnvironment.testAuthBypassEnabled || AuthFlow.isTestPhone(widget.phone);
+    final String localUserId = testBypass
         ? store.registrationId.trim()
         : '';
 
     // Production: the row just written is linked to the Firebase account that
     // verified the phone. A failure is surfaced but does not discard the
     // verified sign-up — the next Login retries the link.
-    if (!AppEnvironment.testAuthBypassEnabled && firebaseUid.isNotEmpty) {
+    if (!testBypass && firebaseUid.isNotEmpty) {
       try {
         final Map<String, dynamic> link = await EdgeApi.instance.linkAccount();
         if (link['registered'] != true) {
@@ -379,6 +411,8 @@ class _OtpScreenState extends State<OtpScreen> {
     AuthFlow.instance.autoVerified = null;
 
     final SellerProfileStore store = SellerProfileStore.instance;
+    final bool testBypass =
+        AppEnvironment.testAuthBypassEnabled || AuthFlow.isTestPhone(widget.phone);
 
     // Clear any stale data from a previous login session. Products saved
     // on this device stay on disk (persist: false) so the refresh below
@@ -397,8 +431,10 @@ class _OtpScreenState extends State<OtpScreen> {
     // pending registration id this device's onboarding writes are keyed by.
     // A debug test session has no Firebase UID; it uses the local
     // registration/profile scope recorded separately (never as a UID).
-    final String initialTestUserId = AppEnvironment.testAuthBypassEnabled
-        ? store.registrationId.trim()
+    final String initialTestUserId = testBypass
+        ? (store.registrationId.trim().isNotEmpty
+              ? store.registrationId.trim()
+              : SessionStore.instance.localUserId.trim())
         : '';
     final String initialScopeId = firebaseUid.isNotEmpty
         ? firebaseUid
@@ -463,7 +499,7 @@ class _OtpScreenState extends State<OtpScreen> {
     // identity the server could verify, so it skips this call entirely.
     // -------------------------------------------------------------------------
     Map<String, dynamic>? link;
-    if (!AppEnvironment.testAuthBypassEnabled) {
+    if (!testBypass) {
       try {
         link = await EdgeApi.instance.linkAccount();
       } on ApiException catch (error) {
@@ -503,7 +539,7 @@ class _OtpScreenState extends State<OtpScreen> {
             .toString()
             .trim();
 
-        if (AppEnvironment.testAuthBypassEnabled) {
+        if (testBypass) {
           // Every local development login needs a local seller scope for
           // profile/onboarding writes. Any returning account uses the profile
           // we just matched by its login phone; a pending registration

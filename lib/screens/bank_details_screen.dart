@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/api_error.dart';
 import '../data/seller_profile_store.dart';
-import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
@@ -121,51 +119,18 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   }.where((String id) => id.trim().isNotEmpty).toList();
 
   Future<void> _loadBankAccounts() async {
-    final List<String> ids = _sessionIds();
-    // Signed out: the design replica (empty banner) is intentional.
-    if (ids.isEmpty) return;
+    // Temporary testing mode: read saved bank accounts from local store only.
     final SellerProfileStore store = SellerProfileStore.instance;
     final List<Map<String, dynamic>> localAccounts =
         List<Map<String, dynamic>>.from(store.bankAccounts);
-    try {
-      final SupabaseProductApi api = SupabaseProductApi();
-      // Seed the API with the signed-in identity: the Firebase UID may be
-      // the only known id (not yet mirrored in the store).
-      if (ids.isNotEmpty) {
-        api.userId = ids.first;
-      } else if (store.userId.isNotEmpty) {
-        api.userId = store.userId;
-      }
-      final List<Map<String, dynamic>> rows =
-          await api.getBankDetailsForUsers(ids);
-      if (!mounted) return;
-
-      // Prefer remote rows when available. If remote is empty, keep local
-      // saved accounts so a sync/fetch miss never hides a real account.
-      final List<Map<String, dynamic>> resolved =
-          rows.isNotEmpty ? rows : localAccounts;
-      if (rows.isNotEmpty) {
-        store.setBankAccounts(rows);
-      }
-      setState(() {
-        _accounts = resolved;
-        _activeIndex = resolved.isEmpty
-            ? 0
-            : store.activeBankIndex.clamp(0, resolved.length - 1);
-        _loaded = true;
-      });
-    } catch (_) {
-      // Keep local accounts on fetch failure; never replace real local data
-      // with an empty/fake state.
-      if (!mounted) return;
-      setState(() {
-        _accounts = localAccounts;
-        _activeIndex = localAccounts.isEmpty
-            ? 0
-            : store.activeBankIndex.clamp(0, localAccounts.length - 1);
-        _loaded = true;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _accounts = localAccounts;
+      _activeIndex = localAccounts.isEmpty
+          ? 0
+          : store.activeBankIndex.clamp(0, localAccounts.length - 1);
+      _loaded = true;
+    });
   }
 
   Future<void> _addAccount() async {
@@ -179,50 +144,12 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     AppNotice.show(context, AppStrings.trOf(context, 'Bank account added successfully'),);
   }
 
-  void _showError(String message) {
-    if (!mounted) return;
-    AppNotice.show(context, message);
-  }
-
   Future<void> _setPrimary(int index) async {
     if (index == _activeIndex) return;
-    final int previous = _activeIndex;
-    setState(() => _activeIndex = index);
-
     final SellerProfileStore store = SellerProfileStore.instance;
     store.setActiveBankIndex(index);
-
-    final String id = (_accounts[index]['id'] ?? '').toString().trim();
-    if (id.isEmpty) return;
-    try {
-      final SupabaseProductApi api = SupabaseProductApi();
-      // Seed the API with the signed-in identity: the Firebase UID may be
-      // the only known id (not yet mirrored in the store).
-      final List<String> ids = <String>{
-        AuthFlow.instance.firebaseUid ?? '',
-        store.userId,
-      }.where((String id) => id.trim().isNotEmpty).toList();
-      if (ids.isNotEmpty) api.userId = ids.first;
-      await api.updateActiveBankAccountId(id);
-    } on ApiException catch (error) {
-      // Persistence failed — put the badge back and say why, instead of
-      // pretending the primary account was saved.
-      if (mounted) {
-        setState(() => _activeIndex = previous);
-        store.setActiveBankIndex(previous);
-      }
-      _showError(error.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _activeIndex = previous);
-      store.setActiveBankIndex(previous);
-      _showError(
-        AppStrings.trOf(
-          context,
-          'Could not update the primary account. Please try again.',
-        ),
-      );
-    }
+    // Temporary testing mode: keep primary selection local only.
+    if (mounted) setState(() => _activeIndex = index);
   }
 
   Future<void> _showAllAccountsSheet() async {
@@ -1426,18 +1353,17 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
         return;
       }
 
-      final SupabaseProductApi api = SupabaseProductApi();
+      // Temporary testing mode: read saved bank accounts from local store.
       final SellerProfileStore store = SellerProfileStore.instance;
-      // Seed the API with the signed-in identity: the Firebase UID may be
-      // the only known id (not yet mirrored in the store).
-      if (ids.isNotEmpty) api.userId = ids.first;
-      final List<Map<String, dynamic>> rows = await api.getBankDetailsForUsers(ids);
+      final List<Map<String, dynamic>> rows =
+          List<Map<String, dynamic>>.from(store.bankAccounts);
       if (!mounted) return;
 
-      store.setBankAccounts(rows);
       setState(() {
         _accounts = rows;
-        _activeIndex = rows.isEmpty ? 0 : store.activeBankIndex;
+        _activeIndex = rows.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, rows.length - 1);
         _loading = false;
       });
     } catch (_) {
@@ -1447,46 +1373,10 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
 
   Future<void> _setPrimary(int index) async {
     if (index == _activeIndex) return;
-    final int previous = _activeIndex;
-    setState(() => _activeIndex = index);
-
     final SellerProfileStore store = SellerProfileStore.instance;
     store.setActiveBankIndex(index);
-
-    final String id = (_accounts[index]['id'] ?? '').toString().trim();
-    if (id.isEmpty) return;
-    try {
-      final SupabaseProductApi api = SupabaseProductApi();
-      // Seed the API with the signed-in identity: the Firebase UID may be
-      // the only known id (not yet mirrored in the store).
-      final List<String> ids = <String>{
-        AuthFlow.instance.firebaseUid ?? '',
-        store.userId,
-      }.where((String id) => id.trim().isNotEmpty).toList();
-      if (ids.isNotEmpty) api.userId = ids.first;
-      await api.updateActiveBankAccountId(id);
-    } on ApiException catch (error) {
-      if (mounted) {
-        setState(() => _activeIndex = previous);
-        store.setActiveBankIndex(previous);
-      }
-      _showError(error.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _activeIndex = previous);
-      store.setActiveBankIndex(previous);
-      _showError(
-        AppStrings.trOf(
-          context,
-          'Could not update the primary account. Please try again.',
-        ),
-      );
-    }
-  }
-
-  void _showError(String message) {
-    if (!mounted) return;
-    AppNotice.show(context, message);
+    // Temporary testing mode: keep primary selection local only.
+    if (mounted) setState(() => _activeIndex = index);
   }
 
   Future<void> _addAccount() async {

@@ -85,8 +85,20 @@ class _SellerHomeView extends StatelessWidget {
     return AnimatedBuilder(
       animation: ProductStore.instance,
       builder: (context, _) {
+        bool isHardcodedDemoProduct(Product product) {
+          const Set<String> demoNames = <String>{'Tomatoes', 'Spinach', 'Carrots'};
+          final bool localDemoId = RegExp(r'^P\d+$').hasMatch(product.id);
+          final bool noRemoteImages = product.imageUrls.isEmpty;
+          final bool noOwner = product.userId.trim().isEmpty;
+          return localDemoId &&
+              noRemoteImages &&
+              noOwner &&
+              demoNames.contains(product.name);
+        }
+
         final products = ProductStore.instance.products
-            .where((Product p) => p.status == ProductStatus.active)
+            .where((Product p) =>
+                p.status == ProductStatus.active && !isHardcodedDemoProduct(p))
             .toList();
 
         return Scaffold(
@@ -498,6 +510,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
       animation: OrderStore.instance,
       builder: (context, _) {
         final activeCount = OrderStore.instance.orders.where((Order o) {
+          if (!OrderStore.instance.isCountableOrder(o)) return false;
           final OrderStatus s = OrderStore.instance.statusOf(o.orderId, fallback: o.status);
           return OrderFilter.active.matches(s);
         }).length;
