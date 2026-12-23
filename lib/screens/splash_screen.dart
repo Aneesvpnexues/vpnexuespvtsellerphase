@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -244,7 +244,7 @@ class _SplashScreenState extends State<SplashScreen> {
       // My Orders and Order Details both render from OrderStore, so one
       // refresh feeds every order screen.
       try {
-        await SellerOrderRepository().refresh(OrderStore.instance);
+        await SellerOrderRepository.instance.refresh(OrderStore.instance);
       } catch (_) {
         // Offline start: My Orders keeps whatever it already holds.
       }

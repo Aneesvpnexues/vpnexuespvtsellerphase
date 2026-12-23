@@ -460,7 +460,7 @@ class _OtpScreenState extends State<OtpScreen> {
     // And this seller's orders — OrderStore feeds My Orders, Order
     // Details, the pickup-code state and the confirmation state alike.
     try {
-      await SellerOrderRepository().refresh(OrderStore.instance);
+      await SellerOrderRepository.instance.refresh(OrderStore.instance);
     } catch (_) {
       // Offline login: My Orders keeps whatever it already holds.
     }
@@ -586,7 +586,7 @@ class _OtpScreenState extends State<OtpScreen> {
               // The early refresh happens before the phone-matched profile is
               // known. Retry after the owner id has been resolved.
               try {
-                await SellerOrderRepository().refresh(OrderStore.instance);
+                await SellerOrderRepository.instance.refresh(OrderStore.instance);
               } catch (_) {
                 // Keep whatever orders are already cached.
               }
@@ -645,7 +645,7 @@ class _OtpScreenState extends State<OtpScreen> {
               // The early refresh happens before the phone-matched profile is
               // known. Retry after the owner id has been resolved.
               try {
-                await SellerOrderRepository().refresh(OrderStore.instance);
+                await SellerOrderRepository.instance.refresh(OrderStore.instance);
               } catch (_) {
                 // Keep whatever orders are already cached.
               }
