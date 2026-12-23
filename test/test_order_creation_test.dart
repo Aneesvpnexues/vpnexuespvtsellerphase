@@ -86,7 +86,7 @@ void main() {
     final Order created = testOrders.single;
     expect(created.buyerName, 'Test Customer');
     expect(created.buyerLocation, 'Anna Nagar, Chennai');
-    expect(created.buyerPhone, '+919876543210');
+    expect(created.buyerPhone, '+916383086471');
     expect(created.pickupType, PickupType.delivery);
     expect(created.status, OrderStatus.pending);
     expect(created.hasDeliveryCoordinates, isTrue);
@@ -103,8 +103,8 @@ void main() {
     await tester.tap(find.byKey(const Key('buyer-message-button')));
     await tester.pumpAndSettle();
     expect(launched.map((Uri uri) => uri.toString()), <String>[
-      'tel:+919876543210',
-      'sms:+919876543210',
+      'tel:+916383086471',
+      'sms:+916383086471',
     ]);
   });
 }

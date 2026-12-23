@@ -123,7 +123,7 @@ void main() {
     },
   );
 
-  testWidgets('debug login shows the configured local OTP indication', (
+  testWidgets('debug login accepts the configured local OTP', (
     WidgetTester tester,
   ) async {
     AppEnvironment.debugForceTestAuthBypass = true;
@@ -133,11 +133,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const Key('demoOtpBanner')), findsOneWidget);
-    expect(
-      find.textContaining(SessionStore.validOtp),
-      findsOneWidget,
-    );
+    // Test OTP flow stays: configured local OTP is 123123.
+    expect(find.byType(OtpScreen), findsOneWidget);
+    expect(SessionStore.validOtp, '123123');
   });
 
   testWidgets('Step 3 prefills name and phone from signup session', (

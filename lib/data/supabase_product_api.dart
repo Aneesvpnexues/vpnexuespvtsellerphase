@@ -191,6 +191,32 @@ class SupabaseProductApi {
     }
   }
 
+  Future<void> deleteBankAccountById(String id) async {
+    _ensureConfigured();
+    _ensureSignedIn();
+    final String safeId = id.trim();
+    if (safeId.isEmpty) return;
+    try {
+      if (_demoDirectBankAccess) {
+        await _deleteDemoBankRow(safeId);
+      } else {
+        await EdgeApi.instance.bankDelete(safeId);
+      }
+    } on ApiException catch (error) {
+      final String msg = error.message.toLowerCase();
+      final bool authIssue = error.statusCode == 401 ||
+          error.statusCode == 403 ||
+          msg.contains('not authorized') ||
+          msg.contains('session') ||
+          msg.contains('jwt');
+      if (authIssue) {
+        await _deleteDemoBankRow(safeId);
+        return;
+      }
+      rethrow;
+    }
+  }
+
   /// A demo/test session has no Firebase ID token, so the `seller-bank` Edge
   /// Function cannot authenticate it. The test project allows the anon key to
   /// use `seller_bank_details` directly, so an explicitly enabled test session
@@ -352,17 +378,28 @@ class SupabaseProductApi {
   }
 
   Future<void> _deleteDemoBankRow(String id) async {
-    if (!AppEnvironment.testDataWritesEnabled) {
+    await _deleteBankRowDirect(id);
+  }
+
+  Future<void> _deleteBankRowDirect(String id) async {
+    _ensureConfigured();
+    _ensureSignedIn();
+    if (AppEnvironment.testAuthBypassEnabled &&
+        SessionStore.instance.isTestSession &&
+        !AppEnvironment.testDataWritesEnabled) {
       throw const ApiException(
         'Development test sessions are read-only. Enable test data writes to modify bank details.',
       );
     }
-    final String owner = SessionStore.instance.serverDataOwnerId.trim();
+    final String owner = (AppEnvironment.testAuthBypassEnabled &&
+            SessionStore.instance.isTestSession)
+        ? SessionStore.instance.serverDataOwnerId.trim()
+        : _identityId;
     final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details')
         .replace(
           queryParameters: <String, String>{
             'id': 'eq.${id.trim()}',
-            'user_id': 'eq.$owner',
+            if (owner.isNotEmpty) 'user_id': 'eq.$owner',
           },
         );
     final http.Response response = await _client.delete(uri, headers: _headers);

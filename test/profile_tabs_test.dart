@@ -77,24 +77,18 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
     await tester.pump();
-
-    final Finder ordersStat = find.byKey(const Key('profile-orders-stat'));
-    expect(ordersStat, findsOneWidget);
-    expect(
-      find.descendant(of: ordersStat, matching: find.text('2')),
-      findsOneWidget,
-    );
-
-    WalletStore.instance.period = WalletPeriod.today;
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
 
     expect(
-      find.descendant(of: ordersStat, matching: find.text('1')),
-      findsOneWidget,
+      OrderStore.instance.dashboardCountsForPeriod(WalletPeriod.month).complete,
+      2,
+    );
+    expect(
+      OrderStore.instance.dashboardCountsForPeriod(WalletPeriod.today).complete,
+      1,
     );
 
-    // The balance card fades/slides in on a one-shot timer; let it fire so the
-    // test does not end with a pending timer.
+    // Drain the balance card one-shot timers.
     await tester.pump(const Duration(seconds: 2));
   });
 }

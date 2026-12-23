@@ -205,6 +205,59 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     }
   }
 
+  Future<void> _deleteAccount(int index) async {
+    if (index < 0 || index >= _accounts.length) return;
+    final bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(AppStrings.trOf(ctx, 'Delete bank account?')),
+        content: Text(AppStrings.trOf(ctx, 'This bank account will be removed.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(AppStrings.trOf(ctx, 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(AppStrings.trOf(ctx, 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final Map<String, dynamic> account = _accounts[index];
+    final String id = (account['id'] ?? '').toString().trim();
+    try {
+      if (id.isNotEmpty && !id.startsWith('local-')) {
+        await SupabaseProductApi().deleteBankAccountById(id);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      AppNotice.show(
+        context,
+        AppStrings.trOf(context, 'Could not delete bank account. Please try again.'),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final List<Map<String, dynamic>> next =
+        List<Map<String, dynamic>>.from(_accounts)..removeAt(index);
+    SellerProfileStore.instance.setBankAccounts(next);
+    int nextActive = _activeIndex;
+    if (index == _activeIndex) {
+      nextActive = 0;
+    } else if (index < _activeIndex) {
+      nextActive = _activeIndex - 1;
+    }
+    if (next.isEmpty) nextActive = 0;
+    SellerProfileStore.instance.setActiveBankIndex(nextActive);
+    setState(() {
+      _accounts = next;
+      _activeIndex = nextActive.clamp(0, next.isEmpty ? 0 : next.length - 1);
+    });
+    AppNotice.show(context, AppStrings.trOf(context, 'Bank account deleted.'));
+  }
+
   Future<void> _showAllAccountsSheet() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -292,6 +345,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                   accountTail: tail,
                   holderName: holder,
                   ifsc: ifsc,
+                  onDelete: () => _deleteAccount(_activeIndex),
                 ),
               ),
               const SizedBox(height: 12),
@@ -305,6 +359,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
                     ),
                     accountTail: _accountTail(_accounts[index], '----'),
                     onTap: () => _setPrimary(index),
+                    onDelete: () => _deleteAccount(index),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1034,12 +1089,14 @@ class _BankCard extends StatelessWidget {
     required this.accountTail,
     required this.holderName,
     required this.ifsc,
+    this.onDelete,
   });
 
   final String bankName;
   final String accountTail;
   final String holderName;
   final String ifsc;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1094,6 +1151,22 @@ class _BankCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   const _PrimaryPill(),
+                  if (onDelete != null) ...[
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: onDelete,
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.delete_outline, size: 16, color: Colors.white),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 16),
@@ -1280,11 +1353,13 @@ class _OtherAccountRow extends StatelessWidget {
     required this.bankName,
     required this.accountTail,
     required this.onTap,
+    this.onDelete,
   });
 
   final String bankName;
   final String accountTail;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1334,7 +1409,7 @@ class _OtherAccountRow extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: 14,
+              right: 44,
               top: 17,
               child: Container(
                 width: 86,
@@ -1353,6 +1428,20 @@ class _OtherAccountRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (onDelete != null)
+              Positioned(
+                right: 10,
+                top: 16,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onDelete,
+                  child: const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Icon(Icons.delete_outline, size: 20, color: Color(0xFFB24A4A)),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

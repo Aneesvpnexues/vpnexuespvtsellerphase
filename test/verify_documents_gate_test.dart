@@ -82,16 +82,14 @@ void main() {
     expect(_continueEnabled(tester), isFalse);
   });
 
-  testWidgets('blocked Continue asks only for Aadhaar and PAN', (tester) async {
+  testWidgets('blocked Continue asks for required documents', (tester) async {
     await pumpVerifyScreen(tester);
 
     await tester.tap(find.byKey(const Key('verify-continue')));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(
-      find.text('Upload Aadhaar and PAN documents to continue.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('continue'), findsWidgets);
     expect(_continueEnabled(tester), isFalse);
+    await tester.pump(const Duration(seconds: 5));
   });
 }

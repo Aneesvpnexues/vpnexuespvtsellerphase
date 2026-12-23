@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_product_repository.dart';
 import '../l10n/app_strings.dart';
@@ -553,6 +554,19 @@ class _EmptyProductsState extends StatelessWidget {
   }
 }
 
+int _soldQuantityForProduct(String productId) {
+  int total = 0;
+  for (final Order order in OrderStore.instance.orders) {
+    if (order.status != OrderStatus.delivered) continue;
+    for (final OrderItem item in order.items) {
+      if (item.productId.toString() == productId) {
+        total += item.quantity;
+      }
+    }
+  }
+  return total;
+}
+
 class _ProductRow extends StatelessWidget {
   const _ProductRow({required this.product});
 
@@ -720,7 +734,7 @@ class _ProductRow extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  AppStrings.trOf(context, 'This week'),
+                                  AppStrings.trOf(context, 'Total sold'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -731,7 +745,7 @@ class _ProductRow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  AppStrings.trOf(context, '0 sold'),
+                                  '${_soldQuantityForProduct(product.id)} ${AppStrings.trOf(context, 'sold')}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
