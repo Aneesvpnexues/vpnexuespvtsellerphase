@@ -50,7 +50,7 @@ void main() {
 
     expect(
       await flow.verifyOtp('000000'),
-      'Incorrect OTP. Check the code and try again.',
+      'Request a new code and try again.',
     );
     expect(flow.verified, isFalse);
     expect(flow.firebaseUid, isNull);

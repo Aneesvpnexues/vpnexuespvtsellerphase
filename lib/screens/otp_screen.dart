@@ -696,12 +696,13 @@ class _OtpScreenState extends State<OtpScreen> {
     // could be read (offline, legacy account with no rows) the home page
     // still opens, exactly like an ordinary login.
     final String linkKind = (link?['kind'] ?? '').toString().trim();
+    final bool isTestLogin = SessionStore.isDesignatedTestSellerPhone(widget.phone);
     final bool resumeOnboarding =
         foundAnyRow ||
         linkKind == 'registration' ||
         store.locationComplete ||
         store.sellerTypeComplete;
-    if (resumeOnboarding) {
+    if (resumeOnboarding && !isTestLogin) {
       OnboardingFlow.resume(context, clearStack: true);
       return;
     }

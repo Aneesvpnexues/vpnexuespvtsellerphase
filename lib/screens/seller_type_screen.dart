@@ -306,11 +306,13 @@ class _SellerTypePill extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: foreground),
               const SizedBox(width: 10),
-              Text(
-                label,
-                style: AppTextStyles.pillLabel.copyWith(color: foreground),
-                softWrap: false,
-                overflow: TextOverflow.visible,
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.pillLabel.copyWith(color: foreground),
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

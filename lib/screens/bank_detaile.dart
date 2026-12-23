@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/seller_profile_store.dart';
+import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -12,7 +13,7 @@ import '../widgets/page_header.dart';
 import 'seller_home_screen.dart';
 
 import '../widgets/app_notice.dart';
-/// "Add your bank details" — editable replica of Zeplin "Android Compact - 106"
+/// "Add your bank details" â€” editable replica of Zeplin "Android Compact - 106"
 /// (project 6a8d49709e27bd8b35213d35, screen 6ad1adb1cc78003f7066066b).
 ///
 /// Built against a 412x936 artboard (the design's 44px top headroom removed).
@@ -20,7 +21,7 @@ import '../widgets/app_notice.dart';
 /// produce wash, the sharp vegetable basket and the white "STEP 04" pill all
 /// live in that PNG. Only "STEP 02" is rendered as text here. Name/account/IFSC
 /// are typeable, the bank card opens a picker, Verify validates the IFSC
-/// format, and Continue saves the row to `seller_bank_details` in Supabase —
+/// format, and Continue saves the row to `seller_bank_details` in Supabase â€”
 /// then opens the home page ([SellerHomeScreen]), or pops back to the caller
 /// in [BankDetaileScreen.addMode]. A previously saved row is prefilled so
 /// reopening the page shows what is already in the database.
@@ -94,7 +95,7 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
 
   /// Loads the seller's most complete saved row so reopening this page shows
   /// what is already in the database instead of an empty form (which made
-  /// saved details look lost). Skipped in [BankDetaileScreen.addMode] —
+  /// saved details look lost). Skipped in [BankDetaileScreen.addMode] â€”
   /// adding another account starts blank.
   Future<void> _prefillSavedDetails() async {
     if (widget.addMode) return;
@@ -235,40 +236,47 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
     }
 
     setState(() => _saving = true);
-    // Temporary testing mode: save bank details locally only.
-    _mergeSavedRow(<String, dynamic>{
-      'id': _existingRowId ?? 'local-${DateTime.now().millisecondsSinceEpoch}',
-      'account_houlder_name': holderName,
-      'bank_name': bankName,
-      'account_number': accountNumber,
-      'IFSC_code': ifsc,
-      'user_id': SellerProfileStore.instance.userId,
-      'is_local_only': true,
-    });
-    if (!mounted) return;
-    setState(() => _saving = false);
+    try {
+      final Map<String, dynamic>? row = await SupabaseProductApi().saveBankDetails(
+        holderName: holderName,
+        bankName: bankName,
+        accountNumber: accountNumber,
+        ifsc: ifsc,
+      );
+      _mergeSavedRow(<String, dynamic>{
+        'id': row?['id'] ?? _existingRowId ?? 'local-',
+        'account_houlder_name': holderName,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'IFSC_code': ifsc,
+        'user_id': SellerProfileStore.instance.userId,
+        ...?row,
+      });
+      if (!mounted) return;
 
-    // Bank Details is the last onboarding section, so record it only now,
-    // after the server confirmed the write: a relaunch then resumes on Home
-    // instead of asking for the account all over again. Nothing is marked
-    // complete before that confirmation — the seller would otherwise be
-    // sent straight back here by the restore.
-    final SellerProfileStore store = SellerProfileStore.instance;
-    store.setCompletion(
-      profileComplete: store.profileComplete,
-      bankComplete: true,
-      verificationComplete: store.verificationComplete,
-      personalComplete: store.personalComplete,
-    );
+      final SellerProfileStore store = SellerProfileStore.instance;
+      store.setCompletion(
+        profileComplete: store.profileComplete,
+        bankComplete: true,
+        verificationComplete: store.verificationComplete,
+        personalComplete: store.personalComplete,
+      );
 
-    if (widget.addMode) {
-      Navigator.pop(context, true);
-      return;
+      if (widget.addMode) {
+        Navigator.pop(context, true);
+        return;
+      }
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const SellerHomeScreen()),
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final String message = error.toString().replaceFirst('Exception: ', '').trim();
+      _showMessage(message.isEmpty ? 'Could not save bank details. Try again.' : message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const SellerHomeScreen()),
-      (route) => false,
-    );
   }
 
   /// Keeps [SellerProfileStore] in sync with the row just written so the
@@ -1777,3 +1785,6 @@ class _BankPickerSheet extends StatelessWidget {
     );
   }
 }
+
+
+

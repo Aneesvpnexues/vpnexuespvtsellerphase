@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/session_store.dart';
+import 'app_environment.dart';
 
 /// Firebase phone-OTP flow behind the Login tab.
 ///
@@ -184,19 +185,24 @@ class AuthFlow {
   Future<String?> verifyOtp(String smsCode) async {
     final String? id = verificationId;
     final String code = smsCode.trim();
-    if (id == null) return 'Request a new code and try again.';
-    if (code.length != 6) return 'Enter the 6-digit code.';
 
-    // Local test bypass for the designated test number.
-    if (id == 'TEST_BYPASS' || _isTestBypassNumber) {
+    // Local test bypass for debug test-auth mode or the designated test number.
+    final bool bypassOtp = AppEnvironment.testAuthBypassEnabled ||
+        id == 'TEST_BYPASS' ||
+        _isTestBypassNumber;
+    if (bypassOtp) {
+      if (code.length != 6) return 'Enter the 6-digit code.';
       if (code == SessionStore.validOtp) {
         verified = true;
         firebaseUid = null;
         autoVerified = null;
         return null;
       }
-      return 'Incorrect OTP. Check the code and try again.';
+      return 'Request a new code and try again.';
     }
+
+    if (id == null) return 'Request a new code and try again.';
+    if (code.length != 6) return 'Enter the 6-digit code.';
 
     try {
       final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(

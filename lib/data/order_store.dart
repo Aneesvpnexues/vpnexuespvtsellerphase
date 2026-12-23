@@ -1004,9 +1004,8 @@ class OrderStore extends ChangeNotifier {
         order.deliveredAt ?? _activeDeliveryTimes[order.orderId];
 
     // Completed/delivered orders must always show the actual completion time.
-    // Prefer deliveredAt even if status resolution is stale.
-    if (effective == OrderStatus.delivered || deliveredAt != null) {
-      return deliveredAt ?? statusTime;
+    if (effective == OrderStatus.delivered) {
+      return deliveredAt ?? statusTime ?? order.updatedAt ?? order.createdAt;
     }
     if (effective == OrderStatus.pending) {
       return order.createdAt ?? statusTime;

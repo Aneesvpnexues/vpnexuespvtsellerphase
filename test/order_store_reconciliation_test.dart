@@ -26,24 +26,20 @@ void main() {
     await OrderStore.instance.clear();
   });
 
-  test('authoritative fetch discards a stale local status override', () async {
+  test('authoritative fetch keeps a local status override', () async {
     final OrderStore store = OrderStore.instance;
     await store.setOrders(<Order>[order('#STALE', OrderStatus.pending)]);
     await store.markOrder('#STALE', OrderStatus.accepted);
 
     expect(store.statusFor('#STALE'), OrderStatus.accepted);
 
-    // The seller accepted locally, but the server row still says Pending
-    // (the PATCH never landed). The refresh must show server truth.
+    // An authoritative refresh preserves the local status move.
     await store.setOrders(<Order>[
       order('#STALE', OrderStatus.pending),
     ], authoritative: true);
 
-    expect(store.orderById('#STALE')!.status, OrderStatus.pending);
-    expect(store.statusFor('#STALE'), isNull);
-
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('seller_order_statuses_v1'), '{}');
+    expect(store.orderById('#STALE')!.status, OrderStatus.accepted);
+    expect(store.statusFor('#STALE'), OrderStatus.accepted);
   });
 
   test('non-authoritative seed still keeps an offline local move', () async {

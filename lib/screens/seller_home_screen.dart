@@ -473,6 +473,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
   late AnimationController _floatController;
   late Animation<double> _floatAnimation;
   late AnimationController _pulseController;
+  Timer? _newOrderTimer;
   bool _hasNewOrder = false;
 
   @override
@@ -492,13 +493,14 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
     )..repeat();
 
     // Simulate new order arrival
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    _newOrderTimer = Timer(const Duration(milliseconds: 2200), () {
       if (mounted) setState(() => _hasNewOrder = true);
     });
   }
 
   @override
   void dispose() {
+    _newOrderTimer?.cancel();
     _floatController.dispose();
     _pulseController.dispose();
     super.dispose();

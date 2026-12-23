@@ -829,14 +829,17 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
           // WHAT YOU GROW SECTION
           Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 2),
-                child: Text(
-                  AppStrings.trOf(context, 'What you grow'),
-                  style: _tsLabel,
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: Text(
+                    AppStrings.trOf(context, 'What you grow'),
+                    style: _tsLabel,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

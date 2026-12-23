@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/seller_profile_store.dart';
+import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
@@ -119,18 +120,62 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   }.where((String id) => id.trim().isNotEmpty).toList();
 
   Future<void> _loadBankAccounts() async {
-    // Temporary testing mode: read saved bank accounts from local store only.
     final SellerProfileStore store = SellerProfileStore.instance;
-    final List<Map<String, dynamic>> localAccounts =
-        List<Map<String, dynamic>>.from(store.bankAccounts);
-    if (!mounted) return;
-    setState(() {
-      _accounts = localAccounts;
-      _activeIndex = localAccounts.isEmpty
-          ? 0
-          : store.activeBankIndex.clamp(0, localAccounts.length - 1);
-      _loaded = true;
-    });
+    final List<String> ids = _sessionIds();
+    if (ids.isEmpty) {
+      final List<Map<String, dynamic>> localAccounts =
+          List<Map<String, dynamic>>.from(store.bankAccounts);
+      if (!mounted) return;
+      setState(() {
+        _accounts = localAccounts;
+        _activeIndex = localAccounts.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, localAccounts.length - 1);
+        _loaded = true;
+      });
+      return;
+    }
+
+    try {
+      final List<Map<String, dynamic>> rows =
+          await SupabaseProductApi().getBankDetailsForUsers(ids);
+      final String? activeBankId =
+          await SupabaseProductApi().getActiveBankAccountId(ids.first);
+      if (!mounted) return;
+      final List<Map<String, dynamic>> next = rows.isNotEmpty
+          ? rows
+          : List<Map<String, dynamic>>.from(store.bankAccounts);
+      if (rows.isNotEmpty) {
+        store.setBankAccounts(rows);
+      }
+      int activeIndex = store.activeBankIndex;
+      if (activeBankId != null && activeBankId.trim().isNotEmpty) {
+        final int found = next.indexWhere(
+          (Map<String, dynamic> row) => row['id']?.toString() == activeBankId,
+        );
+        if (found >= 0) {
+          activeIndex = found;
+          store.setActiveBankIndex(found);
+        }
+      }
+      setState(() {
+        _accounts = next;
+        _activeIndex =
+            next.isEmpty ? 0 : activeIndex.clamp(0, next.length - 1);
+        _loaded = true;
+      });
+    } catch (_) {
+      final List<Map<String, dynamic>> localAccounts =
+          List<Map<String, dynamic>>.from(store.bankAccounts);
+      if (!mounted) return;
+      setState(() {
+        _accounts = localAccounts;
+        _activeIndex = localAccounts.isEmpty
+            ? 0
+            : store.activeBankIndex.clamp(0, localAccounts.length - 1);
+        _loaded = true;
+      });
+    }
   }
 
   Future<void> _addAccount() async {
@@ -148,8 +193,16 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (index == _activeIndex) return;
     final SellerProfileStore store = SellerProfileStore.instance;
     store.setActiveBankIndex(index);
-    // Temporary testing mode: keep primary selection local only.
     if (mounted) setState(() => _activeIndex = index);
+
+    final Map<String, dynamic> account = _accounts[index];
+    final String id = (account['id'] ?? '').toString().trim();
+    if (id.isEmpty || id.startsWith('local-')) return;
+    try {
+      await SupabaseProductApi().updateActiveBankAccountId(id);
+    } catch (_) {
+      // Local selection is kept; backend pointer can be retried later.
+    }
   }
 
   Future<void> _showAllAccountsSheet() async {
@@ -1353,10 +1406,19 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
         return;
       }
 
-      // Temporary testing mode: read saved bank accounts from local store.
       final SellerProfileStore store = SellerProfileStore.instance;
-      final List<Map<String, dynamic>> rows =
+      List<Map<String, dynamic>> rows =
           List<Map<String, dynamic>>.from(store.bankAccounts);
+      try {
+        final List<Map<String, dynamic>> remote =
+            await SupabaseProductApi().getBankDetailsForUsers(ids);
+        if (remote.isNotEmpty) {
+          rows = remote;
+          store.setBankAccounts(remote);
+        }
+      } catch (_) {
+        // Keep local rows when backend is unavailable.
+      }
       if (!mounted) return;
 
       setState(() {
@@ -1375,8 +1437,15 @@ class _AllAccountsSheetState extends State<_AllAccountsSheet> {
     if (index == _activeIndex) return;
     final SellerProfileStore store = SellerProfileStore.instance;
     store.setActiveBankIndex(index);
-    // Temporary testing mode: keep primary selection local only.
     if (mounted) setState(() => _activeIndex = index);
+    final Map<String, dynamic> account = _accounts[index];
+    final String id = (account['id'] ?? '').toString().trim();
+    if (id.isEmpty || id.startsWith('local-')) return;
+    try {
+      await SupabaseProductApi().updateActiveBankAccountId(id);
+    } catch (_) {
+      // Local selection is kept; backend pointer can be retried later.
+    }
   }
 
   Future<void> _addAccount() async {

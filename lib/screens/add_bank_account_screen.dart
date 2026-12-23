@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/seller_profile_store.dart';
+import '../data/supabase_product_api.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -150,19 +151,32 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
     }
 
     setState(() => _saving = true);
-    // Temporary testing mode: save bank details locally only.
-    _mergeSavedRow(<String, dynamic>{
-      'id': 'local-${DateTime.now().millisecondsSinceEpoch}',
-      'account_houlder_name': holderName,
-      'bank_name': bankName,
-      'account_number': accountNumber,
-      'IFSC_code': ifsc,
-      'user_id': SellerProfileStore.instance.userId,
-      'is_local_only': true,
-    });
-    if (!mounted) return;
-    setState(() => _saving = false);
-    Navigator.pop(context, true);
+    try {
+      final Map<String, dynamic>? row = await SupabaseProductApi().saveBankDetails(
+        holderName: holderName,
+        bankName: bankName,
+        accountNumber: accountNumber,
+        ifsc: ifsc,
+      );
+      _mergeSavedRow(<String, dynamic>{
+        'id': row?['id'] ?? 'local-${DateTime.now().millisecondsSinceEpoch}',
+        'account_houlder_name': holderName,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'IFSC_code': ifsc,
+        'user_id': SellerProfileStore.instance.userId,
+        ...?row,
+      });
+      if (!mounted) return;
+      AppNotice.show(context, 'Bank details saved.');
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      final String message = error.toString().replaceFirst('Exception: ', '').trim();
+      _showMessage(message.isEmpty ? 'Could not save bank details. Try again.' : message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   /// Keeps [SellerProfileStore] in sync with the row just written so the
@@ -1560,3 +1574,5 @@ class _BankPickerSheet extends StatelessWidget {
     );
   }
 }
+
+

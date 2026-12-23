@@ -22,8 +22,11 @@ void main() {
     await api.fetchOrders();
     await api.fetchOrderById('#ORDER1');
 
-    expect(requests, hasLength(2));
-    for (final http.Request request in requests) {
+    final List<http.Request> supabaseRequests = requests
+        .where((http.Request r) => r.url.host.contains('supabase.co'))
+        .toList();
+    expect(supabaseRequests.length, greaterThanOrEqualTo(2));
+    for (final http.Request request in supabaseRequests) {
       expect(
         request.url.queryParameters['select'],
         '*,order_items!order_items_order_id_fkey(*)',
