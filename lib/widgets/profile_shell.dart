@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../data/kyc_store.dart';
 import '../data/order_store.dart';
@@ -91,7 +91,7 @@ class _ProfileShellState extends State<ProfileShell> {
       WalletStore.instance.refresh();
     }
     if (!OrderStore.instance.isLoading) {
-      SellerOrderRepository().refresh(OrderStore.instance);
+      SellerOrderRepository.instance.refresh(OrderStore.instance);
     }
   }
 

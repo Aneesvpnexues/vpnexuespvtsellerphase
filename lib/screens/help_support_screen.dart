@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_strings.dart';
@@ -62,7 +62,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     fontFamily: 'Inter',
     fontSize: 13,
     fontWeight: FontWeight.w600,
-    color: Color(0xFF121212),
+    color: AppColors.textPrimary,
   );
 
   static const TextStyle _tabSelected = TextStyle(
@@ -339,7 +339,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             _tr('View All'),
                             style: const TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF194B2B),
                             ),
@@ -549,8 +549,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           _tr('Help center'),
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                             color: Color(0xFFD7E4DA),
                           ),
                         ),
@@ -603,7 +603,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       Expanded(
                         child: _HeroContactButton(
                           title: _tr('Call Us'),
-                          subtitle: _tr('Mon â€“ Sat, 9AM â€“ 6PM'),
+                          subtitle: _tr('Mon – Sat, 9AM – 6PM'),
                           primary: true,
                           icon: const Icon(
                             Icons.phone_in_talk_outlined,
@@ -726,23 +726,23 @@ class _TopHeader extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
             child: HoverPress.icon(
               child: Container(
-                width: 34,
-                height: 34,
+                width: BackCircleButton.size,
+                height: BackCircleButton.size,
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
                   shape: BoxShape.circle,
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 8,
+                      color: Color(0x33000000),
+                      blurRadius: 2,
                       offset: Offset(0, 2),
                     ),
                   ],
                 ),
                 child: const Icon(
                   Icons.arrow_back,
-                  size: 16,
-                  color: Color(0xFF1A1A1A),
+                  size: 19,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -756,9 +756,9 @@ class _TopHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Inter',
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF121212),
+              color: AppColors.textPrimary,
             ),
           ),
         ),
@@ -876,6 +876,13 @@ class _SearchField extends StatelessWidget {
     color: Colors.white,
   );
 
+  static const TextStyle _hintStyle = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    color: Color(0xFFDCE7DF),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -904,7 +911,7 @@ class _SearchField extends StatelessWidget {
               style: _textStyle,
               decoration: InputDecoration.collapsed(
                 hintText: hintText,
-                hintStyle: _textStyle.copyWith(color: const Color(0xFFDCE7DF)),
+                hintStyle: _hintStyle,
               ),
             ),
           ),
@@ -1069,7 +1076,7 @@ class _TopicRow extends StatelessWidget {
                         fontFamily: 'Inter',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF121212),
+                        color: AppColors.textPrimary,
                       ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1082,7 +1089,7 @@ class _TopicRow extends StatelessWidget {
                       fontFamily: 'Inter',
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xFF6B736E),
+                      color: AppColors.textMuted,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

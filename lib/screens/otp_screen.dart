@@ -464,7 +464,7 @@ class _OtpScreenState extends State<OtpScreen> {
     // And this seller's orders — OrderStore feeds My Orders, Order
     // Details, the pickup-code state and the confirmation state alike.
     try {
-      await SellerOrderRepository().refresh(OrderStore.instance);
+      await SellerOrderRepository.instance.refresh(OrderStore.instance);
     } catch (_) {
       // Offline login: My Orders keeps whatever it already holds.
     }
@@ -590,7 +590,66 @@ class _OtpScreenState extends State<OtpScreen> {
               // The early refresh happens before the phone-matched profile is
               // known. Retry after the owner id has been resolved.
               try {
-                await SellerOrderRepository().refresh(OrderStore.instance);
+                await SellerOrderRepository.instance.refresh(OrderStore.instance);
+              } catch (_) {
+                // Keep whatever orders are already cached.
+              }
+            }
+          }
+        }
+
+        if (AppEnvironment.testAuthBypassEnabled) {
+          // Every local development login needs a local seller scope for
+          // profile/onboarding writes. Any returning account uses the profile
+          // we just matched by its login phone; a pending registration
+          // retained from a previous tester on this device is only a fallback
+          // when that profile does not exist.
+          final String localUserId = profileUserId.isNotEmpty
+              ? profileUserId
+              : registrationId.trim();
+          // Existing products/orders may be keyed either to the seller
+          // profile's legacy UUID or to the Firebase UID saved on that
+          // profile. Read whichever owner id the exact matched profile
+          // declares; it is deliberately kept separate from the local
+          // test-session identity.
+          final String profileFirebaseUid = (profile?['firebase_uid'] ?? '')
+              .toString()
+              .trim();
+          final String testOrderSellerId = profile == null
+              ? ''
+              : (profileFirebaseUid.isNotEmpty
+                    ? profileFirebaseUid
+                    : profileUserId);
+          resolvedTestOwnerId = testOrderSellerId;
+          if (localUserId.isNotEmpty) {
+            store.userId = localUserId;
+            // Product/order reads use the matched profile's server owner so a
+            // registered tester sees the rows already stored for their
+            // account, not another seller's.
+            final String resolvedOwnerId = testOrderSellerId.isNotEmpty
+                ? testOrderSellerId
+                : localUserId;
+            ProductStore.instance.userId = resolvedOwnerId;
+            SessionStore.instance.startSession(
+              phone: signedInPhone,
+              userName: store.name,
+              method: SessionStore.loginMethod,
+              localUserId: localUserId,
+              testOrderSellerId: testOrderSellerId,
+            );
+            if (resolvedOwnerId.isNotEmpty) {
+              // The earlier refresh ran before a scope was known.
+              try {
+                await SellerProductRepository().refresh(ProductStore.instance);
+              } catch (_) {
+                // Keep whatever products are already cached.
+              }
+            }
+            if (resolvedOwnerId.isNotEmpty) {
+              // The early refresh happens before the phone-matched profile is
+              // known. Retry after the owner id has been resolved.
+              try {
+                await SellerOrderRepository.instance.refresh(OrderStore.instance);
               } catch (_) {
                 // Keep whatever orders are already cached.
               }

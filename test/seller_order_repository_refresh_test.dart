@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -95,6 +96,68 @@ void main() {
       expect(api.fetchCalls, greaterThanOrEqualTo(0));
     },
   );
+
+  test(
+    'concurrent refreshes coalesce and clear isLoading when done',
+    () async {
+      await _configureSupabaseThroughAssetMock();
+      AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+
+      final Completer<List<Order>> gate = Completer<List<Order>>();
+      final _CompleterOrderApi api = _CompleterOrderApi(gate.future);
+      final Order seeded = _order('#CONCURRENT-1');
+
+      final SellerOrderRepository repo1 = SellerOrderRepository(api: api);
+      final SellerOrderRepository repo2 = SellerOrderRepository(api: api);
+
+      final Future<void> first = repo1.refresh(OrderStore.instance);
+      final Future<void> second = repo2.refresh(OrderStore.instance);
+
+      expect(OrderStore.instance.isLoading, isTrue);
+      expect(api.fetchCalls, 1);
+
+      gate.complete(<Order>[seeded]);
+      await Future.wait(<Future<void>>[first, second]);
+
+      expect(api.fetchCalls, 1);
+      expect(OrderStore.instance.orders, <Order>[seeded]);
+      expect(OrderStore.instance.isLoading, isFalse);
+      expect(OrderStore.instance.loadError, isNull);
+    },
+  );
+
+  test(
+    'timeout resets isLoading and surfaces loadError instead of hanging',
+    () async {
+      await _configureSupabaseThroughAssetMock();
+      AuthFlow.debugOverride = AuthFlow()..firebaseUid = 'seller-1';
+
+      final _FakeOrderApi api = _FakeOrderApi(
+        error: TimeoutException('Central and Supabase timed out'),
+      );
+      await SellerOrderRepository(api: api).refresh(OrderStore.instance);
+
+      expect(OrderStore.instance.isLoading, isFalse);
+      expect(OrderStore.instance.loadError, 'Could not refresh orders.');
+    },
+  );
+}
+
+class _CompleterOrderApi extends SupabaseOrderApi {
+  _CompleterOrderApi(this._future)
+    : super(supabaseUrl: 'https://test.supabase.co', anonKey: 'test-anon-key');
+
+  final Future<List<Order>> _future;
+  int fetchCalls = 0;
+
+  @override
+  void setUserId(String? userId) {}
+
+  @override
+  Future<List<Order>> fetchOrders() {
+    fetchCalls++;
+    return _future;
+  }
 }
 
 class _FakeOrderApi extends SupabaseOrderApi {

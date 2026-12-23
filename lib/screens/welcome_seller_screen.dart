@@ -552,8 +552,8 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
               child: _Card(),
             ),
             const Positioned(
-              left: 0,
-              right: 0,
+              left: 16,
+              right: 16,
               top: 127.4,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -561,7 +561,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                   _Title(),
                   SizedBox(height: 12),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    padding: EdgeInsets.symmetric(horizontal: 8),
                     child: _Subtitle(),
                   ),
                 ],
@@ -737,7 +737,12 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                 child: _SendOtpButton(loading: _sending, onTap: _sendOtp),
               ),
             ],
-            const Positioned(left: 0, right: 0, top: 859, child: _Footer()),
+            const Positioned(
+              left: 16,
+              right: 16,
+              top: 859,
+              child: _Footer(),
+            ),
           ],
         ),
       ),

@@ -10,6 +10,7 @@ import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../widgets/page_header.dart';
 
 import '../widgets/app_notice.dart';
 
@@ -684,12 +685,12 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
             Positioned(
               left: 16,
               right: 16,
-              bottom: 40,
+              bottom: 36,
               child: Text(
                 _businessNameController.text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _tsHeroTitle,
+                style: AppTextStyles.businessHeroTitle,
               ),
             ),
             if (location.isNotEmpty)
@@ -827,17 +828,19 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
           const SizedBox(height: 14),
 
           // WHAT YOU GROW SECTION
-          Row(
+
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 6,
             children: [
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: Text(
-                    AppStrings.trOf(context, 'What you grow'),
-                    style: _tsLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Text(
+                  AppStrings.trOf(context, 'What you grow'),
+                  style: _tsLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1192,49 +1195,96 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       backgroundColor: _bfScreenBg,
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(17, 14, 17, 16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 15),
-                  _buildHeroCard(),
-                  const SizedBox(height: 14),
-                  _buildBusinessCard(),
-                  const SizedBox(height: 14),
-                  _buildLocationCard(),
-                  const SizedBox(height: 14),
-                  _buildDeliveryCard(),
-                  const SizedBox(height: 16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
 
-                  // SAVE CHANGES BUTTON
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: GestureDetector(
-                      onTap: _saveChanges,
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: _bfGreen,
-                          borderRadius: BorderRadius.circular(23),
-                        ),
-                        child: Text(
-                          AppStrings.trOf(context, 'Save Changes'),
-                          style: _tsSave,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 600,
+                  ),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // PAGE HEADER
+
+                      Row(
+                        children: [
+                          const BackCircleButton(key: PageHeader.backKey),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                AppStrings.trOf(context, 'Business & Farm'),
+                                maxLines: 1,
+                                style: AppTextStyles.pageHeader,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // TOP HERO BANNER
+
+                      _buildHeroCard(),
+
+                      const SizedBox(height: 24),
+
+                      // BUSINESS DETAILS
+
+                      _buildBusinessCard(),
+
+                      const SizedBox(height: 24),
+
+                      // ADDRESS AND LOCATION
+
+                      _buildLocationCard(),
+
+                      const SizedBox(height: 24),
+
+                      // DELIVERY OPTIONS
+
+                      _buildDeliveryCard(),
+
+                      const SizedBox(height: 30),
+
+                      // SAVE CHANGES BUTTON
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 53,
+                        child: GestureDetector(
+                          onTap: _saveChanges,
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.orderDark,
+                              borderRadius: BorderRadius.circular(26),
+                            ),
+                            child: Text(
+                              AppStrings.trOf(context, 'Save Changes'),
+                              style: AppTextStyles.personalSave,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 28),
+                    ],
                   ),
-                  const SizedBox(height: 28),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

@@ -259,4 +259,32 @@ void main() {
     expect(relaunched.businessName, 'Legacy Organic Farm');
     expect(relaunched.farmSize, '3');
   });
+
+  testWidgets('renders cleanly without overflow on a narrow 360dp phone',
+      (tester) async {
+    storage.values[profileKey] = jsonEncode(<String, Object?>{
+      'name': 'Seller',
+      'mobile': '+91 98765 43210',
+      'businessName': 'Very Long Organic Farm Name For Overflow Check',
+      'businessLocation': 'AB',
+      'businessAddress': 'AB',
+      'farmSize': '5',
+    });
+    await attachStorage();
+
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: BusinessFarmScreen()));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Business & Farm'), findsOneWidget);
+    expect(find.text('What you grow'), findsOneWidget);
+    expect(find.text('Edit Crops'), findsOneWidget);
+  });
 }

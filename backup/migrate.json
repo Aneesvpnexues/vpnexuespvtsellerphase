@@ -1,0 +1,1013 @@
+{
+  "_meta": {
+    "description": "Copied snapshot of all static and hardcoded data across the application. No source code or hardcoded data was removed from existing files.",
+    "workspace": "vpnexuespvtsellerphase"
+  },
+  "products": {
+    "seed_demo_products": {
+      "source": "lib/data/product_store.dart#seedDemoProducts",
+      "category": "Vegetables",
+      "unit": "kg",
+      "quantity": 50,
+      "status": "active",
+      "items": [
+        {
+          "name": "Tomatoes",
+          "price": 50,
+          "imageAsset": "assets/products/tomato.jpg",
+          "category": "Vegetables",
+          "unit": "kg",
+          "quantity": 50,
+          "status": "active"
+        },
+        {
+          "name": "Spinach",
+          "price": 25,
+          "imageAsset": "assets/products/spinach.jpg",
+          "category": "Vegetables",
+          "unit": "kg",
+          "quantity": 50,
+          "status": "active"
+        },
+        {
+          "name": "Carrots",
+          "price": 40,
+          "imageAsset": "assets/products/carrots.jpg",
+          "category": "Vegetables",
+          "unit": "kg",
+          "quantity": 50,
+          "status": "active"
+        }
+      ]
+    },
+    "product_details_fallback": {
+      "source": "lib/screens/product_details_screen.dart",
+      "name": "Fresh Tomatoes",
+      "category": "Vegetables",
+      "unit": "kg",
+      "unitLabel": "Kilogram (kg)",
+      "priceLabel": "₹48",
+      "subtitle": "Vegetables, salem, Tamil Nadu",
+      "description": "Farm-fresh tomatoes, hand-picked every morning from our fields in Salem. Firm, juicy and packed with care.",
+      "photoCount": 3,
+      "asset": "assets/product_details/photo.png",
+      "emptyPerformanceTitle": "Your first buyers are on their way",
+      "emptyPerformanceSubtitle": "No views or orders yet. Share the listing to speed things up."
+    },
+    "order_preview_screens": {
+      "sources": [
+        "lib/screens/order_privew.dart",
+        "lib/screens/order_preview.dart"
+      ],
+      "bannerTitle": "Fresh Tomatoes is live!",
+      "name": "Fresh Tomatoes",
+      "category": "Vegetables",
+      "priceLabel": "₹48",
+      "unitSuffix": "/kg",
+      "stockLabel": "50 kg available",
+      "status": "Active",
+      "assets_order_privew": [
+        "assets/order_privew/hero.png",
+        "assets/order_privew/tile.png"
+      ],
+      "assets_order_preview": [
+        "assets/order_preview/hero.png",
+        "assets/order_preview/tile.png"
+      ]
+    },
+    "my_products_placeholders": {
+      "source": "lib/screens/my_products_screen.dart",
+      "filters": [
+        "All",
+        "Active",
+        "Out of Stock",
+        "Draft"
+      ],
+      "soldLabel": "0 sold"
+    }
+  },
+  "orders": {
+    "demo_orders_assets": {
+      "source": "lib/data/demo_orders.dart#DemoOrders",
+      "tomatoes": "assets/order/tomatoes.png",
+      "chillies": "assets/order/chillies.png",
+      "chillies2": "assets/order/chillies2.png"
+    },
+    "demo_orders_catalog": {
+      "source": "lib/data/demo_orders.dart#DemoOrders.catalog",
+      "orders": [
+        {
+          "id": 4590,
+          "orderId": "#NX4590",
+          "buyerName": "Test Buyer",
+          "buyerLocation": "Demo, Tamil Nadu",
+          "buyerPhone": "+91 90000 00000",
+          "buyerType": "Shop",
+          "status": "delivered",
+          "totalAmount": 500,
+          "items": [
+            {
+              "id": 90,
+              "productName": "Fresh Tomatoes",
+              "quantity": 10,
+              "unit": "kg",
+              "rate": 50,
+              "totalPrice": 500
+            }
+          ]
+        },
+        {
+          "id": 4591,
+          "orderId": "#NX4591",
+          "buyerName": "Week Old Buyer",
+          "buyerLocation": "Demo, Tamil Nadu",
+          "buyerPhone": "+91 90000 00001",
+          "buyerType": "Shop",
+          "status": "delivered",
+          "totalAmount": 700,
+          "items": [
+            {
+              "id": 91,
+              "productName": "Fresh Tomatoes",
+              "quantity": 10,
+              "unit": "kg",
+              "rate": 70,
+              "totalPrice": 700
+            }
+          ]
+        },
+        {
+          "id": 4592,
+          "orderId": "#NX4592",
+          "buyerName": "Three Month Buyer",
+          "buyerLocation": "Demo, Tamil Nadu",
+          "buyerPhone": "+91 90000 00002",
+          "buyerType": "Shop",
+          "status": "delivered",
+          "totalAmount": 3000,
+          "items": [
+            {
+              "id": 92,
+              "productName": "Fresh Tomatoes",
+              "quantity": 60,
+              "unit": "kg",
+              "rate": 50,
+              "totalPrice": 3000
+            }
+          ]
+        },
+        {
+          "id": 4593,
+          "orderId": "#NX4593",
+          "buyerName": "One Year Buyer",
+          "buyerLocation": "Demo, Tamil Nadu",
+          "buyerPhone": "+91 90000 00003",
+          "buyerType": "Shop",
+          "status": "delivered",
+          "totalAmount": 12000,
+          "items": [
+            {
+              "id": 93,
+              "productName": "Fresh Tomatoes",
+              "quantity": 200,
+              "unit": "kg",
+              "rate": 60,
+              "totalPrice": 12000
+            }
+          ]
+        },
+        {
+          "id": 4582,
+          "orderId": "#NX4582",
+          "buyerName": "Akash Stores",
+          "buyerLocation": "Salem, Tamil Nadu",
+          "buyerPhone": "+91 98765 43210",
+          "buyerType": "Retailer",
+          "status": "accepted",
+          "pickupType": "buyerPickup",
+          "totalAmount": 2400,
+          "buyerNote": "Please ensure fresh quality and proper\npacking. Call me before ready for pickup.",
+          "items": [
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 20,
+              "unit": "kg",
+              "rate": 30,
+              "totalPrice": 600
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 15,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 600
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 25,
+              "unit": "kg",
+              "rate": 24,
+              "totalPrice": 600
+            },
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 30,
+              "unit": "kg",
+              "rate": 20,
+              "totalPrice": 600
+            }
+          ]
+        },
+        {
+          "id": 4581,
+          "orderId": "#NX4581",
+          "buyerName": "Hotel Green Leaf",
+          "buyerLocation": "Erode, Tamil Nadu",
+          "buyerPhone": "+91 98450 12345",
+          "buyerType": "Hotel",
+          "status": "accepted",
+          "pickupType": "buyerPickup",
+          "totalAmount": 1400,
+          "buyerNote": "Please pack the leaves separately.\nReach before 11 AM.",
+          "items": [
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 40,
+              "unit": "kg",
+              "rate": 25,
+              "totalPrice": 1000
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 10,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 400
+            }
+          ]
+        },
+        {
+          "id": 4580,
+          "orderId": "#NX4580",
+          "buyerName": "Annapoorna Mess",
+          "buyerLocation": "Trichy, Tamil Nadu",
+          "buyerPhone": "+91 90031 22448",
+          "buyerType": "Mess",
+          "status": "pending",
+          "pickupType": "delivery",
+          "totalAmount": 3400,
+          "buyerNote": "Deliver to the mess kitchen gate.\nCall on arrival.",
+          "items": [
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 25,
+              "unit": "kg",
+              "rate": 24,
+              "totalPrice": 600
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 20,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 800
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 30,
+              "unit": "kg",
+              "rate": 22,
+              "totalPrice": 660
+            },
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 30,
+              "unit": "kg",
+              "rate": 30,
+              "totalPrice": 900
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 11,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 440
+            }
+          ]
+        },
+        {
+          "id": 4579,
+          "orderId": "#NX4579",
+          "buyerName": "Daily Needs",
+          "buyerLocation": "Pollachi, Tamil Nadu",
+          "buyerPhone": "+91 90255 66778",
+          "buyerType": "Shop",
+          "status": "confirmed",
+          "pickupType": "buyerPickup",
+          "totalAmount": 3000,
+          "buyerNote": "Need clean retail packaging.\nNo plastic covers please.",
+          "items": [
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 30,
+              "unit": "kg",
+              "rate": 30,
+              "totalPrice": 900
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 20,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 800
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 50,
+              "unit": "kg",
+              "rate": 22,
+              "totalPrice": 1100
+            },
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 10,
+              "unit": "kg",
+              "rate": 20,
+              "totalPrice": 200
+            }
+          ]
+        },
+        {
+          "id": 4578,
+          "orderId": "#NX4578",
+          "buyerName": "Daily Needs",
+          "buyerLocation": "Karur, Tamil Nadu",
+          "buyerPhone": "+91 93456 88990",
+          "buyerType": "Trader",
+          "status": "delivered",
+          "pickupType": "buyerPickup",
+          "totalAmount": 3500,
+          "buyerNote": "Same quality expected for next week's order.",
+          "items": [
+            {
+              "productName": "Fresh Tomatoes",
+              "quantity": 50,
+              "unit": "kg",
+              "rate": 30,
+              "totalPrice": 1500
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 40,
+              "unit": "kg",
+              "rate": 40,
+              "totalPrice": 1600
+            },
+            {
+              "productName": "Green Chillies",
+              "quantity": 20,
+              "unit": "kg",
+              "rate": 20,
+              "totalPrice": 400
+            }
+          ]
+        }
+      ]
+    },
+    "order_details_samples": {
+      "source": "lib/screens/order_details_screen.dart#samples",
+      "orders": [
+        {
+          "orderId": "#NX4582",
+          "date": "12 Mar 2024, 10:30 AM",
+          "status": "accepted",
+          "pickupType": "buyerPickup",
+          "buyerName": "Akash Stores",
+          "buyerLocation": "Salem, Tamil Nadu",
+          "buyerPhone": "+91 98765 43210",
+          "buyerType": "Retailer",
+          "expectedPickupDate": "",
+          "buyerNote": "Please ensure fresh quality and proper\npacking. Call me before ready for pickup.",
+          "items": [
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 20,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 15,
+              "rate": 40
+            },
+            {
+              "image": "assets/order/chillies2.png",
+              "name": "Green Chillies",
+              "quantity": 25,
+              "rate": 24
+            },
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 30,
+              "rate": 50
+            }
+          ]
+        },
+        {
+          "orderId": "#NX4581",
+          "date": "12 Mar 2024, 4:20 AM",
+          "status": "accepted",
+          "pickupType": "buyerPickup",
+          "buyerName": "Hotel Green Leaf",
+          "buyerLocation": "Erode, Tamil Nadu",
+          "buyerPhone": "+91 98450 12345",
+          "buyerType": "Hotel",
+          "expectedPickupDate": "",
+          "buyerNote": "Please pack the leaves separately.\nReach before 11 AM.",
+          "items": [
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 40,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 10,
+              "rate": 40
+            }
+          ]
+        },
+        {
+          "orderId": "#NX4580",
+          "date": "9 Mar 2024, 1:20 PM",
+          "status": "pending",
+          "pickupType": "delivery",
+          "buyerName": "Annapoorna Mess",
+          "buyerLocation": "Trichy, Tamil Nadu",
+          "buyerPhone": "+91 90031 22448",
+          "buyerType": "Mess",
+          "expectedPickupDate": "",
+          "buyerNote": "Deliver to the mess kitchen gate.\nCall on arrival.",
+          "items": [
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 25,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 20,
+              "rate": 40
+            },
+            {
+              "image": "assets/order/chillies2.png",
+              "name": "Green Chillies",
+              "quantity": 30,
+              "rate": 22
+            },
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 30,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 11,
+              "rate": 40
+            }
+          ]
+        },
+        {
+          "orderId": "#NX4579",
+          "date": "12 Mar 2024, 4:20 AM",
+          "status": "confirmed",
+          "pickupType": "buyerPickup",
+          "buyerName": "Daily Needs",
+          "buyerLocation": "Pollachi, Tamil Nadu",
+          "buyerPhone": "+91 90255 66778",
+          "buyerType": "Shop",
+          "expectedPickupDate": "",
+          "buyerNote": "Need clean retail packaging.\nNo plastic covers please.",
+          "items": [
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 30,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 20,
+              "rate": 40
+            },
+            {
+              "image": "assets/order/chillies2.png",
+              "name": "Green Chillies",
+              "quantity": 50,
+              "rate": 22
+            },
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 10,
+              "rate": 50
+            }
+          ]
+        },
+        {
+          "orderId": "#NX4578",
+          "date": "12 Mar 2024, 4:20 AM",
+          "status": "delivered",
+          "pickupType": "buyerPickup",
+          "buyerName": "Daily Needs",
+          "buyerLocation": "Karur, Tamil Nadu",
+          "buyerPhone": "+91 93456 88990",
+          "buyerType": "Trader",
+          "expectedPickupDate": "",
+          "buyerNote": "Same quality expected for next week's order.",
+          "items": [
+            {
+              "image": "assets/order/tomatoes.png",
+              "name": "Fresh Tomatoes",
+              "quantity": 50,
+              "rate": 50
+            },
+            {
+              "image": "assets/order/chillies.png",
+              "name": "Green Chillies",
+              "quantity": 40,
+              "rate": 40
+            },
+            {
+              "image": "assets/order/chillies2.png",
+              "name": "Green Chillies",
+              "quantity": 20,
+              "rate": 20
+            }
+          ]
+        }
+      ]
+    },
+    "my_orders_test_order_template": {
+      "source": "lib/screens/my_orders_screen.dart#_createTestOrder",
+      "orderIdPattern": "#NXT<last6digitsOfEpochMs>",
+      "buyerIdPattern": "test-buyer-<epochMs>",
+      "sellerId": "seller-app-test",
+      "totalAmount": 349,
+      "deliveryCharges": 29,
+      "status": "pending",
+      "pickupType": "delivery",
+      "buyerNote": "Sample test order created from the seller app.",
+      "buyerName": "Test Customer",
+      "buyerLocation": "Anna Nagar, Chennai",
+      "buyerPhone": "+919876543210",
+      "buyerLatitude": 13.085,
+      "buyerLongitude": 80.2101,
+      "pickupCode": "4582",
+      "items": [
+        {
+          "id": 1,
+          "orderId": 1,
+          "productId": 1,
+          "quantity": 2,
+          "unit": "kg",
+          "rate": 160,
+          "totalPrice": 320,
+          "productName": "Sample Tomatoes",
+          "imageUrl": "assets/order/tomatoes.png"
+        }
+      ]
+    },
+    "confirmation_preview_design_order": {
+      "source": "lib/main_confirmation_preview.dart#_designOrder",
+      "id": 4582,
+      "orderId": "#NX4582",
+      "buyerId": "buyer-akash",
+      "sellerId": "seller-1",
+      "totalAmount": 2840,
+      "deliveryCharges": 0,
+      "status": "delivered",
+      "pickupType": "buyerPickup",
+      "buyerName": "Akash Stores",
+      "items": [
+        {
+          "id": 1,
+          "orderId": 4582,
+          "productId": 1,
+          "quantity": 1,
+          "unit": "kg",
+          "rate": 1000,
+          "totalPrice": 1000,
+          "productName": "Tomatoes"
+        },
+        {
+          "id": 2,
+          "orderId": 4582,
+          "productId": 2,
+          "quantity": 1,
+          "unit": "kg",
+          "rate": 1000,
+          "totalPrice": 1000,
+          "productName": "Chillies"
+        },
+        {
+          "id": 3,
+          "orderId": 4582,
+          "productId": 3,
+          "quantity": 1,
+          "unit": "kg",
+          "rate": 840,
+          "totalPrice": 840,
+          "productName": "Carrots"
+        }
+      ]
+    },
+    "order_item_fallback_images": {
+      "source": "lib/data/order_store.dart#OrderItem.displayImageUrl",
+      "tomato": "assets/order/tomatoes.png",
+      "chilli_or_chili": "assets/order/chillies.png",
+      "carrot": "assets/products/carrots.jpg",
+      "spinach": "assets/products/spinach.jpg"
+    }
+  },
+  "reviews": {
+    "source": "lib/data/review_store.dart#DummyReviewCatalog",
+    "reservedIndexes": {
+      "9876543210": 0,
+      "919876543210": 0,
+      "rameshkumar": 1
+    },
+    "sets": [
+      [
+        {
+          "initials": "AN",
+          "name": "Anees",
+          "rating": 5,
+          "date": "14 Mar 2024",
+          "comment": "Fresh tomatoes every time and quick delivery. Excellent quality!"
+        },
+        {
+          "initials": "JH",
+          "name": "Jhon",
+          "rating": 5,
+          "date": "10 Mar 2024",
+          "comment": "Best seller in the market. Always delivers on time."
+        },
+        {
+          "initials": "AJ",
+          "name": "Anjith",
+          "rating": 4,
+          "date": "2 Mar 2024",
+          "comment": "Good produce overall. Packing could be better."
+        },
+        {
+          "initials": "SE",
+          "name": "Senthil",
+          "rating": 5,
+          "date": "25 Feb 2024",
+          "comment": "Consistent quality on every single order."
+        }
+      ],
+      [
+        {
+          "initials": "KP",
+          "name": "Kavya Prakash",
+          "rating": 4,
+          "date": "21 Mar 2024",
+          "comment": "Onions and potatoes arrived fresh. Weights were accurate."
+        },
+        {
+          "initials": "RM",
+          "name": "Ravi Menon",
+          "rating": 5,
+          "date": "18 Mar 2024",
+          "comment": "Regular buyer here — the greens stay fresh for two days."
+        },
+        {
+          "initials": "SS",
+          "name": "Sumathi S",
+          "rating": 3,
+          "date": "8 Mar 2024",
+          "comment": "Good stock, but the delivery was a day late."
+        },
+        {
+          "initials": "DT",
+          "name": "Deepa T",
+          "rating": 5,
+          "date": "1 Mar 2024",
+          "comment": "Neat packaging and polite handling at pickup."
+        }
+      ],
+      [
+        {
+          "initials": "GK",
+          "name": "Gokul Krishnan",
+          "rating": 5,
+          "date": "19 Mar 2024",
+          "comment": "Brinjal and tomato quality was excellent for our canteen."
+        },
+        {
+          "initials": "ML",
+          "name": "Meera Lakshmi",
+          "rating": 4,
+          "date": "12 Mar 2024",
+          "comment": "Fair prices and clean produce. Will order again."
+        },
+        {
+          "initials": "PN",
+          "name": "Prakash N",
+          "rating": 5,
+          "date": "5 Mar 2024",
+          "comment": "The cartons were well labelled, made counting easy."
+        },
+        {
+          "initials": "VS",
+          "name": "Vijayalakshmi",
+          "rating": 4,
+          "date": "27 Feb 2024",
+          "comment": "Fresh stock every week, no complaints from our kitchen."
+        }
+      ],
+      [
+        {
+          "initials": "AR",
+          "name": "Arun Raj",
+          "rating": 5,
+          "date": "22 Mar 2024",
+          "comment": "Sweet corn was tender and the order was ready on time."
+        },
+        {
+          "initials": "NT",
+          "name": "Nithya T",
+          "rating": 4,
+          "date": "16 Mar 2024",
+          "comment": "Good grading on the carrots; a couple were small."
+        },
+        {
+          "initials": "SK",
+          "name": "Suresh Kumar",
+          "rating": 5,
+          "date": "9 Mar 2024",
+          "comment": "Reliable supplier for our hostel mess."
+        },
+        {
+          "initials": "BM",
+          "name": "Bharathy M",
+          "rating": 3,
+          "date": "3 Mar 2024",
+          "comment": "Quality is fine, would like faster confirmation on orders."
+        }
+      ],
+      [
+        {
+          "initials": "CS",
+          "name": "Chandrasekar S",
+          "rating": 5,
+          "date": "20 Mar 2024",
+          "comment": "Potatoes and onions lasted well beyond a week."
+        },
+        {
+          "initials": "LP",
+          "name": "Lakshmi P",
+          "rating": 4,
+          "date": "13 Mar 2024",
+          "comment": "Fresh harvest, though the bags could be sturdier."
+        },
+        {
+          "initials": "MK",
+          "name": "Manoj K",
+          "rating": 5,
+          "date": "6 Mar 2024",
+          "comment": "Best rate in the area for bulk vegetables."
+        },
+        {
+          "initials": "RS",
+          "name": "Rekha S",
+          "rating": 4,
+          "date": "28 Feb 2024",
+          "comment": "Sorted and packed neatly. Driver was helpful."
+        }
+      ],
+      [
+        {
+          "initials": "AA",
+          "name": "Anand A",
+          "rating": 4,
+          "date": "17 Mar 2024",
+          "comment": "Cabbage and cauliflower were firm and clean."
+        },
+        {
+          "initials": "JJ",
+          "name": "Jaya J",
+          "rating": 5,
+          "date": "11 Mar 2024",
+          "comment": "Our shop customers keep asking for this produce."
+        },
+        {
+          "initials": "NN",
+          "name": "Naveen N",
+          "rating": 5,
+          "date": "4 Mar 2024",
+          "comment": "Dispatch was quick and the invoice matched the order."
+        },
+        {
+          "initials": "PP",
+          "name": "Poongodi P",
+          "rating": 3,
+          "date": "26 Feb 2024",
+          "comment": "Good quality overall, one item was short by a kilo."
+        }
+      ],
+      [
+        {
+          "initials": "BB",
+          "name": "Balaji B",
+          "rating": 5,
+          "date": "23 Mar 2024",
+          "comment": "Green chillies were fresh and nicely packed."
+        },
+        {
+          "initials": "GG",
+          "name": "Gayathri G",
+          "rating": 4,
+          "date": "15 Mar 2024",
+          "comment": "Consistent supply for our restaurant, minor size variation."
+        },
+        {
+          "initials": "HH",
+          "name": "Hariharan H",
+          "rating": 5,
+          "date": "7 Mar 2024",
+          "comment": "Very responsive seller, resolved a replacement quickly."
+        },
+        {
+          "initials": "II",
+          "name": "Indira I",
+          "rating": 5,
+          "date": "29 Feb 2024",
+          "comment": "Excellent produce and timely pickup every visit."
+        }
+      ],
+      [
+        {
+          "initials": "DD",
+          "name": "Dhivya D",
+          "rating": 4,
+          "date": "24 Mar 2024",
+          "comment": "Beans and peas were crisp, packing can improve a little."
+        },
+        {
+          "initials": "EE",
+          "name": "Elango E",
+          "rating": 5,
+          "date": "14 Mar 2024",
+          "comment": "Great value for the quantity we ordered."
+        },
+        {
+          "initials": "FF",
+          "name": "Fathima F",
+          "rating": 5,
+          "date": "2 Mar 2024",
+          "comment": "Clean sorting and no damaged items at all."
+        },
+        {
+          "initials": "RR",
+          "name": "Ranjith R",
+          "rating": 4,
+          "date": "24 Feb 2024",
+          "comment": "Good experience, will place another order soon."
+        }
+      ]
+    ]
+  },
+  "crops_and_farm_defaults": {
+    "seller_profile_default_crops": {
+      "source": "lib/data/seller_profile_store.dart#defaultCrops",
+      "crops": [
+        "Tomatoes",
+        "Spinach",
+        "Carrots"
+      ]
+    },
+    "business_farm_all_crops": {
+      "source": "lib/screens/business_farm_screen.dart#_allCrops",
+      "crops": [
+        "Tomatoes",
+        "Spinach",
+        "Carrots",
+        "Onions",
+        "Green Chillies",
+        "Potatoes"
+      ]
+    },
+    "business_farm_fallback_name": {
+      "source": "lib/screens/business_farm_screen.dart#initState",
+      "businessName": "Kumar Organic Farm"
+    }
+  },
+  "product_form_options": {
+    "add_products": {
+      "source": "lib/screens/add_products_screen.dart",
+      "tomatoAsset": "assets/products/tomato.png",
+      "categories": [
+        "Vegetables",
+        "Fruits",
+        "Grains & pulses"
+      ],
+      "units": [
+        "kg",
+        "g",
+        "pc",
+        "dozen",
+        "bundle",
+        "L",
+        "ml"
+      ],
+      "defaultQuantity": 50,
+      "defaultUnit": "kg",
+      "nameHint": "e.g. Fresh Tomatoes"
+    },
+    "edit_product": {
+      "source": "lib/screens/edit_product_screen.dart",
+      "nameHint": "e.g. Fresh Tomato"
+    }
+  },
+  "home_analytics": {
+    "source": "lib/screens/seller_home_screen.dart",
+    "sales_analytics_chart_data_points": [
+      10,
+      25,
+      40,
+      30,
+      60,
+      85,
+      100
+    ],
+    "period_labels": {
+      "today": "Total sales today",
+      "week": "Total sales this week",
+      "month": "Total sales this month",
+      "year": "Total sales this year"
+    }
+  },
+  "help_support": {
+    "source": "lib/screens/help_support_screen.dart",
+    "topics": [
+      {
+        "title": "Orders & Delivery",
+        "subtitle": "Track orders, delivery status"
+      },
+      {
+        "title": "Products & Stock",
+        "subtitle": "Stock updates, product info"
+      },
+      {
+        "title": "Payments & Wallet",
+        "subtitle": "Payments, refunds, wallet"
+      },
+      {
+        "title": "Account & Verification",
+        "subtitle": "KYC, account issues"
+      },
+      {
+        "title": "Report a Problem",
+        "subtitle": "Tell us what went wrong"
+      }
+    ],
+    "questions": [
+      "When will i get my money?",
+      "How do i update my stock?",
+      "How do i accept a new order?",
+      "How do i get verified?"
+    ],
+    "tickets": [
+      {
+        "title": "Payout delayed",
+        "subtitle": "#HS-2026, 3Mar"
+      }
+    ]
+  },
+  "test_credentials_and_config": {
+    "session_store": {
+      "source": "lib/data/session_store.dart",
+      "validPhone": "9876543210",
+      "validOtp": "123123",
+      "testDataSellerPhoneE164": "+913005557887",
+      "testOrderPickupCode": "4582"
+    },
+    "api_config": {
+      "source": "lib/data/api_config.dart",
+      "defaultDeliveryPartnerOrdersPath": "/v1/seller/orders",
+      "defaultDeliveryPartnerSampleHandoverCode": "1234"
+    }
+  }
+}

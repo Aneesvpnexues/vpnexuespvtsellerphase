@@ -45,6 +45,8 @@ class SupabaseOrderApi {
   void setUserId(String? userId) => _userId = userId?.trim();
 
   static const String _demoSellerId = '66666666-6666-6666-6666-666666666666';
+  static const Duration _centralTimeout = Duration(seconds: 8);
+  static const Duration _supabaseTimeout = Duration(seconds: 12);
 
   String get _centralBase => '${ApiConfig.apiBaseUrl}/api/v1';
 
@@ -98,11 +100,14 @@ class SupabaseOrderApi {
     if (AppEnvironment.testAuthBypassEnabled) {
       _ensureTestOrderAccess(writes: false);
     } else if (_useCentralBackend) {
-    // Try central backend first (interconnected mode)
+      // Try central backend first (interconnected mode). Keep the timeout short
+      // so a cold-starting or unreachable host never leaves My Orders spinning.
     try {
       final sellerId = _sellerIdForOrders;
       final uri = Uri.parse('$_centralBase/seller/orders?sellerId=$sellerId');
-      final response = await _client.get(uri, headers: {'Accept': 'application/json'});
+      final response = await _client
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(_centralTimeout);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = _decode(response.body);
         if (decoded is List && decoded.isNotEmpty) {
@@ -152,7 +157,9 @@ class SupabaseOrderApi {
               ));
             }
           }
-          return orders;
+          if (orders.isNotEmpty) {
+            return orders;
+          }
         }
       } else {
         debugPrint('Central seller orders fetch failed: ${response.statusCode} ${response.body}');
@@ -172,7 +179,7 @@ class SupabaseOrderApi {
           'order': 'created_at.desc',
         },
       );
-      return _client.get(uri, headers: _readHeaders);
+      return _client.get(uri, headers: _readHeaders).timeout(_supabaseTimeout);
     }
 
     http.Response response = await getOrders('*,order_items!order_items_order_id_fkey(*)');
@@ -250,7 +257,7 @@ class SupabaseOrderApi {
           'limit': '1',
         },
       );
-      return _client.get(uri, headers: _readHeaders);
+      return _client.get(uri, headers: _readHeaders).timeout(_supabaseTimeout);
     }
 
     http.Response response = await getOrder('*,order_items!order_items_order_id_fkey(*)');
@@ -420,7 +427,16 @@ class SupabaseOrderApi {
       try {
         final id = orderId.toString();
         final uri = Uri.parse('$_centralBase/seller/fulfilments/$id/status');
-        final resp = await _client.post(uri, headers: {'Content-Type':'application/json','Accept':'application/json'}, body: jsonEncode({'status': status.value.toUpperCase()}));
+        final resp = await _client
+            .post(
+              uri,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+              body: jsonEncode({'status': status.value.toUpperCase()}),
+            )
+            .timeout(_centralTimeout);
         if (resp.statusCode >= 200 && resp.statusCode < 300) {
           final Object? decoded = _decode(resp.body);
           if (decoded is Map<String, dynamic>) {
@@ -429,8 +445,11 @@ class SupabaseOrderApi {
                 (order['order_id'] != null || order['id'] != null)) {
               return _orderFromJson(order);
             }
-          } else if (decoded is List && decoded.isNotEmpty && decoded.first is Map<String, dynamic>) {
-            final Map<String, dynamic> row = decoded.first as Map<String, dynamic>;
+          } else if (decoded is List &&
+              decoded.isNotEmpty &&
+              decoded.first is Map<String, dynamic>) {
+            final Map<String, dynamic> row =
+                decoded.first as Map<String, dynamic>;
             if (row['order_id'] != null || row['id'] != null) {
               return _orderFromJson(row);
             }
@@ -464,17 +483,19 @@ class SupabaseOrderApi {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
 
-    final http.Response response = await _client.patch(
-      Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
-        queryParameters: <String, String>{
-          'order_id': 'eq.$backendOrderId',
-          'seller_id': 'eq.${_userId!}',
-          if (expectedStatus != null) 'status': 'eq.${expectedStatus.value}',
-        },
-      ),
-      headers: _writeHeaders,
-      body: jsonEncode(body),
-    );
+    final http.Response response = await _client
+        .patch(
+          Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
+            queryParameters: <String, String>{
+              'order_id': 'eq.$backendOrderId',
+              'seller_id': 'eq.${_userId!}',
+              if (expectedStatus != null) 'status': 'eq.${expectedStatus.value}',
+            },
+          ),
+          headers: _writeHeaders,
+          body: jsonEncode(body),
+        )
+        .timeout(_supabaseTimeout);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
@@ -782,7 +803,9 @@ class SupabaseOrderApi {
           column: 'eq.$value',
         },
       );
-      final http.Response response = await _client.get(uri, headers: _readHeaders);
+      final http.Response response = await _client
+          .get(uri, headers: _readHeaders)
+          .timeout(_supabaseTimeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return const <OrderItem>[];
       }

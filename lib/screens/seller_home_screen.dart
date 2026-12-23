@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -62,7 +62,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       // Keep the cached products.
     }
     try {
-      await SellerOrderRepository().refresh(OrderStore.instance);
+      await SellerOrderRepository.instance.refresh(OrderStore.instance);
     } catch (_) {
       // Keep the cached orders.
     }
