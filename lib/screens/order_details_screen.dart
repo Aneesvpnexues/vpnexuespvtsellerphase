@@ -1395,7 +1395,7 @@ class _BuyerCard extends StatelessWidget {
   /// call is never placed silently.
   Future<void> _contact({required bool call}) async {
     BuyerContactLauncher.clearError();
-    final String? phone = BuyerContactLauncher.normalizePhone('+916383086471');
+    final String? phone = BuyerContactLauncher.normalizePhone(order.buyerPhone);
     if (phone == null) {
       _showError('Buyer phone number is unavailable.');
       return;
@@ -1418,9 +1418,11 @@ class _BuyerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
-    const String name = '+91 63830 86471';
+    final String name = order.buyerName?.trim().isNotEmpty == true
+        ? order.buyerName!.trim()
+        : order.buyerId.trim();
     final String location = (order.buyerLocation ?? '').trim();
-    const String phone = '';
+    final String phone = (order.buyerPhone ?? '').trim();
     final String buyerType = order.buyerType?.isNotEmpty == true
         ? order.buyerType!
         : 'Retailer';
@@ -1536,26 +1538,24 @@ class _BuyerCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (phone.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Image(
-                              image: AssetImage('assets/order/ic_phone_sm.png'),
-                              width: 9,
-                              height: 12,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Image(
+                            image: AssetImage('assets/order/ic_phone_sm.png'),
+                            width: 9,
+                            height: 12,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _value(context, phone),
+                              style: AppTextStyles.orderMuted,
+                              softWrap: true,
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                _value(context, phone),
-                                style: AppTextStyles.orderMuted,
-                                softWrap: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

@@ -58,6 +58,14 @@ class SupabaseOrderApi {
     return isUuid ? uid : _demoSellerId;
   }
 
+  bool get _useCentralBackend {
+    if (AppEnvironment.testAuthBypassEnabled) return false;
+    final String? uid = AuthFlow.instance.firebaseUid?.trim();
+    return uid != null &&
+        RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+            .hasMatch(uid);
+  }
+
   Map<String, dynamic> _snapshotMap(Object? raw) {
     if (raw is Map) return Map<String, dynamic>.from(raw);
     if (raw is String && raw.trim().isNotEmpty) {
@@ -86,7 +94,10 @@ class SupabaseOrderApi {
   }
 
   Future<List<Order>> fetchOrders() async {
+    _ensureConfigured();
+    _ensureOrderReadAccess();
     // Try central backend first (interconnected mode)
+    if (_useCentralBackend)
     try {
       final sellerId = _sellerIdForOrders;
       final uri = Uri.parse('$_centralBase/seller/orders?sellerId=$sellerId');
@@ -149,8 +160,6 @@ class SupabaseOrderApi {
       debugPrint('Central seller orders fetch failed, falling back: $e');
     }
 
-    _ensureConfigured();
-    _ensureOrderReadAccess();
     Future<http.Response> getOrders(String select) {
       final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/orders').replace(
         queryParameters: <String, String>{
@@ -415,7 +424,10 @@ class SupabaseOrderApi {
     required OrderStatus status,
     OrderStatus? expectedStatus,
   }) async {
+    _ensureConfigured();
+    _ensureOrderWriteAccess();
     // Central backend mode: treat orderId as fulfilment/order id string
+    if (_useCentralBackend)
     try {
       final id = orderId.toString();
       final uri = Uri.parse('$_centralBase/seller/fulfilments/$id/status');
@@ -439,9 +451,6 @@ class SupabaseOrderApi {
     } catch (e) {
       debugPrint('Central status update failed, falling back: $e');
     }
-
-    _ensureConfigured();
-    _ensureOrderWriteAccess();
 
     final String backendOrderId = orderId.toString();
     final Map<String, dynamic> body = <String, dynamic>{
@@ -635,6 +644,9 @@ class SupabaseOrderApi {
     final String normalized = code.trim();
     final Order? local = OrderStore.instance.orderById(orderId.toString().trim());
     String? expected = local?.pickupCode?.trim();
+    if (isTestOrderId(orderId.toString().trim())) {
+      expected = SessionStore.testOrderPickupCode;
+    }
     if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
       final String digits = orderId.toString().replaceAll(RegExp(r'\D'), '');
       final int seed = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;

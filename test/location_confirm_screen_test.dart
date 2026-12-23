@@ -41,8 +41,7 @@ void main() {
     expect(find.text('Is this your location?'), findsOneWidget);
     expect(
       find.text(
-        'Move the map if the pin isn’t exact, Buyers\n'
-        'use this to find you.',
+        'Move the map if the pin isn’t exact, Buyers use this to find you.',
       ),
       findsOneWidget,
     );
@@ -72,8 +71,7 @@ void main() {
 
     final Rect subtitle = rectOf(
       find.text(
-        'Move the map if the pin isn’t exact, Buyers\n'
-        'use this to find you.',
+        'Move the map if the pin isn’t exact, Buyers use this to find you.',
       ),
     );
     expect(subtitle.left, closeTo(25, 1));

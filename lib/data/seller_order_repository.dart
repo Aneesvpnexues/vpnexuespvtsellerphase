@@ -16,6 +16,13 @@ import 'supabase_order_api.dart';
 import 'supabase_product_api.dart';
 import 'wallet_store.dart';
 
+/// Wallet/sales amount for a completed order. Loaded lines price the order
+/// from their own totals; a bare backend row falls back to its stored total
+/// plus delivery so the delivery charge is never credited alone.
+double _saleAmountFor(Order order) => order.items.isNotEmpty
+    ? order.finalTotal
+    : order.totalAmount + order.deliveryCharges;
+
 /// Outcome of dispatching one order to the Delivery Partner.
 class DeliveryDispatchResult {
   const DeliveryDispatchResult._({
@@ -369,7 +376,7 @@ class SellerOrderRepository {
         final Order? sample = store.orderById(orderId) ?? source;
         if (sample != null) {
           SalesStore.instance.recordSale(
-            amount: sample.finalTotal,
+            amount: _saleAmountFor(sample),
             itemsCount: sample.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -391,7 +398,7 @@ class SellerOrderRepository {
         final Order? local = store.orderById(orderId) ?? source;
         if (local != null) {
           SalesStore.instance.recordSale(
-            amount: local.finalTotal,
+            amount: _saleAmountFor(local),
             itemsCount: local.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -410,7 +417,7 @@ class SellerOrderRepository {
         final Order? local = store.orderById(orderId) ?? source;
         if (local != null) {
           SalesStore.instance.recordSale(
-            amount: local.finalTotal,
+            amount: _saleAmountFor(local),
             itemsCount: local.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -427,7 +434,7 @@ class SellerOrderRepository {
         await store.markDelivered(orderId, dt);
         if (source != null) {
           SalesStore.instance.recordSale(
-            amount: source.finalTotal,
+            amount: _saleAmountFor(source),
             itemsCount: source.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -482,9 +489,7 @@ class SellerOrderRepository {
       }
     }
 
-    final double amount = completed.items.isNotEmpty
-        ? completed.finalTotal
-        : completed.totalAmount + completed.deliveryCharges;
+    final double amount = _saleAmountFor(completed);
     await _productApi.insertTransaction(
       type: 'credit',
       amount: amount,

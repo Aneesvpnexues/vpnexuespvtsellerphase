@@ -103,9 +103,9 @@ void main() {
       );
       await tester.pump();
 
-      // The hero pill, the address field and the caption under the map all
-      // read the seller's own place — and the placeholder city is gone.
-      expect(find.text('Coimbatore, Tamil Nadu'), findsNWidgets(3));
+      // The hero pill and the address caption under the map both read the
+      // seller's own place — and the placeholder city is gone.
+      expect(find.text('Coimbatore, Tamil Nadu'), findsNWidgets(2));
       expect(find.text('Salem, Tamil Nadu'), findsNothing);
 
       // The map starts on the selected coordinates, not the placeholder
@@ -134,6 +134,10 @@ void main() {
     );
     await tester.pump();
 
+    // The address field is only shown while editing.
+    await tester.tap(find.byKey(const ValueKey('edit-location')));
+    await tester.pump();
+
     await tester.enterText(
       find.widgetWithText(TextField, 'Salem, Tamil Nadu'),
       'Coimbatore, Tamil Nadu',
@@ -144,7 +148,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save Changes'));
     await tester.pump();
 
     // The edited place reaches both halves of the store, so Address &

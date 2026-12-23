@@ -7,25 +7,34 @@ void main() {
     final DateTime today = DateTime.now();
     final List<Order> orders = DemoOrders.catalog;
 
-    expect(orders, hasLength(5));
+    expect(orders, hasLength(9));
+
+    final List<Order> todayOrders = orders.where((Order order) {
+      final DateTime created = order.createdAt!;
+      return created.year == today.year &&
+          created.month == today.month &&
+          created.day == today.day;
+    }).toList();
+    expect(todayOrders, hasLength(6));
 
     final Set<int> minuteOfDay = <int>{};
-    for (final Order order in orders) {
+    for (final Order order in todayOrders) {
       expect(order.createdAt, isNotNull);
-      expect(order.createdAt!.year, today.year);
-      expect(order.createdAt!.month, today.month);
-      expect(order.createdAt!.day, today.day);
       expect(order.updatedAt, order.createdAt);
+      expect(minuteOfDay.add(order.createdAt!.hour * 60 + order.createdAt!.minute), isTrue);
+    }
+
+    for (final Order order in orders) {
       expect(order.expectedPickupDate, isNotNull);
       expect(order.expectedPickupDate!.year, today.year);
       expect(order.expectedPickupDate!.month, today.month);
       expect(order.expectedPickupDate!.day, today.day);
-      expect(minuteOfDay.add(order.createdAt!.hour * 60 + order.createdAt!.minute), isTrue);
     }
 
     final Order delivered = orders.singleWhere(
-      (Order order) => order.status == OrderStatus.delivered,
+      (Order order) => order.orderId == '#NX4590',
     );
+    expect(delivered.status, OrderStatus.delivered);
     expect(delivered.deliveredAt, delivered.createdAt);
   });
 }

@@ -462,6 +462,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
   late Animation<double> _floatAnimation;
   late AnimationController _pulseController;
   bool _hasNewOrder = false;
+  Timer? _newOrderTimer;
 
   @override
   void initState() {
@@ -480,13 +481,14 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
     )..repeat();
 
     // Simulate new order arrival
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    _newOrderTimer = Timer(const Duration(milliseconds: 2200), () {
       if (mounted) setState(() => _hasNewOrder = true);
     });
   }
 
   @override
   void dispose() {
+    _newOrderTimer?.cancel();
     _floatController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -999,6 +1001,7 @@ class _ProductCard extends StatefulWidget {
 class _ProductCardState extends State<_ProductCard> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -1013,13 +1016,14 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
         curve: Curves.easeOutCubic,
       ),
     );
-    Future.delayed(Duration(milliseconds: widget.index * 60), () {
+    _delayTimer = Timer(Duration(milliseconds: widget.index * 60), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

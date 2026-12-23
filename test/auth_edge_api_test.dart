@@ -7,7 +7,7 @@ void main() {
     await EdgeApi.instance.signOutAnonymous();
   });
 
-  test('AuthFlow handles test credentials cleanly without Firebase initialized', () async {
+  test('AuthFlow reports Firebase unavailable instead of bypassing OTP', () async {
     final AuthFlow auth = AuthFlow();
     bool codeSent = false;
     String? sendError;
@@ -19,17 +19,10 @@ void main() {
       onError: (String message) => sendError = message,
     );
 
-    expect(codeSent, isTrue);
-    expect(sendError, isNull);
-
-    final String? badOtpError = await auth.verifyOtp('000000');
-    expect(badOtpError, isNotNull);
+    expect(codeSent, isFalse);
+    expect(sendError, isNotNull);
+    expect(await auth.verifyOtp('123123'), isNotNull);
     expect(auth.verified, isFalse);
-
-    final String? okOtpError = await auth.verifyOtp('123123');
-    expect(okOtpError, isNull);
-    expect(auth.verified, isTrue);
-    expect(auth.currentUserPhone, '+913005557887');
 
     await auth.signOut();
     expect(auth.verified, isFalse);

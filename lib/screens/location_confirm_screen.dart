@@ -652,7 +652,12 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
               )
             else ...[
               const Positioned(left: 25, top: 113.5, child: _Title()),
-              const Positioned(left: 25, top: 151, child: _Subtitle()),
+              const Positioned(
+                left: 25,
+                top: 151,
+                width: 362,
+                child: _Subtitle(),
+              ),
               Positioned(left: 28, top: 247, child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
               Positioned(
                 left: 24, top: 561,

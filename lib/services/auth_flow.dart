@@ -2,6 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/session_store.dart';
+import 'app_environment.dart';
+
 /// Firebase phone-OTP flow behind the Login tab.
 ///
 /// The Welcome screen calls [sendOtp] with the E.164 number composed from the
@@ -84,6 +87,11 @@ class AuthFlow {
     verified = false;
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+    if (AppEnvironment.testAuthBypassEnabled) {
+      verificationId = 'debug-test-verification';
+      onCodeSent();
+      return;
+    }
     if (!_hasFirebase) {
       onError('Could not reach Firebase. Check your connection.');
       return;
@@ -162,10 +170,19 @@ class AuthFlow {
   /// Verifies the typed code. Returns `null` on success or a user-facing
   /// message on failure (the caller stays on the OTP screen).
   Future<String?> verifyOtp(String smsCode) async {
-    final String? id = verificationId;
     final String code = smsCode.trim();
-    if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
+    if (AppEnvironment.testAuthBypassEnabled) {
+      if (code == SessionStore.validOtp) {
+        verified = true;
+        firebaseUid = null;
+        autoVerified = null;
+        return null;
+      }
+      return 'Incorrect OTP. Check the code and try again.';
+    }
+    final String? id = verificationId;
+    if (id == null) return 'Request a new code and try again.';
     try {
       final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(
         PhoneAuthProvider.credential(verificationId: id, smsCode: code),
@@ -245,9 +262,10 @@ class AuthFlow {
       case 'app-not-authorized':
       case 'invalid-app-credential':
       case 'missing-client-identifier':
-        return 'App not authorized. Add your debug keystore SHA-1 and '
-            'SHA-256 to Firebase Console > Authentication > Sign-in method > '
-            'Phone > SHA fingerprint.';
+        return 'App not authorized. Add this build\'s SHA-1 and SHA-256 in '
+            'Firebase Console > Project settings > Your apps > Android app, '
+            'then re-download google-services.json. Enable Play Integrity API; '
+            'for Play Store builds use the Play App Signing SHA.';
       case 'app-verification-failed':
         return 'App verification failed. Make sure Google Play Services is '
             'installed and up to date, then retry.';

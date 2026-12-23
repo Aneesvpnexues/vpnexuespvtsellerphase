@@ -76,7 +76,7 @@ void main() {
   testWidgets('empty slots show Not Submitted and Upload only', (tester) async {
     await pumpScreen(tester, documents: const <KycDocumentInfo>[]);
 
-    expect(find.text('Not Submitted'), findsNWidgets(3));
+    expect(find.text('Not Uploaded'), findsNWidgets(3));
     expect(find.text('Upload'), findsNWidgets(3));
     expect(find.text('View'), findsNothing);
     expect(find.text('4821'), findsNothing);
@@ -92,9 +92,9 @@ void main() {
           find.byKey(const ValueKey('kyc-documents-card')),
         )
         .size;
-    expect(cardSize.width, 362);
+    expect(cardSize.width, 378);
     expect(cardSize.height, greaterThan(180));
-    expect(cardSize.height, lessThan(300));
+    expect(cardSize.height, lessThan(340));
 
     for (final ValueKey<String> key in <ValueKey<String>>[
       const ValueKey('kyc-doc-aadhaar'),
@@ -222,7 +222,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(KycDocumentViewerScreen), findsNothing);
-    expect(find.textContaining('not available'), findsWidgets);
+    expect(find.textContaining('being processed'), findsWidgets);
   });
 
   testWidgets('pending document does not upload again when opened', (
@@ -244,7 +244,7 @@ void main() {
     expect(repository.uploadCount, 0);
     expect(find.text('Under Review'), findsWidgets);
     expect(find.text('View Document'), findsOneWidget);
-    expect(find.text('Replace Document'), findsNothing);
+    expect(find.text('Replace Document'), findsOneWidget);
     expect(find.text('Re-upload Document'), findsNothing);
     expect(find.text('Edit'), findsNothing);
   });

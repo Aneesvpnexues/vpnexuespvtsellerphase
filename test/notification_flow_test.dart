@@ -16,8 +16,39 @@ void main() {
     await OrderStore.instance.clear();
     await NotificationStore.instance.reset();
 
+    Order order(String id, OrderStatus status) => Order(
+      id: int.parse(id.replaceAll(RegExp(r'\D'), '')),
+      orderId: id,
+      buyerId: 'buyer-$id',
+      sellerId: 'seller-1',
+      totalAmount: 120,
+      deliveryCharges: 20,
+      status: status,
+      pickupType: PickupType.delivery,
+      createdAt: DateTime(2026, 12, 23, 10, 30),
+      items: <OrderItem>[
+        OrderItem(
+          id: 1,
+          orderId: 1,
+          productId: 1,
+          quantity: 1,
+          unit: 'kg',
+          rate: 100,
+          totalPrice: 100,
+          productName: 'Tomatoes',
+        ),
+      ],
+    );
+
     // Two pending orders (one originally accepted, moved by the seller),
     // plus orders that must never be presented as new.
+    await OrderStore.instance.setOrders(<Order>[
+      order('#NX4580', OrderStatus.pending),
+      order('#NX4582', OrderStatus.accepted),
+      order('#NX4581', OrderStatus.accepted),
+      order('#NX4579', OrderStatus.confirmed),
+      order('#NX4578', OrderStatus.delivered),
+    ]);
     await OrderStore.instance.markOrder('#NX4582', OrderStatus.pending);
     OrderStore.instance.setFeed(<OrderSummary>[
       const OrderSummary(orderId: '#NX4582', status: OrderStatus.pending),
@@ -38,7 +69,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: SellerHomeScreen()));
-    await tester.pumpAndSettle();
+    // Home has looping animations, so settle on fixed frames and let the
+    // one-shot arrival timers fire instead of waiting for all animations.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
   }
 
   test('new order ids and count exclude accepted and delivered orders', () {
@@ -72,12 +106,17 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('home-notifications')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      // The header button shakes for 420 ms before it pushes the route.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(find.byType(NotificationsScreen), findsOneWidget);
       expect(find.text('2 new orders'), findsOneWidget);
 
       await tester.tap(find.text('2 new orders'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('My Orders'), findsOneWidget);
       expect(find.text('#NX4580'), findsOneWidget);
@@ -88,8 +127,12 @@ void main() {
 
       // Viewing the list marked everything read; Home rebuild shows a clear
       // badge, and the read flags were written to the local store.
-      await tester.tap(find.byKey(const Key('my-orders-back')));
-      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .popUntil((Route<dynamic> route) => route.isFirst);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
       expect(
         find.descendant(
           of: find.byKey(const Key('home-notifications')),
@@ -115,7 +158,11 @@ void main() {
     expect(NotificationStore.instance.unreadCount, 1);
 
     await tester.tap(find.byKey(const Key('home-notifications')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    // The header button shakes for 420 ms before it pushes the route.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(NotificationStore.instance.unreadCount, 0);
     expect(find.text('2 new orders'), findsOneWidget);

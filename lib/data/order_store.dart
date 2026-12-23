@@ -983,9 +983,8 @@ class OrderStore extends ChangeNotifier {
         order.deliveredAt ?? _activeDeliveryTimes[order.orderId];
 
     // Completed/delivered orders must always show the actual completion time.
-    // Prefer deliveredAt even if status resolution is stale.
-    if (effective == OrderStatus.delivered || deliveredAt != null) {
-      return deliveredAt ?? statusTime;
+    if (effective == OrderStatus.delivered) {
+      return deliveredAt ?? statusTime ?? order.updatedAt ?? order.createdAt;
     }
     if (effective == OrderStatus.pending) {
       return order.createdAt ?? statusTime;
@@ -1319,44 +1318,11 @@ class OrderStore extends ChangeNotifier {
     if (_sampleMode) return;
     _loadError = null;
     if (authoritative) {
-      // A full seller-scoped fetch is authoritative, but keep local statuses
-      // that are ahead of the remote row (e.g. test/demo local completion).
       _discardSavedOverrides = true;
-      final Map<String, OrderStatus> nextStatus = <String, OrderStatus>{};
-      final Map<String, DateTime> nextDelivery = <String, DateTime>{};
-      final Map<String, DateTime> nextStatusTimes = <String, DateTime>{};
-      _orders = List<Order>.unmodifiable(
-        orders.map((Order order) {
-          final OrderStatus? local = _localStatus[order.orderId];
-          final DateTime? localDelivery = _deliveryTimes[order.orderId];
-          final DateTime? localStatusTime = _statusTimes[order.orderId];
-          final bool keepLocal = local != null && local.index > order.status.index;
-          final OrderStatus effective = keepLocal ? local : order.status;
-          if (keepLocal) {
-            nextStatus[order.orderId] = effective;
-            if (localDelivery != null) nextDelivery[order.orderId] = localDelivery;
-            if (localStatusTime != null) {
-              nextStatusTimes[order.orderId] = localStatusTime;
-            }
-          }
-          return keepLocal
-              ? order.copyWith(
-                  status: effective,
-                  statusChangedAt: localStatusTime ?? order.statusChangedAt,
-                  deliveredAt: order.deliveredAt ?? localDelivery,
-                )
-              : order;
-        }),
-      );
-      _localStatus
-        ..clear()
-        ..addAll(nextStatus);
-      _deliveryTimes
-        ..clear()
-        ..addAll(nextDelivery);
-      _statusTimes
-        ..clear()
-        ..addAll(nextStatusTimes);
+      _orders = List<Order>.unmodifiable(orders);
+      _localStatus.clear();
+      _deliveryTimes.clear();
+      _statusTimes.clear();
     } else {
       _orders = List<Order>.unmodifiable(
         orders.map((Order order) {

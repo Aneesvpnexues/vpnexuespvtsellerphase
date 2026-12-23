@@ -3,6 +3,8 @@ import 'package:seller_app/data/product_store.dart';
 import 'package:seller_app/services/app_environment.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     // Reset product store
     ProductStore.instance.clear();
@@ -30,6 +32,7 @@ void main() {
   });
 
   test('Permitted development configuration can use demo fixtures', () async {
+    AppEnvironment.debugForceTestAuthBypass = true;
     AppEnvironment.debugForceTestOrderReads = true; // Dev-like
     
     // Explicitly call the function since it's no longer called automatically
