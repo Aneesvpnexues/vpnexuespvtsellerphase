@@ -58,6 +58,14 @@ class SupabaseOrderApi {
     return isUuid ? uid : _demoSellerId;
   }
 
+  bool get _useCentralBackend {
+    if (AppEnvironment.testAuthBypassEnabled) return false;
+    final String? uid = AuthFlow.instance.firebaseUid?.trim();
+    return uid != null &&
+        RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+            .hasMatch(uid);
+  }
+
   Map<String, dynamic> _snapshotMap(Object? raw) {
     if (raw is Map) return Map<String, dynamic>.from(raw);
     if (raw is String && raw.trim().isNotEmpty) {
@@ -89,7 +97,7 @@ class SupabaseOrderApi {
     // Debug/test-auth sessions must never hit real backends.
     if (AppEnvironment.testAuthBypassEnabled) {
       _ensureTestOrderAccess(writes: false);
-    } else {
+    } else if (_useCentralBackend) {
     // Try central backend first (interconnected mode)
     try {
       final sellerId = _sellerIdForOrders;
@@ -407,8 +415,8 @@ class SupabaseOrderApi {
   }) async {
     if (AppEnvironment.testAuthBypassEnabled) {
       _ensureTestOrderAccess(writes: true);
-    } else if (_supabaseUrl.isEmpty || _anonKey.isEmpty) {
-      // Central backend mode only when Supabase is not configured.
+    } else if (_useCentralBackend || _supabaseUrl.isEmpty || _anonKey.isEmpty) {
+      // Central backend mode: treat orderId as fulfilment/order id string.
       try {
         final id = orderId.toString();
         final uri = Uri.parse('$_centralBase/seller/fulfilments/$id/status');
@@ -642,6 +650,9 @@ class SupabaseOrderApi {
     final String normalized = code.trim();
     final Order? local = OrderStore.instance.orderById(orderId.toString().trim());
     String? expected = local?.pickupCode?.trim();
+    if (isTestOrderId(orderId.toString().trim())) {
+      expected = SessionStore.testOrderPickupCode;
+    }
     if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
       final String digits = orderId.toString().replaceAll(RegExp(r'\D'), '');
       final int seed = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;

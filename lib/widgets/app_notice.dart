@@ -10,14 +10,22 @@ enum AppNoticeType { error, success, info }
 class AppNotice {
   static OverlayEntry? _entry;
   static Timer? _timer;
+  static int _noticeId = 0;
   static final RouteObserver<ModalRoute<void>> routeObserver =
       RouteObserver<ModalRoute<void>>();
 
   static void hide() {
+    _noticeId++;
     _timer?.cancel();
     _timer = null;
-    _entry?.remove();
+    final OverlayEntry? entry = _entry;
     _entry = null;
+    entry?.remove();
+    entry?.dispose();
+  }
+
+  static void _onBannerDisposed(int id) {
+    if (id == _noticeId) hide();
   }
 
   static void show(
@@ -77,9 +85,11 @@ class AppNotice {
       AppNoticeType.info => AppStrings.trOf(context, 'Notice'),
     };
 
+    final int id = ++_noticeId;
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (context) => _AppNoticeBanner(
+        id: id,
         message: message,
         title: title,
         accent: accent,
@@ -90,12 +100,15 @@ class AppNotice {
     );
     _entry = entry;
     overlay.insert(entry);
-    _timer = Timer(duration, hide);
+    _timer = Timer(duration, () {
+      if (id == _noticeId) hide();
+    });
   }
 }
 
 class _AppNoticeBanner extends StatefulWidget {
   const _AppNoticeBanner({
+    required this.id,
     required this.message,
     required this.title,
     required this.accent,
@@ -104,6 +117,7 @@ class _AppNoticeBanner extends StatefulWidget {
     required this.onClose,
   });
 
+  final int id;
   final String message;
   final String title;
   final Color accent;
@@ -146,6 +160,7 @@ class _AppNoticeBannerState extends State<_AppNoticeBanner>
   void dispose() {
     if (_route != null) AppNotice.routeObserver.unsubscribe(this);
     _controller.dispose();
+    AppNotice._onBannerDisposed(widget.id);
     super.dispose();
   }
 

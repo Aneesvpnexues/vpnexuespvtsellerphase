@@ -52,19 +52,33 @@ void main() {
     expect(find.text('Bread'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('products-filter-active')));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     expect(find.text('Apples'), findsOneWidget);
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Bread'), findsNothing);
 
+    await tester.ensureVisible(
+      find.byKey(const Key('products-filter-out-of-stock')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('products-filter-out-of-stock')));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     expect(find.text('Apples'), findsNothing);
     expect(find.text('Milk'), findsOneWidget);
     expect(find.text('Bread'), findsNothing);
 
+    await tester.ensureVisible(
+      find.byKey(const Key('products-filter-draft')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('products-filter-draft')));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     expect(find.text('Apples'), findsNothing);
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Bread'), findsOneWidget);
@@ -103,7 +117,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey<String>('my-product-publish-btn-101')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('my-product-publish-101')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

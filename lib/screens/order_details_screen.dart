@@ -1418,7 +1418,9 @@ class _BuyerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
-    final String name = (order.buyerName ?? '').trim();
+    final String name = (order.buyerName ?? '').trim().isNotEmpty
+        ? order.buyerName!.trim()
+        : order.buyerId.trim();
     final String location = (order.buyerLocation ?? '').trim();
     final String phone = (order.buyerPhone ?? '').trim();
     final String buyerType = order.buyerType?.isNotEmpty == true
@@ -1536,26 +1538,24 @@ class _BuyerCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (phone.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Image(
-                              image: AssetImage('assets/order/ic_phone_sm.png'),
-                              width: 9,
-                              height: 12,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Image(
+                            image: AssetImage('assets/order/ic_phone_sm.png'),
+                            width: 9,
+                            height: 12,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _value(context, phone),
+                              style: AppTextStyles.orderMuted,
+                              softWrap: true,
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                _value(context, phone),
-                                style: AppTextStyles.orderMuted,
-                                softWrap: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

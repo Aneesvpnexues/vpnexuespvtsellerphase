@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/data/sales_store.dart';
+import 'package:seller_app/data/seller_order_repository.dart';
 import 'package:seller_app/data/session_store.dart';
 import 'package:seller_app/screens/order_confirmation_screen.dart';
 import 'package:seller_app/screens/order_details_screen.dart';
@@ -416,6 +417,19 @@ void main() {
       find.text('Order #ON7003 \u00B7 2 items', findRichText: true),
       findsOneWidget,
     );
+  });
+
+  testWidgets('completion credits stored totals without items', (
+    tester,
+  ) async {
+    SalesStore.instance.clear();
+    OrderStore.instance.enterSampleMode(<Order>[emptyItemsOrder()]);
+    addTearDown(OrderStore.instance.exitSampleMode);
+
+    await SellerOrderRepository.instance.markDelivered('#ON8001');
+
+    expect(SalesStore.instance.orders, 1);
+    expect(SalesStore.instance.totalSales, 1050);
   });
 
   testWidgets('goToOrderConfirmation shows stored totals without items', (

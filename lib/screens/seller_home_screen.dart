@@ -1014,6 +1014,7 @@ class _ProductCard extends StatefulWidget {
 class _ProductCardState extends State<_ProductCard> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -1028,13 +1029,14 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
         curve: Curves.easeOutCubic,
       ),
     );
-    Future.delayed(Duration(milliseconds: widget.index * 60), () {
+    _delayTimer = Timer(Duration(milliseconds: widget.index * 60), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

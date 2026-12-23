@@ -310,6 +310,7 @@ class _SellerTypePill extends StatelessWidget {
                 child: Text(
                   label,
                   style: AppTextStyles.pillLabel.copyWith(color: foreground),
+                  maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                 ),

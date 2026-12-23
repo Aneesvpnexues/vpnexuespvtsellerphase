@@ -835,6 +835,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                   child: Text(
                     AppStrings.trOf(context, 'What you grow'),
                     style: _tsLabel,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -856,7 +857,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: _onCropsEditTapped,
                 behavior: HitTestBehavior.opaque,

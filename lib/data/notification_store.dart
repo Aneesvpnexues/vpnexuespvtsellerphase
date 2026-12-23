@@ -32,8 +32,14 @@ class AppNotification {
   /// inheriting the old read flag.
   String get readKey =>
       kind == NotificationKind.newOrders && orderIds.isNotEmpty
-      ? '$id:${orderIds.join(',')}'
+      ? _keyFor(id, orderIds)
       : id;
+}
+
+/// Order-independent key for a notification covering a set of item ids.
+String _keyFor(String id, List<String> ids) {
+  final List<String> sorted = List<String>.of(ids)..sort();
+  return '$id:${sorted.join(',')}';
 }
 
 /// Single source of truth for the notification list and its unread badge.
@@ -90,7 +96,7 @@ class NotificationStore extends ChangeNotifier {
           kind: NotificationKind.newOrders,
           orderCount: newIds.length,
           orderIds: newIds,
-          read: _readIds.contains('$newOrdersId:${newIds.join(',')}'),
+          read: _readIds.contains(_keyFor(newOrdersId, newIds)),
         ),
       );
     }
@@ -106,7 +112,7 @@ class NotificationStore extends ChangeNotifier {
             kind: NotificationKind.lowStock,
             orderCount: lowStockIds.length,
             orderIds: lowStockIds,
-            read: _readIds.contains('$lowStockId:${lowStockIds.join(',')}'),
+            read: _readIds.contains(_keyFor(lowStockId, lowStockIds)),
           ),
         );
       }

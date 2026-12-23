@@ -97,6 +97,14 @@ class AuthFlow {
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
 
+    // Explicit debug/test-auth sessions skip real SMS and verify locally.
+    if (AppEnvironment.testAuthBypassEnabled) {
+      verificationId = 'debug-test-verification';
+      resendToken = null;
+      onCodeSent();
+      return;
+    }
+
     // Test number: skip real SMS and use local test OTP (123123).
     if (isTestPhone(e164)) {
       verificationId = 'TEST_BYPASS';
@@ -283,9 +291,10 @@ class AuthFlow {
       case 'app-not-authorized':
       case 'invalid-app-credential':
       case 'missing-client-identifier':
-        return 'App not authorized. Add your debug keystore SHA-1 and '
-            'SHA-256 to Firebase Console > Authentication > Sign-in method > '
-            'Phone > SHA fingerprint.';
+        return 'App not authorized. Add this build\'s SHA-1 and SHA-256 in '
+            'Firebase Console > Project settings > Your apps > Android app, '
+            'then re-download google-services.json. Enable Play Integrity API; '
+            'for Play Store builds use the Play App Signing SHA.';
       case 'app-verification-failed':
         return 'App verification failed. Make sure Google Play Services is '
             'installed and up to date, then retry.';

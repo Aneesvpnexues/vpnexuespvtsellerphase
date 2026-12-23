@@ -56,7 +56,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Close'), findsWidgets);
-    expect(find.textContaining('not available'), findsOneWidget);
+    expect(find.textContaining('missing from storage'), findsOneWidget);
   });
 
   testWidgets('shows loading then renders a local image securely',
@@ -137,7 +137,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('not available'), findsOneWidget);
+    expect(find.textContaining('missing from storage'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 
@@ -152,7 +152,7 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('not available'), findsOneWidget);
+    expect(find.textContaining('missing from storage'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 
