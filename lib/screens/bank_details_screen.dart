@@ -7,22 +7,20 @@ import '../l10n/app_strings.dart';
 import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import '../widgets/design_canvas.dart';
-import '../widgets/page_header.dart';
 import '../widgets/label_text.dart';
 import 'add_bank_account_screen.dart';
 
 import '../widgets/app_notice.dart';
-/// Bank Details — Zeplin "Android Compact - 162"
-/// (project 6a8d49709e27bd8b35213d35, screen 6ad1af83accbf212263edabb).
+
+/// Bank Details.
 ///
-/// Built against a 412x917 artboard. Shows the account(s) saved in Supabase
-/// (`seller_bank_details`): the primary account in the card, extra accounts
-/// as tappable "Set primary" rows, and a working "Add another bank account"
-/// button. When signed out (design replica / tests) the Zeplin mock content
-/// is shown instead; a signed-in seller never sees the mock — while the
-/// fetch runs the card shows a spinner, and a failed fetch falls back to
-/// the honest empty state instead of fake account data.
+/// Shows the account(s) saved in Supabase (`seller_bank_details`): the
+/// primary account in the card, extra accounts as tappable "Set primary"
+/// rows, and a working "Add Bank Account" button in the green banner.
+/// When there is no saved account (or signed out) the banner is the main
+/// element, exactly as in the design. A signed-in seller never sees mock
+/// account data: while the fetch runs the card shows a spinner, and a failed
+/// fetch keeps whatever local accounts exist.
 class BankDetailsScreen extends StatefulWidget {
   const BankDetailsScreen({super.key});
 
@@ -33,6 +31,70 @@ class BankDetailsScreen extends StatefulWidget {
   @override
   State<BankDetailsScreen> createState() => _BankDetailsScreenState();
 }
+
+// Design tokens for this screen (same scale as the KYC page).
+const Color _bdInk = Color(0xFF111B14);
+const Color _bdGreen = Color(0xFF1E5A30);
+const Color _bdBrightGreen = Color(0xFF0B7A24);
+const Color _bdMuted = Color(0xFF6E7A70);
+const Color _bdScreenBg = Color(0xFFFAFBF6);
+const Color _bdCardBorder = Color(0xFFEDEFE8);
+
+const TextStyle _tsHeader = TextStyle(
+  color: _bdInk,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsBannerTitle = TextStyle(
+  color: Colors.white,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+  height: 1.15,
+);
+const TextStyle _tsBannerSub = TextStyle(
+  color: Color(0xFFE9F4E4),
+  fontSize: 11,
+  height: 1.3,
+);
+const TextStyle _tsAddBtn = TextStyle(
+  color: Color(0xFF0F3D1F),
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsCardTitle = TextStyle(
+  color: _bdInk,
+  fontSize: 14.5,
+  fontWeight: FontWeight.w800,
+);
+const TextStyle _tsUpiId = TextStyle(
+  color: _bdInk,
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsUpiSub = TextStyle(
+  color: _bdMuted,
+  fontSize: 11,
+);
+const TextStyle _tsActive = TextStyle(
+  color: _bdBrightGreen,
+  fontSize: 12,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsUpiNote = TextStyle(
+  color: Color(0xFF0B6B22),
+  fontSize: 11,
+  fontWeight: FontWeight.w600,
+);
+const TextStyle _tsSection = TextStyle(
+  color: _bdInk,
+  fontSize: 14.5,
+  fontWeight: FontWeight.w800,
+);
+const TextStyle _tsWithdraw = TextStyle(
+  color: Color(0xFF2F3A33),
+  fontSize: 11.5,
+  height: 1.4,
+);
 
 class _BankDetailsScreenState extends State<BankDetailsScreen> {
   List<Map<String, dynamic>> _accounts = const [];
@@ -48,8 +110,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     _activeIndex =
         _accounts.isEmpty ? 0 : store.activeBankIndex.clamp(0, _accounts.length - 1);
     _signedIn = _sessionIds().isNotEmpty;
-    // Show local data immediately for signed-in users; fall back to mock only
-    // when signed out.
+    // Show local data immediately for signed-in users.
     _loaded = !_signedIn || _accounts.isNotEmpty;
     _loadBankAccounts();
   }
@@ -61,7 +122,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
 
   Future<void> _loadBankAccounts() async {
     final List<String> ids = _sessionIds();
-    // Signed out: the design replica mock below is intentional.
+    // Signed out: the design replica (empty banner) is intentional.
     if (ids.isEmpty) return;
     final SellerProfileStore store = SellerProfileStore.instance;
     final List<Map<String, dynamic>> localAccounts =
@@ -198,122 +259,380 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Zeplin mock content only for the signed-out design replica; a
-    // signed-in seller sees a spinner while the fetch runs and real data
-    // (or the empty state) afterwards.
-    final bool mock = !_loaded && !_signedIn;
+    // Signed-in seller: spinner card while the fetch runs, then real data.
+    // Signed out / no saved account: the banner from the design only.
     final bool loading = !_loaded && _signedIn;
-    final Map<String, dynamic>? active = _accounts.isEmpty
-        ? null
-        : _accounts[_activeIndex];
+    final bool hasAccounts = _loaded && _accounts.isNotEmpty;
+    final Map<String, dynamic>? active =
+        hasAccounts ? _accounts[_activeIndex] : null;
     final List<int> otherIndexes = <int>[
       for (int i = 0; i < _accounts.length; i++)
         if (i != _activeIndex) i,
     ];
-    final double extra = otherIndexes.length * 64.0;
 
-    final String bankName = mock
-        ? 'State Bank of India'
-        : _field(
-            active,
-            'bank_name',
-            AppStrings.trOf(context, 'No bank account yet'),
-          );
-    final String tail = mock ? '3421' : _accountTail(active, '----');
-    final String holder = mock
-        ? 'Ramesh Kumar'
-        : _field(
-            active,
-            'account_houlder_name',
-            '-',
-            aliases: const <String>['account_holder_name', 'holder_name', 'accountHolderName'],
-          );
-    final String ifsc = mock
-        ? 'SBINOOO1234'
-        : _field(
-            active,
-            'IFSC_code',
-            '-',
-            aliases: const <String>['ifsc_code', 'ifsc', 'IFSC'],
-          );
+    final String bankName = _field(
+      active,
+      'bank_name',
+      AppStrings.trOf(context, 'No bank account yet'),
+    );
+    final String tail = _accountTail(active, '----');
+    final String holder = _field(
+      active,
+      'account_houlder_name',
+      '-',
+      aliases: const <String>[
+        'account_holder_name',
+        'holder_name',
+        'accountHolderName',
+      ],
+    );
+    final String ifsc = _field(
+      active,
+      'IFSC_code',
+      '-',
+      aliases: const <String>['ifsc_code', 'ifsc', 'IFSC'],
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.homeBg,
+      backgroundColor: _bdScreenBg,
       body: SafeArea(
-        bottom: false,
-        child: DesignCanvas(
-          designWidth: BankDetailsScreen.designWidth,
-          designHeight:
-              BankDetailsScreen.designHeight +
-              (Localizations.localeOf(context).languageCode == 'ta' ? 40 : 0),
-          trimTop: BankDetailsScreen.trimTop,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                top: 73,
-                child: PageHeader(
-                  title: AppStrings.trOf(context, 'Bank Details'),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(17, 14, 17, 24),
+          children: [
+            _BankHeader(title: AppStrings.trOf(context, 'Bank Details')),
+            const SizedBox(height: 15),
+            if (loading) ...[
+              const Center(child: _BankCardLoading()),
+              const SizedBox(height: 16),
+            ],
+            if (hasAccounts) ...[
+              Center(
+                child: _BankCard(
+                  bankName: bankName,
+                  accountTail: tail,
+                  holderName: holder,
+                  ifsc: ifsc,
                 ),
               ),
-              Positioned(
-                left: 25,
-                top: 127,
-                child: loading
-                    ? const _BankCardLoading()
-                    : _BankCard(
-                        bankName: bankName,
-                        accountTail: tail,
-                        holderName: holder,
-                        ifsc: ifsc,
-                      ),
-              ),
-              for (int i = 0; i < otherIndexes.length; i++)
-                Positioned(
-                  left: 25,
-                  top: 308 + i * 64.0,
+              const SizedBox(height: 12),
+              for (final int index in otherIndexes) ...[
+                Center(
                   child: _OtherAccountRow(
                     bankName: _field(
-                      _accounts[otherIndexes[i]],
+                      _accounts[index],
                       'bank_name',
                       AppStrings.trOf(context, 'Bank account'),
                     ),
-                    accountTail: _accountTail(
-                      _accounts[otherIndexes[i]],
-                      '----',
-                    ),
-                    onTap: () => _setPrimary(otherIndexes[i]),
+                    accountTail: _accountTail(_accounts[index], '----'),
+                    onTap: () => _setPrimary(index),
                   ),
                 ),
-              Positioned(
-                left: 25,
-                top: 316 + extra,
-                child: _UpiCard(onTap: _showAllAccountsSheet),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
+            ],
+            _AddAccountBanner(
+              hasAccounts: hasAccounts,
+              onTap: _addAccount,
+            ),
+            const SizedBox(height: 15),
+            _UpiDetailsCard(onTap: _showAllAccountsSheet),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.only(left: 2),
+              child: Row(
+                children: [
+                  Text(
+                    AppStrings.trOf(context, 'Withdrawal Information'),
+                    style: _tsSection,
+                  ),
+                  const SizedBox(width: 14),
+                  const _GlyphIcon(glyph: _BdGlyph.info, size: 16),
+                ],
               ),
-              Positioned(
-                left: 25,
-                top: 456 + extra,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _AddAccountRow(onTap: _addAccount),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: 362,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          AppStrings.trOf(
-                            context,
-                            'Withdrawals go to your primary account \nwithin 1 working day',
+            ),
+            const SizedBox(height: 12),
+            const _WithdrawalCard(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Header: white round back button + title (same as the KYC page).
+class _BankHeader extends StatelessWidget {
+  const _BankHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 1.5,
+          shadowColor: const Color(0x33000000),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const SizedBox(
+              width: 35,
+              height: 35,
+              child: Icon(Icons.arrow_back, size: 19, color: _bdInk),
+            ),
+          ),
+        ),
+        const SizedBox(width: 19),
+        Expanded(child: Text(title, style: _tsHeader)),
+      ],
+    );
+  }
+}
+
+/// Green gradient banner with the bank icon and the "Add Bank Account"
+/// button. Tapping the button runs the existing add-account flow.
+class _AddAccountBanner extends StatelessWidget {
+  const _AddAccountBanner({required this.hasAccounts, required this.onTap});
+
+  final bool hasAccounts;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.bottomLeft,
+            end: Alignment.topRight,
+            colors: [Color(0xFF0E4A22), Color(0xFF0A8226)],
+          ),
+        ),
+        child: Stack(
+          children: [
+            // Soft lighter arc in the top right, as in the design.
+            Positioned.fill(
+              child: CustomPaint(painter: _BannerArcPainter()),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFD6F58C), Color(0xFFBFE86A)],
                           ),
-                          style: AppTextStyles.bankNote,
-                          textAlign: TextAlign.center,
+                        ),
+                        child: const _GlyphIcon(
+                          glyph: _BdGlyph.bank,
+                          size: 34,
+                          color: _bdGreen,
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.trOf(context, 'Bank Account'),
+                              style: _tsBannerTitle,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              AppStrings.trOf(
+                                context,
+                                'Add your bank account to receive payments securely.',
+                              ),
+                              style: _tsBannerSub,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      key: const ValueKey('bank-add-account'),
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: onTap,
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 42,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const _GlyphIcon(
+                              glyph: _BdGlyph.plus,
+                              size: 13,
+                              color: Color(0xFF0F3D1F),
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                AppStrings.trOf(
+                                  context,
+                                  hasAccounts
+                                      ? 'Add another bank account'
+                                      : 'Add Bank Account',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _tsAddBtn,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BannerArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint p = Paint()..color = const Color(0x14FFFFFF);
+    canvas.drawCircle(
+      Offset(size.width * 0.98, size.height * 1.15),
+      size.width * 0.62,
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// UPI Details card: title + Active pill, UPI tile with id, chevron and the
+/// "active and linked" note. Tapping opens the existing all-accounts sheet.
+class _UpiDetailsCard extends StatelessWidget {
+  const _UpiDetailsCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFCFCFA),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _bdCardBorder),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x14000000),
+                offset: Offset(0, 4),
+                blurRadius: 12,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 2),
+                      child: Text(
+                        AppStrings.trOf(context, 'UPI Details'),
+                        style: _tsCardTitle,
+                      ),
+                    ),
+                  ),
+                  const _ActiveChip(),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  const _UpiTile(),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'anjith@upi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _tsUpiId,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          AppStrings.trOf(context, 'Linked UPI ID'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _tsUpiSub,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const _GlyphIcon(
+                    glyph: _BdGlyph.chevron,
+                    size: 15,
+                    color: _bdInk,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
+              const SizedBox(height: 7),
+              const SizedBox(
+                height: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Color(0x14000000)),
                 ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const _GlyphIcon(glyph: _BdGlyph.shield, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      AppStrings.trOf(
+                        context,
+                        'Your UPI is active and linked for receiving payments.',
+                      ),
+                      style: _tsUpiNote,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -323,9 +642,382 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
   }
 }
 
+class _ActiveChip extends StatelessWidget {
+  const _ActiveChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 26,
+      padding: const EdgeInsets.symmetric(horizontal: 11),
+      decoration: BoxDecoration(
+        color: const Color(0xFFD9F4D6),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: _bdBrightGreen,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(AppStrings.trOf(context, 'Active'), style: _tsActive),
+        ],
+      ),
+    );
+  }
+}
+
+class _UpiTile extends StatelessWidget {
+  const _UpiTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      height: 56,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF3DC),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Image.asset(
+        'assets/bank/ic_upi.png',
+        width: 42,
+        fit: BoxFit.contain,
+        errorBuilder: (BuildContext c, Object e, StackTrace? s) => const Text(
+          'UPI',
+          style: TextStyle(
+            color: _bdInk,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Light green "Withdrawal Information" card with the wallet illustration.
+class _WithdrawalCard extends StatelessWidget {
+  const _WithdrawalCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F3DB),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 54,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFEFF5C8), Color(0xFFE2F0CF)],
+              ),
+            ),
+            child: const _GlyphIcon(glyph: _BdGlyph.wallet, size: 64),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text:
+                        '${AppStrings.trOf(context, 'Your withdrawals will be transferred to your primary bank account within')} ',
+                  ),
+                  TextSpan(
+                    text: AppStrings.trOf(context, '1 working day'),
+                    style: const TextStyle(
+                      color: Color(0xFF1E5A30),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  TextSpan(
+                    text:
+                        ', ${AppStrings.trOf(context, 'subject to bank processing.')}',
+                  ),
+                ],
+              ),
+              style: _tsWithdraw,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Icons drawn to match the design (bank, plus, chevron, shield tick, info,
+/// wallet). Painted in a fixed box and scaled to the requested size.
+enum _BdGlyph { bank, plus, chevron, shield, info, wallet }
+
+class _GlyphIcon extends StatelessWidget {
+  const _GlyphIcon({
+    required this.glyph,
+    required this.size,
+    this.color = _bdGreen,
+  });
+
+  final _BdGlyph glyph;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final double w = glyph == _BdGlyph.chevron ? size * 0.55 : size;
+    return SizedBox(
+      width: w,
+      height: size,
+      child: CustomPaint(painter: _BdGlyphPainter(glyph, color)),
+    );
+  }
+}
+
+class _BdGlyphPainter extends CustomPainter {
+  _BdGlyphPainter(this.glyph, this.color);
+
+  final _BdGlyph glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (glyph) {
+      case _BdGlyph.bank:
+        _bank(canvas, size);
+      case _BdGlyph.plus:
+        _plus(canvas, size);
+      case _BdGlyph.chevron:
+        _chevron(canvas, size);
+      case _BdGlyph.shield:
+        _shield(canvas, size);
+      case _BdGlyph.info:
+        _info(canvas, size);
+      case _BdGlyph.wallet:
+        _wallet(canvas, size);
+    }
+  }
+
+  void _bank(Canvas canvas, Size size) {
+    final double s = size.width / 36.0;
+    canvas.scale(s, s);
+    final Paint fill = Paint()..color = color;
+    // Roof.
+    canvas.drawPath(
+      Path()
+        ..moveTo(2, 11.5)
+        ..lineTo(18, 3)
+        ..lineTo(34, 11.5)
+        ..close(),
+      fill,
+    );
+    canvas.drawCircle(
+      const Offset(18, 8.4),
+      1.4,
+      Paint()..color = const Color(0xFFCDF07F),
+    );
+    // Top beam.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(4, 13, 32, 15.6),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+    // Columns.
+    for (final double x in <double>[7, 15.5, 24]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(x, 17, x + 5, 28.5),
+          const Radius.circular(1),
+        ),
+        fill,
+      );
+    }
+    // Base.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(3, 30.5, 33, 33.2),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+  }
+
+  void _plus(Canvas canvas, Size size) {
+    final Paint p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.19
+      ..strokeCap = StrokeCap.butt;
+    final double c = size.width / 2;
+    canvas.drawLine(Offset(c, 0.5), Offset(c, size.height - 0.5), p);
+    canvas.drawLine(Offset(0.5, c), Offset(size.width - 0.5, c), p);
+  }
+
+  void _chevron(Canvas canvas, Size size) {
+    final Paint p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(1.4, 1.4)
+        ..lineTo(size.width - 1.4, size.height / 2)
+        ..lineTo(1.4, size.height - 1.4),
+      p,
+    );
+  }
+
+  void _shield(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Path shield = Path()
+      ..moveTo(w * 0.5, 0)
+      ..cubicTo(w * 0.65, h * 0.1, w * 0.82, h * 0.14, w, h * 0.14)
+      ..lineTo(w, h * 0.5)
+      ..cubicTo(w, h * 0.78, w * 0.72, h * 0.92, w * 0.5, h)
+      ..cubicTo(w * 0.28, h * 0.92, 0, h * 0.78, 0, h * 0.5)
+      ..lineTo(0, h * 0.14)
+      ..cubicTo(w * 0.18, h * 0.14, w * 0.35, h * 0.1, w * 0.5, 0)
+      ..close();
+    canvas.drawPath(shield, Paint()..color = const Color(0xFF1E6B35));
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.27, h * 0.5)
+        ..lineTo(w * 0.44, h * 0.66)
+        ..lineTo(w * 0.74, h * 0.36),
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.13
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  void _info(Canvas canvas, Size size) {
+    final double s = size.width;
+    final Paint ring = Paint()
+      ..color = _bdInk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.1;
+    canvas.drawCircle(Offset(s / 2, s / 2), s * 0.45, ring);
+    final Paint fill = Paint()..color = _bdInk;
+    canvas.drawCircle(Offset(s / 2, s * 0.3), s * 0.06, fill);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(s * 0.45, s * 0.43, s * 0.55, s * 0.74),
+        Radius.circular(s * 0.04),
+      ),
+      fill,
+    );
+  }
+
+  void _wallet(Canvas canvas, Size size) {
+    final double s = size.width / 68.0;
+    canvas.scale(s, s);
+    canvas.save();
+    canvas.rotate(-0.12);
+    canvas.translate(2, 6);
+    // Cream note peeking out of the wallet.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(20, 8, 40, 20),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFFF4EFC9),
+    );
+    // Wallet body.
+    final RRect body = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(11, 15, 46, 46),
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3A8F4B), Color(0xFF1E6B35)],
+        ).createShader(const Rect.fromLTRB(11, 15, 46, 46)),
+    );
+    // Top flap highlight.
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        const Rect.fromLTRB(11, 15, 46, 20),
+        topLeft: const Radius.circular(5),
+        topRight: const Radius.circular(5),
+      ),
+      Paint()..color = const Color(0x33FFFFFF),
+    );
+    // Clasp.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(38, 27, 47, 36),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFF2B7A3E),
+    );
+    canvas.drawCircle(
+      const Offset(42.5, 31.5),
+      1.4,
+      Paint()..color = const Color(0xFFE9F4E4),
+    );
+    canvas.restore();
+    // Coin with rupee sign.
+    canvas.drawCircle(
+      const Offset(50, 42),
+      9,
+      Paint()..color = const Color(0xFFF5A623),
+    );
+    canvas.drawCircle(
+      const Offset(50, 42),
+      9,
+      Paint()
+        ..color = const Color(0xFFFFC857)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    final TextPainter tp = TextPainter(
+      text: const TextSpan(
+        text: '₹',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(50 - tp.width / 2, 42 - tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _BdGlyphPainter old) =>
+      old.glyph != glyph || old.color != color;
+}
+
 /// Same footprint and gradient as [_BankCard] shown while a signed-in
-/// seller's accounts are still loading — the fake design account must not
-/// flash in their place.
+/// seller's accounts are still loading — fake account data must not flash
+/// in its place.
 class _BankCardLoading extends StatelessWidget {
   const _BankCardLoading();
 
@@ -682,233 +1374,6 @@ class _OtherAccountRow extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _UpiCard extends StatelessWidget {
-  const _UpiCard({this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 362,
-        constraints: const BoxConstraints(minHeight: 113),
-        padding: const EdgeInsets.fromLTRB(21, 13, 16, 16),
-        decoration: const BoxDecoration(
-          color: AppColors.profileCardBg,
-          borderRadius: BorderRadius.all(Radius.circular(20)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1AB8B8B8),
-              offset: Offset(0, 1),
-              blurRadius: 3,
-            ),
-            BoxShadow(
-              color: Color(0x17B8B8B8),
-              offset: Offset(0, 6),
-              blurRadius: 6,
-            ),
-            BoxShadow(
-              color: Color(0x0DB8B8B8),
-              offset: Offset(0, 13),
-              blurRadius: 8,
-            ),
-            BoxShadow(
-              color: Color(0x03B8B8B8),
-              offset: Offset(0, 23),
-              blurRadius: 9,
-            ),
-          ],
-        ),
-        // Content-driven row: the UPI id gets the free width and the Active
-        // pill follows it, so the two texts (and the pill) can never overlap
-        // in English, Tamil or Hindi.
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppStrings.trOf(context, 'UPI'),
-              style: AppTextStyles.orderCardTitle,
-            ),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const _UpiTile(),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'anjith@upi',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.profileMenuTitle,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AppStrings.trOf(context, 'Linked to this account'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bankUpiSub,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const _ActivePill(),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _UpiTile extends StatelessWidget {
-  const _UpiTile();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: AppColors.orderTile,
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-      ),
-      child: const Image(
-        image: AssetImage('assets/bank/ic_upi.png'),
-        width: 16,
-        height: 16,
-      ),
-    );
-  }
-}
-
-class _ActivePill extends StatelessWidget {
-  const _ActivePill();
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isTa = Localizations.localeOf(context).languageCode == 'ta';
-    if (isTa) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: const BoxDecoration(
-          color: AppColors.orderTile,
-          borderRadius: BorderRadius.all(Radius.circular(10)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 4,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: AppColors.kycVerifiedText,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              AppStrings.trOf(context, 'Active'),
-              style: AppTextStyles.kycPillText,
-            ),
-          ],
-        ),
-      );
-    }
-    return Container(
-      width: 63,
-      height: 19,
-      decoration: const BoxDecoration(
-        color: AppColors.orderTile,
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 9.4,
-            top: 7.06,
-            child: Container(
-              width: 3.879,
-              height: 3.879,
-              decoration: const BoxDecoration(
-                color: AppColors.kycVerifiedText,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 16.9,
-            top: -3,
-            child: LabelText(
-              AppStrings.trOf(context, 'Active'),
-              AppTextStyles.kycPillText,
-              width: 37,
-              height: 20,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddAccountRow extends StatelessWidget {
-  const _AddAccountRow({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 362,
-        constraints: const BoxConstraints(minHeight: 53),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.all(Radius.circular(26)),
-        ),
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Image(
-                image: AssetImage('assets/bank/ic_plus.png'),
-                width: 11,
-                height: 11,
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  AppStrings.trOf(context, 'Add another bank account'),
-                  style: AppTextStyles.bankAdd,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -40,6 +40,9 @@ Map<String, String> kycFilenamePayload(KycDocumentSlot slot, String filename) {
     KycDocumentSlot.aadhaar => <String, String>{'aadhaarFileName': safe},
     KycDocumentSlot.pan => <String, String>{'panFileName': safe},
     KycDocumentSlot.business => <String, String>{'businessFileName': safe},
+    // Sri Lanka slots map to existing DB columns for compatibility.
+    KycDocumentSlot.nic => <String, String>{'aadhaarFileName': safe},
+    KycDocumentSlot.tin => <String, String>{'panFileName': safe},
   };
 }
 
@@ -180,8 +183,13 @@ class SupabaseKycRepository implements KycRepository {
       aadhaarFileName: payload['aadhaarFileName'],
       panFileName: payload['panFileName'],
       businessFileName: payload['businessFileName'],
-      aadhaarUrl: slot == KycDocumentSlot.aadhaar ? url : null,
-      panUrl: slot == KycDocumentSlot.pan ? url : null,
+      aadhaarUrl:
+          (slot == KycDocumentSlot.aadhaar || slot == KycDocumentSlot.nic)
+          ? url
+          : null,
+      panUrl: (slot == KycDocumentSlot.pan || slot == KycDocumentSlot.tin)
+          ? url
+          : null,
       businessUrl: slot == KycDocumentSlot.business ? url : null,
       kycStatus: 'submitted',
     );

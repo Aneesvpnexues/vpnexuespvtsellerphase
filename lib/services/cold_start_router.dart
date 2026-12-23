@@ -208,7 +208,7 @@ class ColdStartRouter {
       // Orders too — OrderStore is the single list My Orders, Order
       // Details, the pickup-code and confirmation screens read from.
       try {
-        await SellerOrderRepository().refresh(OrderStore.instance);
+        await SellerOrderRepository.instance.refresh(OrderStore.instance);
       } catch (_) {
         // Offline start: My Orders keeps the sample or cached orders.
       }

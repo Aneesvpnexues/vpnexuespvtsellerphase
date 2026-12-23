@@ -132,7 +132,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ProfileListRow(
               icon: Icons.verified_user_outlined,
               title: AppStrings.trOf(context, 'Verification (KYC)'),
-              subtitle: AppStrings.trOf(context, 'Aadhaar, PAN, farm proof'),
+              subtitle: AppStrings.trOf(
+                context,
+                SellerProfileStore.instance.countryCode == 'LK'
+                    ? 'NIC, TIN, farm proof'
+                    : 'Aadhaar, PAN, farm proof',
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const VerificationKycScreen(),

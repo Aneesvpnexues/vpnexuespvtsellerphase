@@ -32,6 +32,18 @@ class OtpFieldRowState extends State<OtpFieldRow> {
   /// Empties the boxes — used after a rejected OTP so the seller can retype.
   void clear() => _controller.clear();
 
+  /// Fills the OTP boxes (used for known test numbers/dev flows).
+  void setText(String value) {
+    final String digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    final String next = digits.length > OtpFieldRow.boxCount
+        ? digits.substring(0, OtpFieldRow.boxCount)
+        : digits;
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
   @override
   void initState() {
     super.initState();

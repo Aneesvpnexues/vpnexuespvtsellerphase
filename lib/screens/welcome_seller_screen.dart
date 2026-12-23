@@ -12,9 +12,7 @@ import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import '../l10n/app_languages.dart';
 import '../l10n/app_strings.dart';
-import '../l10n/locale_service.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/inline_error.dart';
 import 'location_screen.dart';
@@ -547,193 +545,110 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
               child: _Card(),
             ),
             const Positioned(
-              left: 0,
-              right: 0,
+              left: 16,
+              right: 16,
               top: 127.4,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Positioned(left: 0, top: 64, child: _Leaf()),
-                  const Positioned(
-                    top: 56,
-                    right: 20,
-                    child: _WelcomeLanguageDropdown(),
-                  ),
-                  const Positioned(left: 0, top: 225, child: _Hero()),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 504,
-                    bottom: 0,
-                    child: _Card(),
-                  ),
-                  const Positioned(
-                    left: 16,
-                    right: 16,
-                    top: 127.4,
-                    child: _Title(),
-                  ),
-                  const Positioned(
-                    left: 16,
-                    right: 16,
-                    top: 168.7,
+                  _Title(),
+                  SizedBox(height: 12),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
                     child: _Subtitle(),
                   ),
-                  const Positioned(left: 24, top: 506, child: _SegmentTrack()),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    left: _signUp ? 195 : 24,
-                    top: 505,
-                    width: 191,
-                    height: 53,
-                    child: _SegmentPill(),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Login'), active: !_signUp),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 524,
-                    child: _SegmentLabel(AppStrings.trOf(context, 'Sign Up'), active: _signUp),
-                  ),
-                  Positioned(
-                    left: 24,
-                    width: 191,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabLogin'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? _showLogin : null,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  Positioned(
-                    left: 215,
-                    width: 171,
-                    top: 506,
-                    height: 53,
-                    child: GestureDetector(
-                      key: const Key('welcomeTabSignUp'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _signUp ? null : _showSignUp,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  if (_signUp) ...[
-                    Positioned(
-                      left: 24,
-                      top: 574,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Name'),
-                        controller: _signUpName,
-                        errorText: _nameError,
-                        onInputChanged: _clearNameError,
-                        textInputAction: TextInputAction.next,
+                ],
+              ),
+            ),
+            const Positioned(left: 24, top: 506, child: _SegmentTrack()),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              left: _signUp ? 195 : 24,
+              top: 505,
+              width: 191,
+              height: 53,
+              child: _SegmentPill(),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Login'),
+                active: !_signUp,
+              ),
+            ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 524,
+              child: _SegmentLabel(
+                AppStrings.trOf(context, 'Sign Up'),
+                active: _signUp,
+              ),
+            ),
+            Positioned(
+              left: 24,
+              width: 191,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabLogin'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? _showLogin : null,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              left: 215,
+              width: 171,
+              top: 506,
+              height: 53,
+              child: GestureDetector(
+                key: const Key('welcomeTabSignUp'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _signUp ? null : _showSignUp,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            if (_signUp) ...[
+              Positioned(
+                left: 24,
+                top: 574,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Name'),
+                  controller: _signUpName,
+                  errorText: _nameError,
+                  onInputChanged: _clearNameError,
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              Positioned(
+                left: 24,
+                top: 644,
+                child: _SignUpField(
+                  hint: AppStrings.trOf(context, 'Phone Number'),
+                  controller: _signUpPhone,
+                  prefix: GestureDetector(
+                    key: const Key('signupCountryPicker'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _showCountryPicker,
+                    child: SizedBox(
+                      width: 124,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _country.flag,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          const SizedBox(width: 5),
+                          _DialCode(_country.dial),
+                          const Icon(Icons.arrow_drop_down, size: 18),
+                        ],
                       ),
                     ),
-                    Positioned(
-                      left: 24,
-                      top: 644,
-                      child: _SignUpField(
-                        hint: AppStrings.trOf(context, 'Phone Number'),
-                        controller: _signUpPhone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        errorText: _phoneError,
-                        onInputChanged: _clearPhoneError,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _createAccount(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 714,
-                      child: _CreateAccountButton(
-                        loading: _creating,
-                        onTap: _createAccount,
-                      ),
-                    ),
-                  ] else ...[
-                    const Positioned(
-                      left: 24,
-                      right: 24,
-                      top: 587.8,
-                      child: _WelcomeBack(),
-                    ),
-                    // const Positioned(left: 166, top: 579, child: _Wave()),
-                    const Positioned(
-                      left: 24,
-                      right: 24,
-                      top: 612.3,
-                      child: _PhoneHint(),
-                    ),
-                    const Positioned(
-                      left: 24,
-                      top: 656.5,
-                      child: _PhoneLabel(),
-                    ),
-                    const Positioned(left: 24, top: 684, child: _FieldBox()),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _country.isIndia
-                                ? const _Flag()
-                                : Text(
-                                    _country.flag,
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                            const SizedBox(width: 5),
-                            _DialCode(_country.dial),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 684,
-                      width: 83,
-                      height: 54,
-                      child: GestureDetector(
-                        key: const Key('countryPicker'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _showCountryPicker,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                    Positioned(
-                      left: 112,
-                      top: 684,
-                      child: _PhoneBox(
-                        key: _phoneBoxKey,
-                        maxLength: _country.maxDigits,
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      top: 749,
-                      child: _SendOtpButton(
-                        loading: _sending,
-                        onTap: _sendOtp,
-                      ),
-                    ),
-                  ],
-                  const Positioned(
-                    left: 16,
-                    right: 16,
-                    top: 859,
-                    child: _Footer(),
                   ),
                   keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -815,7 +730,12 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                 child: _SendOtpButton(loading: _sending, onTap: _sendOtp),
               ),
             ],
-            const Positioned(left: 0, right: 0, top: 859, child: _Footer()),
+            const Positioned(
+              left: 16,
+              right: 16,
+              top: 859,
+              child: _Footer(),
+            ),
           ],
         ),
       ),
@@ -865,21 +785,17 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.center,
-      child: RichText(
-        textAlign: TextAlign.center,
-        text: TextSpan(
-          style: AppTextStyles.welcomeTitle,
-          children: [
-            TextSpan(text: AppStrings.trOf(context, 'Welcome ')),
-            TextSpan(
-              text: AppStrings.trOf(context, 'Seller!'),
-              style: TextStyle(color: AppColors.sellerGreen),
-            ),
-          ],
-        ),
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        style: AppTextStyles.welcomeTitle,
+        children: [
+          TextSpan(text: AppStrings.trOf(context, 'Welcome ')),
+          TextSpan(
+            text: AppStrings.trOf(context, 'Seller!'),
+            style: TextStyle(color: AppColors.sellerGreen),
+          ),
+        ],
       ),
     );
   }
@@ -890,14 +806,13 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.center,
-      child: Text(
-        AppStrings.trOf(context, 'Let\u2019s grow together.\nSell fresh. Reach further.'),
-        textAlign: TextAlign.center,
-        style: AppTextStyles.welcomeSubtitle,
+    return Text(
+      AppStrings.trOf(
+        context,
+        'Let\u2019s grow together.\nSell fresh. Reach further.',
       ),
+      textAlign: TextAlign.center,
+      style: AppTextStyles.welcomeSubtitle,
     );
   }
 }
@@ -947,17 +862,11 @@ class _SegmentLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.segmentLabel.copyWith(
-            color: active ? AppColors.surface : AppColors.textPrimary,
-          ),
-        ),
+    return Text(
+      label,
+      textAlign: TextAlign.center,
+      style: AppTextStyles.segmentLabel.copyWith(
+        color: active ? AppColors.surface : AppColors.textPrimary,
       ),
     );
   }
@@ -968,14 +877,20 @@ class _WelcomeBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        AppStrings.trOf(context, 'Welcome back 👋'),
-        style: AppTextStyles.welcomeBack,
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Welcome back 👋'),
+      style: AppTextStyles.welcomeBack.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
       ),
+      maxLines: 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: false,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -998,14 +913,21 @@ class _PhoneHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        AppStrings.trOf(context, 'Enter your phone number to proceed'),
-        style: AppTextStyles.phoneHint,
+    final bool isSi = (Localizations.localeOf(context).languageCode == 'si' || Localizations.localeOf(context).languageCode == 'ta');
+    final text = Text(
+      AppStrings.trOf(context, 'Enter your phone number to proceed'),
+      style: AppTextStyles.phoneHint.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.darkGreen,
       ),
+      maxLines: isSi ? 2 : 1,
+      overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
+      softWrap: true,
     );
+    return isSi
+        ? FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: text)
+        : text;
   }
 }
 
@@ -1195,17 +1117,12 @@ class _SendOtpButton extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          AppStrings.trOf(context, 'Send OTP'),
-                          style: AppTextStyles.sendOtp,
-                        ),
-                      ),
+                    Text(
+                      AppStrings.trOf(context, 'Send OTP'),
+                      style: AppTextStyles.sendOtp,
                     ),
-                    const SizedBox(width: 12),
-                    const _SendIcon(),
+                    SizedBox(width: 12),
+                    _SendIcon(),
                   ],
                 ),
         ),
@@ -1606,173 +1523,6 @@ class _CountryRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _WelcomeLanguageOption {
-  const _WelcomeLanguageOption({
-    required this.code,
-    required this.nativeName,
-    required this.englishName,
-    required this.flagAsset,
-  });
-
-  final String code;
-  final String nativeName;
-  final String englishName;
-  final String flagAsset;
-}
-
-const List<_WelcomeLanguageOption> _welcomeLanguages = <_WelcomeLanguageOption>[
-  _WelcomeLanguageOption(
-    code: 'ta',
-    nativeName: 'தமிழ்',
-    englishName: 'Tamil',
-    flagAsset: 'assets/language/in.png',
-  ),
-  _WelcomeLanguageOption(
-    code: 'si',
-    nativeName: 'සිංහල',
-    englishName: 'Sinhala',
-    flagAsset: 'assets/language/lk.png',
-  ),
-  _WelcomeLanguageOption(
-    code: 'ml',
-    nativeName: 'മലയാളം',
-    englishName: 'Malayalam',
-    flagAsset: 'assets/language/in.png',
-  ),
-  _WelcomeLanguageOption(
-    code: 'en',
-    nativeName: 'English',
-    englishName: 'English',
-    flagAsset: 'assets/language/gb.png',
-  ),
-];
-
-/// Top-right globe / language dropdown on the Welcome/Login screen.
-class _WelcomeLanguageDropdown extends StatelessWidget {
-  const _WelcomeLanguageDropdown();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: LocaleService.instance.locale,
-      builder: (context, locale, _) {
-        final String activeCode = locale.languageCode;
-        final String currentLabel =
-            AppLanguages.nativeNames[activeCode] ?? 'English';
-
-        return PopupMenuButton<String>(
-          key: const Key('welcomeLanguageDropdown'),
-          tooltip: AppStrings.trOf(context, 'Language'),
-          initialValue: _welcomeLanguages.any((o) => o.code == activeCode)
-              ? activeCode
-              : null,
-          offset: const Offset(0, 40),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          color: AppColors.surface,
-          onSelected: (String code) {
-            LocaleService.instance.apply(code);
-          },
-          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            for (final _WelcomeLanguageOption option in _welcomeLanguages)
-              PopupMenuItem<String>(
-                key: Key('welcomeLanguageOption_${option.code}'),
-                value: option.code,
-                child: Row(
-                  children: <Widget>[
-                    ClipOval(
-                      child: Image.asset(
-                        option.flagAsset,
-                        width: 22,
-                        height: 22,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            option.nativeName,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: option.code == activeCode
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          if (option.englishName != option.nativeName)
-                            Text(
-                              option.englishName,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.subtitleGray,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (option.code == activeCode)
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                  ],
-                ),
-              ),
-          ],
-          child: Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(color: AppColors.fieldBorder),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(
-                  Icons.language_rounded,
-                  size: 16,
-                  color: AppColors.darkGreen,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  currentLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 16,
-                  color: AppColors.hintGray,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

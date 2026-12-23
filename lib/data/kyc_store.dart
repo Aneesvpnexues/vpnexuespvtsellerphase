@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'app_storage.dart';
 import 'kyc_document.dart';
+import 'seller_profile_store.dart';
 
 /// Tracks the seller's KYC document states and derives store verification.
 ///
@@ -15,11 +16,12 @@ class KycStore extends ChangeNotifier {
 
   static final KycStore instance = KycStore._();
 
-  static const List<KycDocumentSlot> requiredSlots = <KycDocumentSlot>[
-    KycDocumentSlot.aadhaar,
-    KycDocumentSlot.pan,
-    KycDocumentSlot.business,
-  ];
+  static List<KycDocumentSlot> requiredSlotsFor(String? countryCode) =>
+      KycDocumentSlotX.requiredForCountry(countryCode);
+
+  /// Required slots for the current seller country (from login phone code).
+  static List<KycDocumentSlot> get requiredSlots =>
+      requiredSlotsFor(SellerProfileStore.instance.countryCode);
 
   final Map<KycDocumentSlot, KycDocumentInfo> _documents =
       <KycDocumentSlot, KycDocumentInfo>{};

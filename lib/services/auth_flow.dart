@@ -30,9 +30,15 @@ class AuthFlow {
 
   static AuthFlow get instance => debugOverride ?? _real;
 
-  static const String _debugTestPhone = '+913005557887';
+  static const Set<String> _debugTestPhones = <String>{
+    '+913005557887',
+    '+913005551234',
+  };
   static const String _debugTestOtp = '123123';
   static const String _debugVerificationId = 'debug-test-verification';
+
+  static bool _isDebugTestPhone(String e164) =>
+      kDebugMode && _debugTestPhones.contains(e164.trim());
 
   bool get _hasFirebase {
     try {
@@ -88,12 +94,12 @@ class AuthFlow {
     verified = false;
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
+    if (_isDebugTestPhone(e164)) {
+      verificationId = _debugVerificationId;
+      onCodeSent();
+      return;
+    }
     if (!_hasFirebase) {
-      if (kDebugMode && e164 == _debugTestPhone) {
-        verificationId = _debugVerificationId;
-        onCodeSent();
-        return;
-      }
       onError('Could not reach Firebase. Check your connection.');
       return;
     }
@@ -175,7 +181,7 @@ class AuthFlow {
     final String code = smsCode.trim();
     if (id == null) return 'Request a new code and try again.';
     if (code.length != 6) return 'Enter the 6-digit code.';
-    if (id == _debugVerificationId && kDebugMode && !_hasFirebase) {
+    if (id == _debugVerificationId && kDebugMode) {
       if (code == _debugTestOtp) {
         verified = true;
         firebaseUid = null;

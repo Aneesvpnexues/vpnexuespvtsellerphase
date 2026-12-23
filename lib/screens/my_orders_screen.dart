@@ -18,7 +18,7 @@ import '../widgets/hover_press.dart';
 import '../widgets/order_item_image.dart';
 import 'order_details_screen.dart';
 
-import '../widgets/app_notice.dart';
+
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({
     super.key,
@@ -115,7 +115,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   /// Loads only this seller's backend orders unless sample mode is active.
   Future<void> _refreshFromSupabase() async {
-    await SellerOrderRepository().refresh(OrderStore.instance);
+    await SellerOrderRepository.instance.refresh(OrderStore.instance);
   }
 
   /// Updates search results immediately while typing.
@@ -349,7 +349,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       buyerNote: 'Sample test order created from the seller app.',
       buyerName: 'Test Customer',
       buyerLocation: 'Anna Nagar, Chennai',
-      buyerPhone: '+919876543210',
+      buyerPhone: '+916383086471',
       buyerLatitude: 13.0850,
       buyerLongitude: 80.2101,
       pickupCode: pickupCode == '1234' ? '4582' : pickupCode,
@@ -387,8 +387,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       _searchQuery = '';
       _searchController.clear();
     });
-    AppNotice.show(context, 'Test order created. Slide to accept to send it to the delivery '
-          'partner.',);
     _openOrder(_Order(order));
   }
 
@@ -584,73 +582,109 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           }
 
                           if (pageOrders.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(22, 28, 22, 0),
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      _searchQuery.isNotEmpty
-                                          ? Icons.search_off_rounded
-                                          : OrderStore.instance.isLoading
-                                          ? Icons.hourglass_top_rounded
-                                          : loadError != null
-                                          ? Icons.cloud_off_rounded
-                                          : Icons.inbox_outlined,
-                                      size: 42,
-                                      color: AppColors.tabGray,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      _searchQuery.isNotEmpty
-                                          ? 'No orders found'
-                                          : OrderStore.instance.isLoading
-                                          ? 'Loading orders'
-                                          : loadError != null
-                                          ? "Couldn't load orders"
-                                          : 'No orders available',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                            final bool showLoadingState =
+                                _searchQuery.isEmpty &&
+                                OrderStore.instance.isLoading &&
+                                _orders.isEmpty;
+                            return RefreshIndicator(
+                              color: AppColors.primary,
+                              onRefresh: _refreshFromSupabase,
+                              child: SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(
+                                  parent: BouncingScrollPhysics(),
+                                ),
+                                padding: const EdgeInsets.fromLTRB(
+                                  22,
+                                  28,
+                                  22,
+                                  140,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: Column(
+                                    children: [
+                                      if (showLoadingState)
+                                        const SizedBox(
+                                          width: 36,
+                                          height: 36,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 3,
+                                            color: AppColors.primary,
+                                          ),
+                                        )
+                                      else
+                                        Icon(
+                                          _searchQuery.isNotEmpty
+                                              ? Icons.search_off_rounded
+                                              : loadError != null
+                                              ? Icons.cloud_off_rounded
+                                              : Icons.inbox_outlined,
+                                          size: 42,
+                                          color: AppColors.tabGray,
+                                        ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _searchQuery.isNotEmpty
+                                            ? 'No orders found'
+                                            : showLoadingState
+                                            ? 'Loading orders'
+                                            : loadError != null
+                                            ? "Couldn't load orders"
+                                            : 'No orders available',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      _searchQuery.isNotEmpty
-                                          ? 'Try another order name or number.'
-                                          : OrderStore.instance.isLoading
-                                          ? "Fetching this seller's orders."
-                                          : loadError != null
-                                          ? 'Check your connection and try again.'
-                                          : 'There are no orders in this category.',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.tabGray,
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        _searchQuery.isNotEmpty
+                                            ? 'Try another order name or number.'
+                                            : showLoadingState
+                                            ? "Fetching this seller's orders."
+                                            : loadError != null
+                                            ? 'Check your connection and try again.'
+                                            : 'There are no orders in this category.',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.tabGray,
+                                        ),
                                       ),
-                                    ),
-                                    if (_searchQuery.isNotEmpty)
-                                      TextButton(
-                                        onPressed: _clearSearch,
-                                        child: const Text('Clear search'),
-                                      )
-                                    else if (loadError != null)
-                                      TextButton(
-                                        onPressed: _refreshFromSupabase,
-                                        child: const Text('Retry'),
-                                      ),
-                                  ],
+                                      if (_searchQuery.isNotEmpty)
+                                        TextButton(
+                                          onPressed: _clearSearch,
+                                          child: const Text('Clear search'),
+                                        )
+                                      else if (loadError != null &&
+                                          !showLoadingState)
+                                        TextButton(
+                                          onPressed: _refreshFromSupabase,
+                                          child: const Text('Retry'),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             );
                           }
 
-                          return SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(22, 0, 22, 140),
-                            physics: const BouncingScrollPhysics(),
-                            child: Column(children: pageCards),
+                          return RefreshIndicator(
+                            color: AppColors.primary,
+                            onRefresh: _refreshFromSupabase,
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(
+                                22,
+                                0,
+                                22,
+                                140,
+                              ),
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: BouncingScrollPhysics(),
+                              ),
+                              child: Column(children: pageCards),
+                            ),
                           );
                         },
                       ),
@@ -714,8 +748,7 @@ class _Order {
     return date.isNotEmpty ? base : (thumbImages.isEmpty ? 90 : 132);
   }
 
-  String get store =>
-      (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
+  String get store => '+91 63830 86471';
 
   String get orderId => order.orderId;
 

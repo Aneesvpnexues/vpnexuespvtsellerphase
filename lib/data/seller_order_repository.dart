@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../services/app_environment.dart';
@@ -72,6 +74,10 @@ class SellerOrderRepository {
   /// HTTP client serves the whole delivery flow.
   static final SellerOrderRepository instance = SellerOrderRepository();
 
+  static final Expando<Future<void>> _inFlightRefreshes =
+      Expando<Future<void>>('sellerOrderInFlightRefreshes');
+  static const Duration _refreshTimeout = Duration(seconds: 25);
+
   final SupabaseOrderApi _api;
   final SupabaseProductApi _productApi;
   DeliveryPartnerApi? _deliveryApi;
@@ -96,7 +102,23 @@ class SellerOrderRepository {
     }
   }
 
-  Future<void> refresh(OrderStore store) async {
+  Future<void> refresh(OrderStore store) {
+    if (store.sampleMode) return Future<void>.value();
+
+    final Future<void>? existing = _inFlightRefreshes[store];
+    if (existing != null) return existing;
+
+    late final Future<void> run;
+    run = _runRefresh(store).whenComplete(() {
+      if (identical(_inFlightRefreshes[store], run)) {
+        _inFlightRefreshes[store] = null;
+      }
+    });
+    _inFlightRefreshes[store] = run;
+    return run;
+  }
+
+  Future<void> _runRefresh(OrderStore store) async {
     if (store.sampleMode) return;
 
     if (!ApiConfig.hasSupabaseCredentials) {
@@ -112,7 +134,9 @@ class SellerOrderRepository {
     store.setLoading(true);
     try {
       _api.setUserId(userId);
-      final List<Order> remote = await _api.fetchOrders();
+      final List<Order> remote = await _api.fetchOrders().timeout(
+        _refreshTimeout,
+      );
       // Locally created test orders (`#NXT...`, from the My Orders "Test
       // order" shortcut) exist only on this device, so a refresh must keep
       // them alongside the backend rows instead of wiping them out. Backend

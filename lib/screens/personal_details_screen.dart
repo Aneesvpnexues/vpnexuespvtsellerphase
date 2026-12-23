@@ -52,6 +52,7 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
   late SellerType _sellerType;
   String? _avatarUrl;
   bool _isUploading = false;
+  bool _saving = false;
 
  @override
 void initState() {
@@ -127,6 +128,7 @@ void initState() {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final String name = _name.text.trim();
     final String mobile = _mobile.text.trim();
     final String email = _email.text.trim();
@@ -147,6 +149,7 @@ void initState() {
     }
 
     FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
     final SellerProfileSaver save = widget.profileSaver ??
         PersonalDetailsScreen.debugProfileSaver ??
         _saveToSupabase;
@@ -166,10 +169,12 @@ void initState() {
       // The save did not happen — keep the seller here with the real
       // message instead of pretending it succeeded.
       if (!mounted) return;
+      setState(() => _saving = false);
       _showMessage(error.message);
       return;
     } catch (_) {
       if (!mounted) return;
+      setState(() => _saving = false);
       _showMessage(AppStrings.trOf(context, 'Could not save profile. Please try again.'));
       return;
     }
@@ -183,8 +188,11 @@ void initState() {
     if (!mounted) return;
     _showMessage(AppStrings.trOf(context, 'Personal details saved'));
 
-    // Return to Profile page after saving.
-Navigator.of(context).pop();
+    // Return to Profile page after saving (guard against duplicate pops).
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route != null && route.isCurrent && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   static Future<String> _saveToSupabase({
@@ -256,7 +264,7 @@ Navigator.of(context).pop();
               Positioned(
   left: 25,
   top: 287 + 22 + 25 + 1 + 41 + 9 + 25 + 1 + 41 + 9 + 25 + 1 + 41 + 9 + 25 + 1 + 31 + 22 + 22,
-  child: _SaveBar(onTap: _save),
+  child: _SaveBar(saving: _saving, onTap: _save),
 ),
             ],
           ),
@@ -684,9 +692,10 @@ class _SellerTypePill extends StatelessWidget {
 }
 
 class _SaveBar extends StatelessWidget {
-  const _SaveBar({required this.onTap});
+  const _SaveBar({required this.onTap, this.saving = false});
 
   final VoidCallback onTap;
+  final bool saving;
 
   @override
   Widget build(BuildContext context) {
@@ -696,7 +705,7 @@ class _SaveBar extends StatelessWidget {
       child: GestureDetector(
         key: const ValueKey('save-personal-details'),
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: saving ? null : onTap,
         child: HoverPress.button(
           child: Container(
             width: 362,
@@ -706,10 +715,19 @@ class _SaveBar extends StatelessWidget {
               color: AppColors.orderDark,
               borderRadius: BorderRadius.all(Radius.circular(26)),
             ),
-            child: Text(
-              AppStrings.trOf(context, 'Save changes'),
-              style: AppTextStyles.personalSave,
-            ),
+            child: saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.limeAccent,
+                    ),
+                  )
+                : Text(
+                    AppStrings.trOf(context, 'Save changes'),
+                    style: AppTextStyles.personalSave,
+                  ),
           ),
         ),
       ),

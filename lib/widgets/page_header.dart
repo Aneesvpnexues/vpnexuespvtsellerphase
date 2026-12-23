@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 import 'hover_press.dart';
 
-/// Shared top-bar used by every page: a 26px white back circle and a 20px
-/// Inter title. The caller places this widget at the page's screen-level
-/// header origin; inside DesignCanvas screens that means `top: 24 + trimTop`.
+/// Shared top-bar used by every page: back circle + title.
+/// Matches the Wallet header sizing (35px circle, 18px bold title).
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
@@ -27,7 +25,7 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 412,
-      height: 26,
+      height: 35,
       child: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
@@ -40,8 +38,8 @@ class PageHeader extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 68,
-            top: 4,
+            left: 80,
+            top: 7,
             width: 260,
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -52,7 +50,11 @@ class PageHeader extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.visible,
-                style: AppTextStyles.pageHeader,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -64,8 +66,7 @@ class PageHeader extends StatelessWidget {
 
 /// Standard back arrow button used across the app.
 ///
-/// Fixed 26x26 white circle with a back arrow icon so every screen's
-/// back button looks and measures the same.
+/// 35x35 white circle with back arrow icon (matches Wallet header).
 class BackCircleButton extends StatelessWidget {
   const BackCircleButton({
     super.key,
@@ -76,7 +77,7 @@ class BackCircleButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Color iconColor;
 
-  static const double size = 26;
+  static const double size = 35;
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +96,13 @@ class BackCircleButton extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 6,
+                  color: Color(0x33000000),
+                  blurRadius: 2,
                   offset: Offset(0, 2),
                 ),
               ],
             ),
-            child: Icon(Icons.arrow_back, size: 14, color: iconColor),
+            child: Icon(Icons.arrow_back, size: 19, color: iconColor),
           ),
         ),
       ),

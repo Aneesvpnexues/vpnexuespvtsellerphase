@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -12,9 +11,9 @@ import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/page_header.dart';
-import '../widgets/label_text.dart';
 
 import '../widgets/app_notice.dart';
+
 class BusinessFarmScreen extends StatefulWidget {
   const BusinessFarmScreen({super.key});
 
@@ -23,9 +22,66 @@ class BusinessFarmScreen extends StatefulWidget {
   static const double trimTop = 49;
 
   @override
-  State<BusinessFarmScreen> createState() =>
-      _BusinessFarmScreenState();
+  State<BusinessFarmScreen> createState() => _BusinessFarmScreenState();
 }
+
+// Design tokens for this screen (same scale as the KYC / Bank pages).
+const Color _bfInk = Color(0xFF111B14);
+const Color _bfGreen = Color(0xFF205630);
+const Color _bfMuted = Color(0xFF6E7A70);
+const Color _bfScreenBg = Color(0xFFFAFBF6);
+const Color _bfCardBorder = Color(0xFFE5E8E0);
+const Color _bfFieldBg = Color(0xFFF3F7EA);
+const Color _bfPillBg = Color(0xFFDFEFC8);
+
+const TextStyle _tsHeader = TextStyle(
+  color: _bfInk,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsHeroTitle = TextStyle(
+  color: Colors.white,
+  fontSize: 19,
+  fontWeight: FontWeight.w800,
+  height: 1.1,
+);
+const TextStyle _tsHeroPill = TextStyle(
+  color: Colors.white,
+  fontSize: 11.5,
+  fontWeight: FontWeight.w600,
+);
+const TextStyle _tsLabel = TextStyle(
+  color: _bfInk,
+  fontSize: 13.5,
+  fontWeight: FontWeight.w800,
+);
+const TextStyle _tsValue = TextStyle(
+  color: _bfInk,
+  fontSize: 14,
+);
+const TextStyle _tsLink = TextStyle(
+  color: _bfGreen,
+  fontSize: 12,
+  fontWeight: FontWeight.w600,
+);
+const TextStyle _tsChipOn = TextStyle(
+  color: Colors.white,
+  fontSize: 12.5,
+  fontWeight: FontWeight.w500,
+);
+const TextStyle _tsChipOff = TextStyle(
+  color: Color(0xFF2F3A33),
+  fontSize: 12.5,
+);
+const TextStyle _tsSave = TextStyle(
+  color: Colors.white,
+  fontSize: 14.5,
+  fontWeight: FontWeight.w700,
+);
+const TextStyle _tsAddress = TextStyle(
+  color: _bfInk,
+  fontSize: 12,
+);
 
 class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
   late final TextEditingController _businessNameController;
@@ -42,6 +98,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
   DateTime? _lastNominatimCall;
 
   bool _isEditingCrops = false;
+  bool _isEditingLocation = false;
   bool _buyerPickup = true;
   bool _delivery = false;
 
@@ -74,9 +131,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
 
     // Load previously saved farm size
     _farmSizeController = TextEditingController(
-      text: profile.farmSize.isNotEmpty
-          ? profile.farmSize
-          : '5',
+      text: profile.farmSize.isNotEmpty ? profile.farmSize : '5',
     );
 
     // Address & Location opens on the place the seller already chose — the
@@ -116,7 +171,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       _markers = <Marker>[
         Marker(
           point: point,
-          child: const Icon(Icons.location_on, size: 36, color: Colors.red),
+          child: const Icon(Icons.location_on, size: 36, color: _bfGreen),
         ),
       ];
     } else if (_locationController.text.trim().isNotEmpty) {
@@ -166,14 +221,13 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     _lastNominatimCall = DateTime.now();
   }
 
-
   void _placePin(LatLng point) {
     setState(() {
       _center = point;
       _markers = [
         Marker(
           point: point,
-          child: const Icon(Icons.location_on, size: 36, color: Colors.red),
+          child: const Icon(Icons.location_on, size: 36, color: _bfGreen),
         ),
       ];
     });
@@ -187,10 +241,13 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       final (double, double)? hit = await _searchWithFallback(query);
       if (seq != _geocodeSeq || !mounted) return;
       if (hit == null) {
-        AppNotice.show(context, AppStrings.trOf(
-                context,
-                "Couldn't find this address on the map",
-              ),);
+        AppNotice.show(
+          context,
+          AppStrings.trOf(
+            context,
+            "Couldn't find this address on the map",
+          ),
+        );
         return;
       }
       final LatLng point = LatLng(hit.$1, hit.$2);
@@ -218,12 +275,11 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     final (double, double)? exact = await attempt(query);
     if (exact != null) return exact;
 
-    final List<String> parts =
-        query
-            .split(',')
-            .map((String p) => p.trim())
-            .where((String p) => p.length >= 3)
-            .toList();
+    final List<String> parts = query
+        .split(',')
+        .map((String p) => p.trim())
+        .where((String p) => p.length >= 3)
+        .toList();
 
     // Drop trailing segments: "a, b, c" → "a, b" → "a".
     for (int keep = parts.length - 1; keep >= 1; keep--) {
@@ -232,8 +288,8 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     }
 
     // Then each segment on its own, longest first (most specific).
-    final List<String> byLength =
-        List<String>.from(parts)..sort((a, b) => b.length.compareTo(a.length));
+    final List<String> byLength = List<String>.from(parts)
+      ..sort((a, b) => b.length.compareTo(a.length));
     for (final String part in byLength) {
       final (double, double)? hit = await attempt(part);
       if (hit != null) return hit;
@@ -292,10 +348,9 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     // Don't overwrite the field if the user kept typing meanwhile.
     if (_locationController.text != textAtStart) return;
     _syncingFromMap = true;
-    final String display =
-        (name != null && name.isNotEmpty)
-            ? name
-            : '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
+    final String display = (name != null && name.isNotEmpty)
+        ? name
+        : '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
     _locationController.text = display;
     // Push to the shared store so Home / Profile / Order pages reflect the
     // newly marked location immediately, not just after Save Changes.
@@ -383,7 +438,8 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
       SellerProfileStore.instance
           .setSelectedCrops(_selectedCrops, forcePersist: true);
       if (mounted) {
-        AppNotice.show(context, AppStrings.trOf(context, 'Crop selection saved.'));
+        AppNotice.show(
+            context, AppStrings.trOf(context, 'Crop selection saved.'));
       }
     }
     setState(() => _isEditingCrops = !_isEditingCrops);
@@ -396,76 +452,67 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
   /// shows an error snackbar instead of the success one — the seller can
   /// tap Save again.
   Future<void> _saveChanges() async {
-  final profile = SellerProfileStore.instance;
+    final profile = SellerProfileStore.instance;
 
-  final String location = _locationController.text.trim();
-
-  if (!mounted) return;
-
-  final messenger = ScaffoldMessenger.of(context);
-
-  final String successMessage = AppStrings.trOf(
-    context,
-    'Business & Farm details saved successfully!',
-  );
-
-  final String errorMessage = AppStrings.trOf(
-    context,
-    'Could not save your details to the server. Check your connection and try again.',
-  );
-
-  // The success message may only follow a save that actually ran: every
-  // field — including the crop selection — is written to the local profile
-  // store inside this try block, and any failure surfaces the error message
-  // instead of a false confirmation.
-  //
-  // Crops stay device-local in this phase: `seller_profiles` has no crop
-  // column (no migration exists that adds one), so syncing them to Supabase
-  // needs a schema change first.
-  try {
-    profile.saveBusinessDetails(
-      name: profile.name,
-      business: _businessNameController.text.trim(),
-      phone: profile.mobile,
-      location: location,
-      address: location,
-      farmSize: _farmSizeController.text.trim(),
-      crops: _selectedCrops,
-    );
-
-    // Keep the shared profile store synchronized, including the picked
-    // location the rest of the app reads, so Home/Profile show the edited place.
-    profile.setBusinessLocation(
-      location: location,
-      address: location,
-    );
-    profile.setPickedLocation(
-      label: location,
-      address: location,
-      latitude: _markers.isNotEmpty ? _center.latitude : profile.pickedLatitude,
-      longitude: _markers.isNotEmpty ? _center.longitude : profile.pickedLongitude,
-    );
-    // await SupabaseProductApi().saveSellerProfile(
-    //   name: profile.name,
-    //   mobile: profile.mobile,
-    //   sellerType: profile.sellerType.dbValue,
-    //   businessName: profile.businessName,
-    //   businessLocation: profile.businessLocation,
-    //   businessAddress: profile.businessAddress,
-    //   avatarUrl: profile.avatarUrl,
-    // );
-    if (!mounted) return;
-
-    AppNotice.show(context, successMessage, type: AppNoticeType.success);
-  } catch (error) {
-    debugPrint('[BusinessFarm] saveBusinessDetails failed: $error');
+    final String location = _locationController.text.trim();
 
     if (!mounted) return;
 
-    AppNotice.show(context, errorMessage, type: AppNoticeType.error);
-    return;
+    final String successMessage = AppStrings.trOf(
+      context,
+      'Business & Farm details saved successfully!',
+    );
+
+    final String errorMessage = AppStrings.trOf(
+      context,
+      'Could not save your details to the server. Check your connection and try again.',
+    );
+
+    // The success message may only follow a save that actually ran: every
+    // field — including the crop selection — is written to the local profile
+    // store inside this try block, and any failure surfaces the error message
+    // instead of a false confirmation.
+    //
+    // Crops stay device-local in this phase: `seller_profiles` has no crop
+    // column (no migration exists that adds one), so syncing them to Supabase
+    // needs a schema change first.
+    try {
+      profile.saveBusinessDetails(
+        name: profile.name,
+        business: _businessNameController.text.trim(),
+        phone: profile.mobile,
+        location: location,
+        address: location,
+        farmSize: _farmSizeController.text.trim(),
+        crops: _selectedCrops,
+      );
+
+      // Keep the shared profile store synchronized, including the picked
+      // location the rest of the app reads, so Home/Profile show the edited place.
+      profile.setBusinessLocation(
+        location: location,
+        address: location,
+      );
+      profile.setPickedLocation(
+        label: location,
+        address: location,
+        latitude:
+            _markers.isNotEmpty ? _center.latitude : profile.pickedLatitude,
+        longitude:
+            _markers.isNotEmpty ? _center.longitude : profile.pickedLongitude,
+      );
+      if (!mounted) return;
+
+      AppNotice.show(context, successMessage, type: AppNoticeType.success);
+    } catch (error) {
+      debugPrint('[BusinessFarm] saveBusinessDetails failed: $error');
+
+      if (!mounted) return;
+
+      AppNotice.show(context, errorMessage, type: AppNoticeType.error);
+      return;
+    }
   }
-}
 
   Widget _safeAsset(
     String path, {
@@ -490,29 +537,39 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
     );
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: AppColors.profileCardBg,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(
-        color: const Color(0x14000000),
-      ),
-    );
-  }
+  // ---------------------------------------------------------------------------
+  // UI
+  // ---------------------------------------------------------------------------
 
-  Widget _buildCard({
-    required Widget child,
-  }) {
+  Widget _buildCard({required Widget child}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration(),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDFDFB),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _bfCardBorder),
+      ),
       child: child,
     );
   }
 
-  Widget _buildInput({
-    required String asset,
+  /// Green rounded square holding a white icon (field tile in the design).
+  Widget _fieldTile(IconData icon) {
+    return Container(
+      width: 25,
+      height: 25,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _bfGreen,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Icon(icon, size: 16, color: Colors.white),
+    );
+  }
+
+  Widget _buildField({
+    required IconData tileIcon,
     required TextEditingController controller,
     String? hint,
     Widget? suffix,
@@ -521,53 +578,73 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
   }) {
     return Container(
       height: 45,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.orderPale,
-        borderRadius: BorderRadius.circular(10),
+        color: _bfFieldBg,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
-          _safeAsset(
-            asset,
-            width: 16,
-            height: 16,
-          ),
-
+          _fieldTile(tileIcon),
           const SizedBox(width: 12),
-
           Expanded(
             child: TextField(
               controller: controller,
               keyboardType: keyboardType,
               onSubmitted: (_) => onSubmitted?.call(),
-              style: AppTextStyles.personalValue,
+              style: _tsValue,
               decoration: InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
                 hintText: hint,
+                hintStyle: const TextStyle(color: _bfMuted, fontSize: 13),
               ),
             ),
           ),
-
-          ?suffix,
+          if (suffix != null) suffix,
         ],
       ),
     );
   }
 
-  
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 1.5,
+          shadowColor: const Color(0x33000000),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const SizedBox(
+              width: 35,
+              height: 35,
+              child: Icon(Icons.arrow_back, size: 19, color: _bfInk),
+            ),
+          ),
+        ),
+        const SizedBox(width: 19),
+        Expanded(
+          child: Text(
+            AppStrings.trOf(context, 'Business & Farm'),
+            style: _tsHeader,
+          ),
+        ),
+      ],
+    );
+  }
 
   // TOP HERO BANNER
 
   Widget _buildHeroCard() {
+    final String location = _locationController.text.trim();
     return SizedBox(
       width: double.infinity,
       height: 161,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -591,7 +668,6 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                 );
               },
             ),
-
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -599,53 +675,99 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withValues(alpha: 0.08),
-                      Colors.black.withValues(alpha: 0.30),
+                      Colors.white.withValues(alpha: 0.04),
+                      Colors.black.withValues(alpha: 0.34),
                     ],
                   ),
                 ),
               ),
             ),
-
             Positioned(
-              left: 24,
+              left: 16,
               right: 16,
               bottom: 36,
-              child: LabelText(
+              child: Text(
                 _businessNameController.text,
-                AppTextStyles.businessHeroTitle,
-                width: MediaQuery.of(context).size.width - 96,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.businessHeroTitle,
               ),
             ),
-
-if (_locationController.text.trim().isNotEmpty)
-  Positioned(
-    left: 22,
-    right: 12,
-    bottom: 9,
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 3,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.businessPillBg,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: AppColors.businessPillBorder,
-          ),
-        ),
-        child: Text(
-          _locationController.text.trim(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.businessHeroPill,
+            if (location.isNotEmpty)
+              Positioned(
+                left: 15,
+                right: 15,
+                bottom: 10,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC1B4D2E),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0x66FFFFFF)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.location_on,
+                            size: 14, color: Colors.white),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _tsHeroPill,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
-    ),
-  ),
+    );
+  }
+
+  Widget _buildCropChip(String crop) {
+    final bool isSelected = _isSelected(crop);
+    final bool showDelete = _isEditingCrops && isSelected;
+    return GestureDetector(
+      key: ValueKey('crop-chip-$crop'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _toggleCrop(crop),
+      child: Container(
+        height: 37,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: isSelected ? _bfGreen : Colors.white,
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(
+            color: isSelected ? const Color(0xFFD7DDD0) : _bfCardBorder,
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              const Icon(Icons.check, size: 15, color: Colors.white),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              AppStrings.trOf(context, crop),
+              style: isSelected ? _tsChipOn : _tsChipOff,
+            ),
+            if (showDelete) ...[
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _removeCrop(crop),
+                child: const Icon(Icons.close, size: 14, color: Colors.white),
+              ),
+            ],
           ],
         ),
       ),
@@ -655,187 +777,176 @@ if (_locationController.text.trim().isNotEmpty)
   // BUSINESS DETAILS CARD
 
   Widget _buildBusinessCard() {
+    final List<String> chips = _allCrops
+        .followedBy(_selectedCrops.where((crop) => !_allCrops.contains(crop)))
+        .toSet()
+        .toList();
+
     return _buildCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AppStrings.trOf(context, 'Farm / Business Name'),
-            style: AppTextStyles.businessLabel,
-          ),
-
-          const SizedBox(height: 8),
-
-          _buildInput(
-            asset: 'assets/profile/ic_leaf.png',
-            controller: _businessNameController,
-          ),
-
-          const SizedBox(height: 16),
-
-          Text(
-            AppStrings.trOf(context, 'Farm Size'),
-            style: AppTextStyles.businessLabel,
-          ),
-
-          const SizedBox(height: 8),
-
-          _buildInput(
-            asset: 'assets/profile/ic_leaf.png',
-            controller: _farmSizeController,
-            keyboardType: TextInputType.number,
-            suffix: Text(
-              AppStrings.trOf(context, 'acres'),
-              style: AppTextStyles.businessUnit,
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Text(
+              AppStrings.trOf(context, 'Farm / Business Name'),
+              style: _tsLabel,
             ),
           ),
-
+          const SizedBox(height: 9),
+          _buildField(
+            tileIcon: Icons.storefront_outlined,
+            controller: _businessNameController,
+            suffix: const Icon(Icons.edit_outlined, size: 17, color: _bfGreen),
+          ),
           const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Text(
+              AppStrings.trOf(context, 'Farm Size'),
+              style: _tsLabel,
+            ),
+          ),
+          const SizedBox(height: 9),
+          _buildField(
+            tileIcon: Icons.map_outlined,
+            controller: _farmSizeController,
+            keyboardType: TextInputType.number,
+            suffix: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 1, height: 24, color: const Color(0x33000000)),
+                const SizedBox(width: 12),
+                Text(AppStrings.trOf(context, 'Acres'), style: _tsValue),
+                const SizedBox(width: 6),
+                const Icon(Icons.keyboard_arrow_down, size: 17, color: _bfInk),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: Color(0x14000000)),
+          const SizedBox(height: 14),
 
           // WHAT YOU GROW SECTION
 
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
+            runSpacing: 6,
             children: [
-              Text(
-                AppStrings.trOf(context, 'What you grow'),
-                style: AppTextStyles.businessLabel,
+              Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Text(
+                  AppStrings.trOf(context, 'What you grow'),
+                  style: _tsLabel,
+                ),
               ),
-
+              const SizedBox(width: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _bfPillBg,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  '${_selectedCrops.length} ${AppStrings.trOf(context, 'Selected')}',
+                  style: const TextStyle(
+                    color: _bfGreen,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Spacer(),
               GestureDetector(
                 onTap: _onCropsEditTapped,
-                child: Text(
-                  _isEditingCrops
-                      ? AppStrings.trOf(context, 'Done')
-                      : AppStrings.trOf(context, 'Edit Crops'),
-                  style: const TextStyle(
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!_isEditingCrops) ...[
+                      const Icon(Icons.edit_outlined,
+                          size: 15, color: _bfGreen),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      _isEditingCrops
+                          ? AppStrings.trOf(context, 'Done')
+                          : AppStrings.trOf(context, 'Edit Crops'),
+                      style: _tsLink.copyWith(fontSize: 12.5),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
 
-          const SizedBox(height: 10),
-
-          // DISPLAY SELECTED CROP CHIPS
-
+          // DISPLAY CROP CHIPS
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _allCrops
-                .followedBy(_selectedCrops.where(
-                    (crop) => !_allCrops.contains(crop)))
-                .toSet()
-                .toList()
-                .map((crop) {
-              final isSelected = _isSelected(crop);
-              return GestureDetector(
-                key: ValueKey('crop-chip-$crop'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _toggleCrop(crop),
-                child: Chip(
-                  label: Text(AppStrings.trOf(context, crop)),
-                  backgroundColor:
-                      isSelected ? AppColors.orderDark : Colors.white,
-                  labelStyle: isSelected
-                      ? AppTextStyles.businessChipActive
-                      : AppTextStyles.businessChipIdle,
-
-                  deleteIcon: _isEditingCrops && isSelected
-                      ? const Icon(
-                          Icons.close,
-                          size: 14,
-                          color: Colors.white,
-                        )
-                      : null,
-
-                  onDeleted: _isEditingCrops && isSelected
-                      ? () => _removeCrop(crop)
-                      : null,
-                ),
-              );
-            }).toList(),
+            spacing: 10,
+            runSpacing: 10,
+            children: chips.map(_buildCropChip).toList(),
           ),
 
           // MANUAL CROP ENTRY
-
           if (_isEditingCrops) ...[
             const SizedBox(height: 14),
-
-            const Divider(
-              color: Color(0x14000000),
-            ),
-
+            const Divider(color: Color(0x14000000)),
             const SizedBox(height: 10),
-
             Text(
               AppStrings.trOf(context, 'Add new crop:'),
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: Colors.black54,
               ),
             ),
-
             const SizedBox(height: 8),
-
             Row(
               children: [
                 Expanded(
                   child: Container(
                     height: 41,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.orderPale,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(10),
-                      ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: _bfFieldBg,
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: TextField(
                       key: const Key('manual-crop-field'),
                       controller: _manualCropController,
-                      style: AppTextStyles.personalValue,
+                      style: _tsValue,
                       decoration: InputDecoration(
                         hintText: AppStrings.trOf(context, 'Type crop name...'),
-                        hintStyle: AppTextStyles.fieldPlaceholder,
+                        hintStyle:
+                            const TextStyle(color: _bfMuted, fontSize: 13),
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 11,
-                        ),
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
                       ),
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 8),
-
                 GestureDetector(
                   onTap: () => _addCrop(_manualCropController.text),
                   child: Container(
                     height: 41,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.orderDark,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(10),
-                      ),
+                    decoration: BoxDecoration(
+                      color: _bfGreen,
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
                       AppStrings.trOf(context, 'Add'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                       ),
                     ),
                   ),
@@ -851,50 +962,88 @@ if (_locationController.text.trim().isNotEmpty)
   // ADDRESS AND LOCATION CARD
 
   Widget _buildLocationCard() {
+    final String address = _locationController.text.trim();
     return _buildCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AppStrings.trOf(context, 'Address & Location'),
-            style: AppTextStyles.orderCardTitle,
+          Row(
+            children: [
+              const SizedBox(width: 4),
+              const Icon(Icons.location_on, size: 24, color: _bfGreen),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  AppStrings.trOf(context, 'Address & Location'),
+                  style: const TextStyle(
+                    color: _bfInk,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                key: const ValueKey('edit-location'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () =>
+                    setState(() => _isEditingLocation = !_isEditingLocation),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!_isEditingLocation) ...[
+                      const Icon(Icons.edit_outlined,
+                          size: 15, color: _bfGreen),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      _isEditingLocation
+                          ? AppStrings.trOf(context, 'Done')
+                          : AppStrings.trOf(context, 'Edit Location'),
+                      style: _tsLink,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-
           const SizedBox(height: 12),
 
-          _buildInput(
-            asset: 'assets/business/ic_location.png',
-            controller: _locationController,
-            hint: AppStrings.trOf(context, 'Enter location (e.g. Chennai)'),
-            onSubmitted: _geocodeTypedAddress,
-          ),
-
-          const SizedBox(height: 12),
+          // Address text field shown only while editing the location.
+          if (_isEditingLocation) ...[
+            _buildField(
+              tileIcon: Icons.location_on_outlined,
+              controller: _locationController,
+              hint: AppStrings.trOf(context, 'Enter location (e.g. Chennai)'),
+              onSubmitted: _geocodeTypedAddress,
+            ),
+            const SizedBox(height: 12),
+          ],
 
           SizedBox(
             width: double.infinity,
-            height: 180,
+            height: 100,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(16),
               child: FlutterMap(
                 mapController: _mapController,
                 options: MapOptions(
-  initialCenter: _center,
-  initialZoom: 12,
+                  initialCenter: _center,
+                  initialZoom: 12,
 
-  // Disable map rotation completely
-  interactionOptions: const InteractionOptions(
-    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-  ),
+                  // Disable map rotation completely
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
 
-  onTap: (tapPosition, point) {
-    _placePin(point);
-    _reverseGeocodePin(point);
-  },
-),
+                  onTap: (tapPosition, point) {
+                    _placePin(point);
+                    _reverseGeocodePin(point);
+                  },
+                ),
                 children: [
                   TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.seller_app.seller',
                   ),
                   MarkerLayer(markers: _markers),
@@ -908,36 +1057,28 @@ if (_locationController.text.trim().isNotEmpty)
             ),
           ),
 
-          if (_locationController.text.trim().isNotEmpty) ...[
-  const SizedBox(height: 8),
-  Center(
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 280),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.black54,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        _locationController.text.trim(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ),
-  ),
-],
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const SizedBox(width: 2),
+                const Icon(Icons.location_on, size: 19, color: Color(0xFF3D4F43)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _tsAddress,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
-
 
   // DELIVERY OPTION ROW
 
@@ -964,9 +1105,7 @@ if (_locationController.text.trim().isNotEmpty)
             height: 16,
           ),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -975,7 +1114,6 @@ if (_locationController.text.trim().isNotEmpty)
                 title,
                 style: AppTextStyles.profileMenuTitle,
               ),
-
               Text(
                 subtitle,
                 style: AppTextStyles.profileMenuSub,
@@ -985,7 +1123,6 @@ if (_locationController.text.trim().isNotEmpty)
             ],
           ),
         ),
-
         Switch(
           value: value,
           activeThumbColor: Colors.green,
@@ -1004,15 +1141,18 @@ if (_locationController.text.trim().isNotEmpty)
         children: [
           Text(
             AppStrings.trOf(context, 'How buyers get orders'),
-            style: AppTextStyles.orderCardTitle,
+            style: const TextStyle(
+              color: _bfInk,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-
           const SizedBox(height: 16),
-
           _buildDeliveryOption(
             asset: 'assets/business/ic_download.png',
             title: AppStrings.trOf(context, 'Buyer Pickup'),
-            subtitle: AppStrings.trOf(context, 'Buyers collect from your location'),
+            subtitle:
+                AppStrings.trOf(context, 'Buyers collect from your location'),
             value: _buyerPickup,
             onChanged: (value) {
               setState(() {
@@ -1024,9 +1164,7 @@ if (_locationController.text.trim().isNotEmpty)
               );
             },
           ),
-
           const Divider(height: 24),
-
           _buildDeliveryOption(
             asset: 'assets/business/ic_truck.png',
             title: AppStrings.trOf(context, 'Delivery'),
@@ -1052,8 +1190,7 @@ if (_locationController.text.trim().isNotEmpty)
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.homeBg,
-
+      backgroundColor: _bfScreenBg,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -1075,11 +1212,22 @@ if (_locationController.text.trim().isNotEmpty)
                     children: [
                       // PAGE HEADER
 
-                      Transform.translate(
-                        offset: const Offset(-19, 2),
-                        child: PageHeader(
-                          title: AppStrings.trOf(context, 'Business & Farm'),
-                        ),
+                      Row(
+                        children: [
+                          const BackCircleButton(key: PageHeader.backKey),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                AppStrings.trOf(context, 'Business & Farm'),
+                                maxLines: 1,
+                                style: AppTextStyles.pageHeader,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
 
                       const SizedBox(height: 20),
@@ -1128,17 +1276,15 @@ if (_locationController.text.trim().isNotEmpty)
                           ),
                         ),
                       ),
-
-                      const SizedBox(height: 40),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 28),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 }
-
