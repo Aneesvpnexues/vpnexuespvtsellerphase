@@ -538,7 +538,12 @@ class _BalanceCard extends StatelessWidget {
                 child: _FadeSlideIn(
                   delayMs: 250,
                   child: Text(
-                    AppStrings.trOf(context, '{amount} earned from {count} orders')
+                    AppStrings.trOf(
+                      context,
+                      orderCount == 1
+                          ? '{amount} earned from {count} order'
+                          : '{amount} earned from {count} orders',
+                    )
                         .replaceAll(
                           '{amount}',
                           formatCurrency(

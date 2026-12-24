@@ -264,7 +264,7 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
     final LatLng? hit = await OsmGeocoder.instance.search(query);
     if (!mounted || seq != _geocodeSeq) return;
     if (hit == null) {
-      AppNotice.show(context, "Couldn't find this address on the map");
+      AppNotice.show(context, "Couldn't find this address on the map.");
       return;
     }
     _moveTo(hit);
@@ -634,7 +634,7 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
                     children: [
                       Text(AppStrings.trOf(context, 'Is this your location?'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.15, color: AppColors.textPrimary), softWrap: true),
                       const SizedBox(height: 10),
-                      Text(AppStrings.trOf(context, "Move the map if the pin isn\u2019t exact, Buyers use this to find you."), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400, height: 22 / 17, color: AppColors.textSecondary), softWrap: true),
+                      Text(AppStrings.trOf(context, "Move the map if the pin isn\u2019t exact. Buyers use this to find you."), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400, height: 22 / 17, color: AppColors.textSecondary), softWrap: true),
                       const SizedBox(height: 20),
                       Center(child: _MapCard(map: _buildMap(), onRecenter: _recenter, locating: _locating)),
                       const SizedBox(height: 20),
@@ -762,7 +762,7 @@ class _Subtitle extends StatelessWidget {
     return Text(
       AppStrings.trOf(
         context,
-        'Move the map if the pin isn\u2019t exact, Buyers use this to find you.',
+        'Move the map if the pin isn\u2019t exact. Buyers use this to find you.',
       ),
       style: const TextStyle(
         fontSize: 17,

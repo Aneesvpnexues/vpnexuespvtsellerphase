@@ -165,7 +165,7 @@ class _WalletPageState extends State<WalletPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                AppStrings.trOf(context, 'View All'),
+                                AppStrings.trOf(context, 'View all'),
                                 style: const TextStyle(
                                   color: _wGreen,
                                   fontSize: 12.5,

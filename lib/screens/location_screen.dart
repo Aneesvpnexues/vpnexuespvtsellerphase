@@ -50,7 +50,7 @@ class Step01LocationScreen extends StatelessWidget {
                           Text(
                             AppStrings.trOf(
                               context,
-                              'Set your location to help us\nconnect you with the right buyers\nand delivery options,',
+                              'Set your location to help us\nconnect you with the right buyers\nand delivery options.',
                             ),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodyCentered,
@@ -144,7 +144,7 @@ class _Description extends StatelessWidget {
     return Text(
       AppStrings.trOf(
         context,
-        'Set your location to help us\nconnect you with the right buyers\nand delivery options,',
+        'Set your location to help us\nconnect you with the right buyers\nand delivery options.',
       ),
       textAlign: TextAlign.center,
       style: AppTextStyles.bodyCentered,
@@ -185,7 +185,7 @@ class _LocationButton extends StatelessWidget {
             borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
           child: Text(
-            AppStrings.trOf(context, 'Use my current Location'),
+            AppStrings.trOf(context, 'Use my current location'),
             textAlign: TextAlign.center,
             maxLines: isTa ? 2 : 1,
             softWrap: isTa,
@@ -213,7 +213,7 @@ class _ManualLink extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => _openConfirmPage(context),
       child: Text(
-        AppStrings.trOf(context, 'Select it Manually'),
+        AppStrings.trOf(context, 'Select it manually'),
         textAlign: TextAlign.center,
         style: AppTextStyles.manualLink,
       ),

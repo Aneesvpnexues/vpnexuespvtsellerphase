@@ -197,7 +197,7 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
             ? _messageOf(
                 error,
                 fallback:
-                    'Could not load your KYC status. Click the refresh icon to try again.',
+                    'Could not load your KYC status. Tap the refresh icon to try again.',
               )
             : null;
       });
@@ -564,9 +564,9 @@ class _KycBanner extends StatelessWidget {
         final bool pending = states.contains(KycDocumentState.pendingVerification) ||
             states.contains(KycDocumentState.uploaded);
         final (title, subtitle) = switch ((verified, rejected, pending)) {
-          (true, _, _) => ('Verified Seller', 'Buyer see a green tick on your profile'),
-          (_, true, _) => ('Action Required', 'Re-upload rejected documents to continue verification'),
-          (_, _, true) => ('Verification in Review', 'Your documents are being reviewed'),
+          (true, _, _) => ('Verified Seller', 'Buyers see a green tick on your profile.'),
+          (_, true, _) => ('Action Required', 'Re-upload rejected documents to continue verification.'),
+          (_, _, true) => ('Verification in Review', 'Your documents are being reviewed.'),
           _ => ('Complete Your KYC', 'Verify your identity to build trust with buyers.'),
         };
         return ClipRRect(

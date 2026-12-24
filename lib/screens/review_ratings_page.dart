@@ -202,7 +202,7 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
     if (!mounted) return;
 
     final String name = review.name.trim().isEmpty
-        ? AppStrings.trOf(context, 'customer')
+        ? AppStrings.trOf(context, 'the customer')
         : review.name.trim();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -265,7 +265,7 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
                   sliver: SliverList(
                     delegate: SliverChildListDelegate(<Widget>[
                       _HeaderBar(
-                        title: AppStrings.trOf(context, 'Review & Ratings'),
+                        title: AppStrings.trOf(context, 'Reviews & Ratings'),
                       ),
                       const SizedBox(height: 18),
                       const _RatingSummaryCard(),
@@ -523,7 +523,7 @@ class _RatingSummaryCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                '$totalCount ${AppStrings.trOf(context, 'Reviews')}',
+                                '$totalCount ${AppStrings.trOf(context, totalCount == 1 ? 'Review' : 'Reviews')}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,

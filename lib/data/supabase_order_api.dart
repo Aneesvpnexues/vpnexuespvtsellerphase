@@ -584,7 +584,7 @@ class SupabaseOrderApi {
       }
     }
     throw const PickupVerificationException(
-      'Could not verify code. Try again.',
+      'Could not verify the code. Try again.',
     );
   }
 
@@ -626,7 +626,7 @@ class SupabaseOrderApi {
         return _confirmDemoPickupDirect(orderId: orderId, code: code);
       }
       throw PickupVerificationException(
-        apiErrorMessage(response, 'Could not verify code. Try again.'),
+        apiErrorMessage(response, 'Could not verify the code. Try again.'),
       );
     }
 
@@ -645,7 +645,7 @@ class SupabaseOrderApi {
       }
     }
     throw const PickupVerificationException(
-      'Could not verify code. Try again.',
+      'Could not verify the code. Try again.',
     );
   }
 
@@ -767,7 +767,7 @@ class SupabaseOrderApi {
       );
     }
     return const PickupVerificationException(
-      'Could not verify code. Try again.',
+      'Could not verify the code. Try again.',
     );
   }
 

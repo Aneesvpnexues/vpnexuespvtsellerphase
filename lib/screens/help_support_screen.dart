@@ -144,7 +144,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           page: const ProductsStockHelpScreen(),
         ),
         _HelpEntry(
-          title: _tr('Payments & Wallet'),
+          title: _tr('Payments & wallet'),
           subtitle: _tr('Payments, refunds, wallet'),
           icon: Icons.account_balance_wallet_outlined,
           page: const PaymentsWalletHelpScreen(),
@@ -156,7 +156,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           page: const AccountVerificationHelpScreen(),
         ),
         _HelpEntry(
-          title: _tr('Report a Problem'),
+          title: _tr('Report a problem'),
           subtitle: _tr('Tell us what went wrong'),
           icon: Icons.outlined_flag,
           page: const ReportProblemScreen(),
@@ -165,22 +165,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   List<_HelpEntry> _questions() => <_HelpEntry>[
         _HelpEntry(
-          title: _tr('When will i get my money?'),
+          title: _tr('When will I get paid?'),
           page: const PayoutTimingHelpScreen(),
           titleStyle: _questionTitle,
         ),
         _HelpEntry(
-          title: _tr('How do i update my stock?'),
+          title: _tr('How do I update my stock?'),
           page: const UpdateStockHelpScreen(),
           titleStyle: _questionTitle,
         ),
         _HelpEntry(
-          title: _tr('How do i accept a new order?'),
+          title: _tr('How do I accept a new order?'),
           page: const OrdersDeliveryHelpScreen(),
           titleStyle: _questionTitle,
         ),
         _HelpEntry(
-          title: _tr('How do i get verified?'),
+          title: _tr('How do I get verified?'),
           page: const VerifyAccountHelpScreen(),
           titleStyle: _questionTitle,
         ),
@@ -189,11 +189,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   List<_HelpEntry> _tickets() => <_HelpEntry>[
         _HelpEntry(
           title: _tr('Payout delayed'),
-          subtitle: _tr('#HS-2026, 3Mar'),
+          subtitle: _tr('#HS-2026, 3 Mar'),
           icon: Icons.receipt_long_outlined,
           page: TicketDetailsScreen(
             title: _tr('Payout delayed'),
-            subtitle: _tr('#HS-2026, 3Mar'),
+            subtitle: _tr('#HS-2026, 3 Mar'),
           ),
         ),
       ];
@@ -336,7 +336,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Text(
-                            _tr('View All'),
+                            _tr('View all'),
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 12,
@@ -428,7 +428,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   vertical: 11,
                 ),
                 child: Text(
-                  _tr('Report a Problem'),
+                  _tr('Report a problem'),
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
@@ -603,7 +603,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       Expanded(
                         child: _HeroContactButton(
                           title: _tr('Call Us'),
-                          subtitle: _tr('Mon – Sat, 9AM – 6PM'),
+                          subtitle: _tr('Mon – Sat, 9 AM – 6 PM'),
                           primary: true,
                           icon: const Icon(
                             Icons.phone_in_talk_outlined,

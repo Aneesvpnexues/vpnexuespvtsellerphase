@@ -24,7 +24,7 @@ const Map<String, String> arStrings = <String, String>{
       'Stock alerts': 'تنبيهات المخزون',
       'When a product is running low': 'عندما ينخفض المنتج',
       'About VP NEXUES': 'حول VP NEXUES',
-      'version 1.0': 'الإصدار 1.0',
+      'Version 1.0': 'الإصدار 1.0',
       'Log out': 'تسجيل الخروج',
       'Home': 'الرئيسية',
       'Products': 'المنتجات',
@@ -50,14 +50,14 @@ const Map<String, String> arStrings = <String, String>{
       'Select time period': 'اختر الفترة الزمنية',
       'All': 'الكل',
       'Active': 'نشط',
-      'Out of Stock': 'نفد المخزون',
+      'Out of stock': 'نفد المخزون',
       'Draft': 'مسودة',
       'Try another filter or search': 'جرّب فلترًا أو بحثًا آخر',
       'Your listings will appear here': 'ستظهر منتجاتك المدرجة هنا',
       'Publish': 'نشر',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'تعذّر نشر المنتج. يُرجى المحاولة مرة أخرى.',
-      'Product published': 'تم نشر المنتج',
+      'Product published.': 'تم نشر المنتج',
       'Reach more customers and \ngrow your farm business.':
           'تواصل مع مزيد من العملاء\nووسّع نشاطك الزراعي.',
       'Today': 'اليوم',
@@ -70,7 +70,6 @@ const Map<String, String> arStrings = <String, String>{
       'Oldest first': 'الأقدم أولًا',
       'Price: high to low': 'السعر: من الأعلى إلى الأقل',
       'Price: low to high': 'السعر: من الأقل إلى الأعلى',
-      'Total Order': 'إجمالي الطلبات',
       'Personal Details': 'البيانات الشخصية',
       'Name, phone, email': 'الاسم والهاتف والبريد الإلكتروني',
       'Business & Farm': 'النشاط التجاري والمزرعة',
@@ -89,7 +88,7 @@ const Map<String, String> arStrings = <String, String>{
       'Please select a product category.': 'يرجى اختيار فئة المنتج.',
       'Please enter a valid price greater than 0.':
           'يرجى إدخال سعر صالح أكبر من 0.',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'يجب أن تكون كمية المنتجات النشطة أكبر من 0.',
       'Product added successfully!': 'تمت إضافة المنتج بنجاح!',
       'Continue': 'متابعة',
@@ -110,7 +109,7 @@ const Map<String, String> arStrings = <String, String>{
           'لننْمُ معًا.\nبع منتجات طازجة واصل إلى مزيد من العملاء.',
       'Welcome back': 'مرحبًا بعودتك',
       'Enter your phone number to proceed': 'أدخل رقم هاتفك للمتابعة',
-      'Phone Number': 'رقم الهاتف',
+      'Phone number': 'رقم الهاتف',
       'Mobile number': 'رقم الجوال',
       'Send OTP': 'إرسال رمز التحقق',
       'By continuing, you agree to ': 'بالمتابعة، فإنك توافق على ',
@@ -125,15 +124,15 @@ const Map<String, String> arStrings = <String, String>{
       'Enter OTP': 'أدخل رمز التحقق',
       'We\u2019ve sent a 6-digit code to':
           'أرسلنا رمزًا مكوّنًا من 6 أرقام إلى',
-      'Resent OTP in 00:': 'إعادة إرسال الرمز بعد 00:',
+      'Resend OTP in 00:': 'إعادة إرسال الرمز بعد 00:',
       'Resend OTP': 'إعادة إرسال الرمز',
       'Verify': 'تحقق',
       'Enter the account details below to receive payouts.':
           'أدخل بيانات الحساب البنكي أدناه لاستلام مستحقاتك.',
-      'Enter 11-digit code': 'أدخل رمز IFSC المكوّن من 11 خانة',
+      'Enter 11-character IFSC code': 'أدخل رمز IFSC المكوّن من 11 خانة',
       'All fields are required': 'جميع الحقول مطلوبة',
-      'Add another bank account': 'أضف حسابًا بنكيًا آخر',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'حدّد موقعك لنساعدك\nفي الوصول إلى المشترين المناسبين\nوخيارات التوصيل الملائمة.',
+      'Add bank account': 'أضف حسابًا بنكيًا آخر',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'حدّد موقعك لنساعدك\nفي الوصول إلى المشترين المناسبين\nوخيارات التوصيل الملائمة.',
       'No image': 'لا توجد صورة',
       'Transaction details': 'تفاصيل المعاملة',
       'Reference copied': 'تم نسخ الرقم المرجعي',
@@ -158,7 +157,7 @@ const Map<String, String> arStrings = <String, String>{
       'Items Total': 'إجمالي العناصر',
       'Delivery Charges': 'رسوم التوصيل',
       'Total Amount': 'المبلغ الإجمالي',
-      'Prices shown are at time of purchase': 'الأسعار المعروضة هي الأسعار وقت الشراء',
+      'Prices shown are at the time of purchase': 'الأسعار المعروضة هي الأسعار وقت الشراء',
       'Call': 'اتصال',
       'Message': 'رسالة',
       'Pickup': 'استلام',
@@ -170,4 +169,6 @@ const Map<String, String> arStrings = <String, String>{
       'You have {count} active orders. Review and accept to keep \nyour business growing.': 'لديك طلبات نشطة: {count}.\nراجع الطلبات واقبلها لتنمية أعمالك.',
       'You have {count} active orders. Review and accept to keep your \nbusiness growing.': 'لديك طلبات نشطة: {count}.\nراجع الطلبات واقبلها لتنمية أعمالك.',
       'You have {count} active orders. Review and accept to keep your business growing.': 'لديك طلبات نشطة: {count}. راجع الطلبات واقبلها لتنمية أعمالك.',
+      'phone': 'الهاتف',
+      'email': 'البريد الإلكتروني',
 };

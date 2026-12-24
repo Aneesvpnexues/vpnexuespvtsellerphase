@@ -186,7 +186,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     if (added != true || !mounted) return;
     await _loadBankAccounts();
     if (!mounted) return;
-    AppNotice.show(context, AppStrings.trOf(context, 'Bank account added successfully'),);
+    AppNotice.show(context, AppStrings.trOf(context, 'Bank account added successfully.'),);
   }
 
   Future<void> _setPrimary(int index) async {
@@ -471,8 +471,8 @@ class _AddAccountBanner extends StatelessWidget {
                                 AppStrings.trOf(
                                   context,
                                   hasAccounts
-                                      ? 'Add another bank account'
-                                      : 'Add Bank Account',
+                                      ? 'Add bank account'
+                                      : 'Add bank account',
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

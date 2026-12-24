@@ -635,7 +635,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                 left: 24,
                 top: 644,
                 child: _SignUpField(
-                  hint: AppStrings.trOf(context, 'Phone Number'),
+                  hint: AppStrings.trOf(context, 'Phone number'),
                   controller: _signUpPhone,
                   prefix: GestureDetector(
                     key: const Key('signupCountryPicker'),
@@ -944,7 +944,7 @@ class _PhoneLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      AppStrings.trOf(context, 'Phone Number'),
+      AppStrings.trOf(context, 'Phone number'),
       style: AppTextStyles.phoneLabel,
     );
   }

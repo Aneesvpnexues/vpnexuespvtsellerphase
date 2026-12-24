@@ -570,7 +570,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '$activeCount ${AppStrings.trOf(context, 'active orders')}',
+                    '$activeCount ${AppStrings.trOf(context, activeCount == 1 ? 'active order' : 'active orders')}',
                     style: AppTextStyles.homeHeroBig.copyWith(height: 1.2),
                     maxLines: 1,
                     softWrap: false,

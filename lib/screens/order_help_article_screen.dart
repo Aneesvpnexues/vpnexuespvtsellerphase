@@ -15,8 +15,8 @@ class TrackOrderHelpScreen extends StatelessWidget {
       title: AppStrings.trOf(context, 'How do I track my order?'),
       intro: AppStrings.trOf(
         context,
-        'You can follow every order from the moment it is packed until it '
-            'reaches the buyer.',
+        'You can follow every order from the moment it is accepted until '
+            'it is completed.',
       ),
       sections: <HelpArticleSection>[
         HelpArticleSection(
@@ -36,11 +36,12 @@ class TrackOrderHelpScreen extends StatelessWidget {
           ),
         ),
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'Tap Track order'),
+          title: AppStrings.trOf(context, 'Follow the status'),
           body: AppStrings.trOf(
             context,
-            'The status moves from Packed to Out for delivery and then '
-                'Delivered. You get a notification at every step.',
+            'The order status moves from Pending to Accepted, then '
+                'Confirmed, and finally Completed. You get a notification '
+                'at every step.',
           ),
         ),
       ],
@@ -65,11 +66,11 @@ class CancelOrderHelpScreen extends StatelessWidget {
       ),
       sections: <HelpArticleSection>[
         HelpArticleSection(
-          title: AppStrings.trOf(context, 'While the order is Packed'),
+          title: AppStrings.trOf(context, 'While the order is Pending or Accepted'),
           body: AppStrings.trOf(
             context,
-            'Open My Orders, select the order and tap Cancel. Choose a '
-                'reason and confirm the cancellation.',
+            'Open My Orders, select the order and tap Reject order. Choose '
+                'a reason and confirm the rejection.',
           ),
         ),
         HelpArticleSection(
@@ -121,8 +122,8 @@ class DelayedOrderHelpScreen extends StatelessWidget {
           title: AppStrings.trOf(context, 'Report the delay'),
           body: AppStrings.trOf(
             context,
-            'Tap Report issue on the order and tell us what happened. Add a '
-                'photo if it helps.',
+            'Open Help & Support from your Profile, tap Report a problem, '
+                'and tell us what happened. Add a photo if it helps.',
           ),
         ),
         HelpArticleSection(

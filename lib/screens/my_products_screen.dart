@@ -298,7 +298,7 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
 enum _ProductFilter {
   all('All'),
   active('Active'),
-  outOfStock('Out of Stock'),
+  outOfStock('Out of stock'),
   draft('Draft');
 
   const _ProductFilter(this.label);
@@ -359,7 +359,7 @@ class _SearchBar extends StatelessWidget {
                 decoration: InputDecoration(
                   isCollapsed: true,
                   border: InputBorder.none,
-                  hintText: AppStrings.trOf(context, 'Search vegetables...'),
+                  hintText: AppStrings.trOf(context, 'Search products...'),
                   hintStyle: TextStyle(fontSize: 12, color: Color(0x8A000000)),
                 ),
               ),
@@ -587,10 +587,10 @@ class _ProductRow extends StatelessWidget {
   /// actions can be added later without changing the row layout.
   Future<void> _publishProduct(BuildContext context) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final String successMessage = AppStrings.trOf(context, 'Product published');
+    final String successMessage = AppStrings.trOf(context, 'Product published.');
     final String errorMessage = AppStrings.trOf(
       context,
-      'Could not publish product. Please try again.',
+      'Could not publish the product. Please try again.',
     );
     try {
       final Product updated = product.copyWith(status: ProductStatus.active);
@@ -755,7 +755,7 @@ class _ProductRow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '$totalSold ${AppStrings.trOf(context, 'sold')}',
+                                  '$totalSold',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -806,7 +806,7 @@ class _ProductRow extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '/ ${product.unit}',
+                                '/${product.unit}',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   color: Color(0x87000000),
@@ -916,7 +916,7 @@ class _StatusPill extends StatelessWidget {
         bg = AppColors.filterBg;
         dot = AppColors.primary;
       case ProductStatus.outOfStock:
-        label = 'Out of Stock';
+        label = 'Out of stock';
         bg = AppColors.outOfStockBg;
         dot = AppColors.attentionRed;
       case ProductStatus.draft:

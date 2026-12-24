@@ -1377,7 +1377,7 @@ class _OrderBlock extends StatelessWidget {
               top: date.isNotEmpty ? 68 : 57,
               width: 184,
               child: Text(
-                '$itemCount ${AppStrings.trOf(context, 'items')}',
+                '$itemCount ${AppStrings.trOf(context, itemCount == 1 ? 'item' : 'items')}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1481,7 +1481,7 @@ class _OrderBlock extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      AppStrings.trOf(context, 'Total Order'),
+                      AppStrings.trOf(context, 'Total Amount'),
                       maxLines: 1,
                       style: const TextStyle(
                         fontSize: 10,

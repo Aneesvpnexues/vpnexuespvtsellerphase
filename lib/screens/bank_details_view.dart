@@ -113,7 +113,7 @@ class _BankDetailsViewScreenState extends State<BankDetailsViewScreen> {
       if (mounted) setState(() {});
       if (!mounted) return;
       if (context.mounted) {
-        AppNotice.show(context, AppStrings.trOf(context, 'Bank account removed successfully'),);
+        AppNotice.show(context, AppStrings.trOf(context, 'Bank account removed successfully.'),);
       }
     });
   }
@@ -227,7 +227,7 @@ class _EmptyState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(26),
               ),
               child: Text(
-                AppStrings.trOf(context, 'Add another bank account'),
+                AppStrings.trOf(context, 'Add bank account'),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,

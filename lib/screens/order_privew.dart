@@ -73,7 +73,7 @@ class OrderPrivewScreen extends StatelessWidget {
               child: Text(
                 AppStrings.trOf(
                   context,
-                  'Buyers can noww see it and place orders.',
+                  'Buyers can now see it and place orders.',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(

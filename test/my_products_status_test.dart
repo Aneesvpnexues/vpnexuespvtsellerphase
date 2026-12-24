@@ -107,9 +107,9 @@ void main() {
     expect(find.text('Out of stock item'), findsWidgets);
     expect(find.text('Active'), findsWidgets);
     expect(find.text('Draft'), findsWidgets);
-    expect(find.text('Out of Stock'), findsWidgets);
+    expect(find.text('Out of stock'), findsWidgets);
     expect(find.text('Total sold'), findsWidgets);
-    expect(find.text('0 sold'), findsWidgets);
+    expect(find.text('0'), findsWidgets);
 
     // The draft row's menu offers a Publish action.
     await tester.tap(

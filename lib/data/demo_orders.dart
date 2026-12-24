@@ -179,7 +179,7 @@ class DemoOrders {
       pickupType: PickupType.buyerPickup,
       expectedPickupDate: _pickupDate,
       buyerNote: 'Please ensure fresh quality and proper\n'
-          'packing. Call me before ready for pickup.',
+          'packing. Call me before you come for pickup.',
       createdAt: _akashDate,
       updatedAt: _akashDate,
       buyerName: 'Akash Stores',
@@ -203,7 +203,7 @@ class DemoOrders {
       status: OrderStatus.accepted,
       pickupType: PickupType.buyerPickup,
       expectedPickupDate: _pickupDate,
-      buyerNote: 'Please pack the leaves separately.\nReach before 11 AM.',
+      buyerNote: 'Please pack the leaves separately.\nArrive before 11 AM.',
       createdAt: _hotelDate,
       updatedAt: _hotelDate,
       buyerName: 'Hotel Green Leaf',

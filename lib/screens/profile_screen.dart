@@ -169,16 +169,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: AppStrings.trOf(context, 'Completed Orders'),
               subtitle: AppStrings.trOf(
                 context,
-                '${OrderStore.instance.dashboardCounts.complete} orders completed',
+                '${OrderStore.instance.dashboardCounts.complete} '
+                '${OrderStore.instance.dashboardCounts.complete == 1 ? 'order completed' : 'orders completed'}',
               ),
               onTap: () => goToOrders(context, initialFilter: OrderFilter.completed),
             ),
             ProfileListRow(
               icon: Icons.star_outline,
-              title: AppStrings.trOf(context, 'Review & Ratings'),
+              title: AppStrings.trOf(context, 'Reviews & Ratings'),
               subtitle: AppStrings.trOf(
                 context,
-                '${reviews.reviewCount} reviews',
+                '${reviews.reviewCount} '
+                '${reviews.reviewCount == 1 ? 'review' : 'Reviews'}',
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,

@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Total sold'), findsOneWidget);
-    expect(find.text('5 sold'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

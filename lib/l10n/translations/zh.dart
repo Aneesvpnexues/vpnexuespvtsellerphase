@@ -17,7 +17,7 @@ const Map<String, String> zhStrings = <String, String>{
     'Full transaction history': '??????',
     'No items were added to this order.': '???????????',
     'Uploaded document': '?????',
-    'Loading...': '???...',
+    'Opening...': '???...',
     'Could not read that image. Try another.': '???????????????',
     'Enter a product name.': '????????',
     'Enter a valid price greater than 0.': '????? 0 ??????',
@@ -34,7 +34,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Stock alerts': '库存提醒',
       'When a product is running low': '当商品库存不足时',
       'About VP NEXUES': '关于 VP NEXUES',
-      'version 1.0': '版本 1.0',
+      'Version 1.0': '版本 1.0',
       'Log out': '退出登录',
       'Home': '首页',
       'Products': '商品',
@@ -59,13 +59,12 @@ const Map<String, String> zhStrings = <String, String>{
       'Select time period': '选择时间范围',
       'All': '全部',
       'Active': '销售中',
-      'Out of Stock': '缺货',
       'Draft': '草稿',
       'Try another filter or search': '请尝试其他筛选条件或搜索词',
       'Your listings will appear here': '您的商品将在此显示',
       'Publish': '发布',
-      'Could not publish product. Please try again.': '无法发布商品，请重试。',
-      'Product published': '商品已发布',
+      'Could not publish the product. Please try again.': '无法发布商品，请重试。',
+      'Product published.': '商品已发布',
       'Reach more customers and \ngrow your farm business.':
           '触达更多顾客，\n拓展您的农场业务。',
       'Today': '今天',
@@ -78,7 +77,6 @@ const Map<String, String> zhStrings = <String, String>{
       'Oldest first': '最早优先',
       'Price: high to low': '价格从高到低',
       'Price: low to high': '价格从低到高',
-      'Total Order': '订单总数',
       'Personal Details': '个人资料',
       'Name, phone, email': '姓名、电话、电子邮箱',
       'Business & Farm': '经营与农场',
@@ -95,7 +93,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Please enter a product name.': '请输入商品名称。',
       'Please select a product category.': '请选择商品类别。',
       'Please enter a valid price greater than 0.': '请输入大于 0 的有效价格。',
-      'Quantity must be greater than 0 for Active products.': '销售中的商品库存必须大于 0。',
+      'Quantity must be greater than 0 for active products.': '销售中的商品库存必须大于 0。',
       'Product added successfully!': '商品添加成功！',
       'Continue': '继续',
       'Cancel': '取消',
@@ -114,7 +112,6 @@ const Map<String, String> zhStrings = <String, String>{
           '让我们一起成长。\n销售新鲜农产，触达更多顾客。',
       'Welcome back': '欢迎回来',
       'Enter your phone number to proceed': '请输入手机号以继续',
-      'Phone Number': '电话号码',
       'Mobile number': '手机号码',
       'Send OTP': '发送验证码',
       'By continuing, you agree to ': '继续即表示您同意',
@@ -128,10 +125,10 @@ const Map<String, String> zhStrings = <String, String>{
       'New code sent.': '已发送新验证码。',
       'Enter OTP': '输入验证码',
       'We\u2019ve sent a 6-digit code to': '我们已向此号码发送 6 位验证码',
-      'Resent OTP in 00:': '重新发送倒计时 00:',
+      'Resend OTP in 00:': '重新发送倒计时 00:',
       'Resend OTP': '重新发送验证码',
       'Verify': '验证',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,':
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.':
           '设置您的位置，\n帮助我们为您匹配合适的买家\n及配送方式。',
       'active orders': '笔进行中的订单',
       'No active orders right now': '暂无进行中的订单',
@@ -161,13 +158,10 @@ const Map<String, String> zhStrings = <String, String>{
       'TIN Certificate': 'TIN ??',
 
       'Account': '账户',
-      'Account Holder Name': '账户持有人姓名',
       'Account Number': '账号',
       'Account holder': '账户持有人',
       'Account number': '账号',
       'Add': '添加',
-      'Add Products': '添加商品',
-      'Add another bank account': '添加其他银行账户',
       'Enter the account details below to receive payouts.':
           '请填写下方的银行账户信息，以便接收款项。',
       'Add another product': '添加其他商品',
@@ -187,8 +181,8 @@ const Map<String, String> zhStrings = <String, String>{
       'Balance, withdrawals': '余额和提现',
       'Bank Account': '银行账户',
       'Bank account': '银行账户',
-      'Bank account added successfully': '银行账户添加成功',
-      'Bank account removed successfully': '银行账户移除成功',
+      'Bank account added successfully.': '银行账户添加成功',
+      'Bank account removed successfully.': '银行账户移除成功',
       'Business': '经营信息',
       'Business / Farm Name': '企业或农场名称',
       'Business Address': '经营地址',
@@ -226,13 +220,12 @@ const Map<String, String> zhStrings = <String, String>{
       'Delivery help': '配送帮助',
       'Documents': '文件',
       'Done': '完成',
-      'Edit Crops': '编辑作物',
-      'Edit Product': '编辑商品',
+      'Edit crops': '编辑作物',
       'Edit product': '编辑商品',
       'Edit the stock': '修改库存',
       'Email': '电子邮箱',
-      'Enter 11-digit code': '输入 11 位代码',
-      'Enter Business name': '输入企业名称',
+      'Enter 11-character IFSC code': '输入 11 位代码',
+      'Enter business name': '输入企业名称',
       'Enter a valid 11-character IFSC code.': '请输入有效的 11 位 IFSC 代码。',
       'Enter a valid email address.': '请输入有效的电子邮箱地址。',
       'Enter a valid mobile number.': '请输入有效的手机号码。',
@@ -243,9 +236,8 @@ const Map<String, String> zhStrings = <String, String>{
       'Enter your account number.': '请输入您的银行账号。',
       'Enter your bank name': '请输入银行名称',
       'Enter your bank name.': '请输入银行名称。',
-      'Enter your full address....': '请输入完整地址…',
+      'Enter your full address': '请输入完整地址…',
       'Enter your full name.': '请输入您的全名。',
-      'Enter your name..': '请输入您的姓名…',
       'Expected Pickup Date': '预计取货日期',
       'FPO / Group': '\u519c\u6c11\u7ec4\u7ec7\uff0f\u56e2\u4f53',
       'Failed to save avatar. Please try again.': '无法保存头像，请重试。',
@@ -253,13 +245,13 @@ const Map<String, String> zhStrings = <String, String>{
       'Farm Ownership Certificate': '农场权属证明',
       'Farm Size': '农场面积',
       'Farmer': '农户',
-      'Fill Your Bank Details': '填写您的银行信息',
+      'Fill your bank details': '填写您的银行信息',
       'Fresh Tomatoes': '新鲜番茄',
       'Fresh Tomatoes is live!': '新鲜番茄已上架！',
       'Full Name': '全名',
       'Help & Support': '帮助与支持',
       'Help center': '帮助中心',
-      'How buyers get orders': '买家如何收货',
+      'How buyers get their orders': '买家如何收货',
       'How do I add a product?': '如何添加商品？',
       'How do I track my order?': '如何跟踪订单？',
       'How do I update stock?': '如何更新库存？',
@@ -291,18 +283,17 @@ const Map<String, String> zhStrings = <String, String>{
       'Order Summary': '订单摘要',
       'Orders & delivery': '订单与配送',
       'Other / Manual entry': '其他／手动输入',
-      'Out for delivery': '配送中',
       'Out of stock': '缺货',
       'PAN Card': 'PAN 卡',
       'PDF document': 'PDF 文件',
       'Pan Card': 'PAN 卡',
-      'Personal details saved': '个人资料已保存',
+      'Personal details saved.': '个人资料已保存',
       'Phone number': '电话号码',
       'Preview product': '预览商品',
-      'Prices shown are at time of purchase': '显示的是购买时的价格',
+      'Prices shown are at the time of purchase': '显示的是购买时的价格',
       'Primary': '主账户',
-      'Product Details': '商品详情',
-      'Product deleted': '商品已删除',
+      'Product details': '商品详情',
+      'Product deleted.': '商品已删除',
       'Products & stock': '商品与库存',
       'Profile Completion': '资料完成度',
       'Publish the product': '发布商品',
@@ -318,7 +309,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Report the delay': '报告延迟',
       'Restaurant Supplier': '餐厅供应商',
       'Retry': '重试',
-      'Review & Ratings': '评价与评分',
+      'Reviews & Ratings': '评价与评分',
       'Reviews': '评价',
       'STEP 01': '步骤 01',
       'STEP 02': '步骤 02',
@@ -326,11 +317,11 @@ const Map<String, String> zhStrings = <String, String>{
       'STEP 04': '步骤 04',
       'Save': '保存',
       'Save changes': '保存更改',
-      'Search vegetables...': '搜索蔬菜…',
+      'Search products...': '搜索蔬菜…',
       'Select a star rating first.': '请先选择星级。',
       'Select bank': '选择银行',
       'Select document': '选择文件',
-      'Select it Manually': '手动选择',
+      'Select it manually': '手动选择',
       'Select the order': '选择订单',
       'Select your bank': '选择您的银行',
       'Select your bank.': '请选择您的银行。',
@@ -344,7 +335,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Still need help?': '还需要帮助吗？',
       'Stock help': '库存帮助',
       'Submit': '提交',
-      'Tap Track order': '点击跟踪订单',
+      'Follow the status': '点击跟踪订单',
       'Tell us about': '请告诉我们',
       'To receive your earnings': '以接收您的收入',
       'Total Amount': '总金额',
@@ -359,7 +350,6 @@ const Map<String, String> zhStrings = <String, String>{
       'Under review': '审核中',
       'Upload Aadhaar and PAN documents to continue.':
           '请上传 Aadhaar 和 PAN 文件以继续。',
-      'Use my current Location': '使用我的当前位置',
       'Vegetables': '蔬菜',
       'Verification Details': '验证详情',
       'Verified': '已验证',
@@ -375,7 +365,7 @@ const Map<String, String> zhStrings = <String, String>{
       'What if my order is delayed?': '订单延迟怎么办？',
       'What to do': '操作步骤',
       'What you grow': '您种植的作物',
-      'While the order is Packed': '订单处于已打包状态时',
+      'While the order is Pending or Accepted': '订单处于已打包状态时',
       'Wholesaler': '批发商',
       'Why is my product not visible?': '为什么我的商品没有显示？',
       'Withdraw': '提现',
@@ -425,7 +415,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Basic Information': '基本信息',
       'Call me': '请致电给我',
       'Category': '类别',
-      'Choose how you want to sell.': '选择您希望采用的销售方式。',
+      'Choose how buyers receive their orders.': '选择您希望采用的销售方式。',
       'Clear search': '清除搜索',
       'Completed': '已完成',
       'Closed': '已关闭',
@@ -441,10 +431,10 @@ const Map<String, String> zhStrings = <String, String>{
       'Drag the map to adjust': '拖动地图以调整位置',
       'Edit basics': '编辑基本信息',
       'Enter Available Quantity': '输入可用数量',
-      'Failed to save product. Please try again.': '无法保存商品，请重试。',
+      'Failed to save the product. Please try again.': '无法保存商品，请重试。',
       'Founded': '成立于',
-      'From our Farms.': '来自我们的农场。',
-      'Go back to order': '返回订单',
+      'From our Farms': '来自我们的农场。',
+      'Go back to orders': '返回订单',
       'Help buyers know more about your product.': '帮助买家进一步了解您的商品。',
       'How should we reach you?': '我们该如何联系您？',
       'Is this your location?': '这是您的位置吗？',
@@ -463,8 +453,8 @@ const Map<String, String> zhStrings = <String, String>{
       'Price per unit': '单价',
       'Product': '商品',
       'Product Description': '商品描述',
-      'Product Name': '商品名称',
-      'Product Photos': '商品照片',
+      'Product name': '商品名称',
+      'Product photos': '商品照片',
       'Product Status': '商品状态',
       'Ready': '已就绪',
       'Request failed.': '请求失败。',
@@ -475,7 +465,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Seller App': '卖家应用',
       'Set your price and available quantity': '设置价格和可用数量',
       'Share': '分享',
-      'Since 2022, Premium Organic': '始于 2022 年，专注优质有机农产',
+      'Premium Organic since 2022': '始于 2022 年，专注优质有机农产',
       'Support': '支持',
       'Tamil Nadu, India': '印度泰米尔纳德邦',
       'Tell us about your product': '请介绍您的商品',
@@ -492,7 +482,6 @@ const Map<String, String> zhStrings = <String, String>{
       'What is this about?': '问题涉及什么？',
       'WhatsApp': 'WhatsApp',
       'Yearly': '每年',
-      'You delivery to the buyer': '由您配送给买家',
       'Your first buyers are on their way': '您的第一批买家即将到来',
       'Your location': '您的位置',
       '100% Pure': '100% 纯正',
@@ -551,7 +540,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Antigua and Barbuda': '安提瓜和巴布达',
       'Arabic': '阿拉伯语',
       'Arun Raj': '阿伦·拉杰',
-      'Ask the buyer for the 4-digit code shown in their app only when they arrive.':
+      'Only ask the buyer for the 4-digit code shown in their app when they arrive.':
           '请等买家到达后，再询问其应用中显示的 4 位取货码。',
       'Ask the buyer for their 4-digit code at handover': '交货时请向买家索取 4 位取货码',
       'Attach Document': '附加文件',
@@ -574,9 +563,9 @@ const Map<String, String> zhStrings = <String, String>{
       'British Virgin Islands': '英属维尔京群岛',
       'Bucket not found': '未找到存储桶',
       'Burkina Faso': '布基纳法索',
-      'Buyer see a green tick on your profile': '买家可以在您的个人资料上看到绿色勾选标记',
+      'Buyers see a green tick on your profile.': '买家可以在您的个人资料上看到绿色勾选标记',
       'Buyer will pick up the order  from your\nlocation': '买家将前往您的位置\n领取订单商品',
-      'Buyers can noww see it and place orders.': '买家现在可以看到此商品并下单。',
+      'Buyers can now see it and place orders.': '买家现在可以看到此商品并下单。',
       'By continuing, you agree to': '继续即表示您同意',
       'Cabbage and cauliflower were firm and clean.': '卷心菜和花椰菜结实又干净。',
       'Canara Bank': '卡纳拉银行',
@@ -627,7 +616,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Could not load orders.': '无法加载订单。',
       'Could not load products.': '无法加载商品。',
       'Could not load wallet transactions.': '无法加载钱包交易记录。',
-      'Could not load your KYC status. Click the refresh icon to try again.':
+      'Could not load your KYC status. Tap the refresh icon to try again.':
           '无法加载认证状态，请点击刷新图标后重试。',
       'Could not open the device settings from here.': '无法从此处打开设备设置。',
       'Could not open the document.': '无法打开文件。',
@@ -655,8 +644,8 @@ const Map<String, String> zhStrings = <String, String>{
       'Could not update order status.': '无法更新订单状态。',
       'Could not update the primary account.': '无法更新主账户。',
       'Could not update the product.': '无法更新商品。',
-      'Could not verify code. Try again.': '无法验证取货码，请重试。',
-      'Couldn\'t find this address on the map': '在地图上找不到此地址',
+      'Could not verify the code. Try again.': '无法验证取货码，请重试。',
+      'Couldn\'t find this address on the map.': '在地图上找不到此地址',
       'Couldn\'t get your location. Please try again.': '无法获取您的位置，请重试。',
       'Create a listing in a few steps': '几步即可上架商品',
       'Czech Republic': '捷克',
@@ -729,9 +718,9 @@ const Map<String, String> zhStrings = <String, String>{
       'How do I update my business details?': '如何更新经营信息？',
       'How do I verify my account?': '如何验证账户？',
       'How do I withdraw money?': '如何提现？',
-      'How do i accept a new order?': '如何接受新订单？',
-      'How do i get verified?': '如何通过身份认证？',
-      'How do i update my stock?': '如何更新库存？',
+      'How do I accept a new order?': '如何接受新订单？',
+      'How do I get verified?': '如何通过身份认证？',
+      'How do I update my stock?': '如何更新库存？',
       'ICICI Bank': 'ICICI 银行',
       'If an order has passed its delivery window, report it so we can':
           '如果已超过预计配送时间，请报告，以便我们',
@@ -832,9 +821,9 @@ const Map<String, String> zhStrings = <String, String>{
       'Pickup code verified with the buyer': '已向买家核对取货码',
       'Please complete phone OTP login and try again.': '请先完成手机号验证码登录，再重试。',
       'Please ensure fresh quality and proper': '请确保农产新鲜，并妥善',
-      'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.':
+      'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.':
           '请确保农产新鲜并妥善\n包装。准备好取货前请给我打电话。',
-      'Please pack the leaves separately.\nReach before 11 AM.':
+      'Please pack the leaves separately.\nArrive before 11 AM.':
           '请将菜叶单独包装。\n请于上午 11 点前到达。',
       'Please sign in again before uploading documents.': '上传文件前请重新登录。',
       'Please sign up or complete phone OTP login and try again.':
@@ -855,7 +844,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Ranjith R': '兰吉特 R',
       'Ravi Menon': '拉维·梅农',
       'Re-upload Document': '重新上传文件',
-      'Re-upload rejected documents to continue verification':
+      'Re-upload rejected documents to continue verification.':
           '请重新上传被拒绝的文件以继续验证',
       'Re-verification': '重新验证',
       'Refresh KYC status': '刷新认证状态',
@@ -876,7 +865,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Search answers or talk to our team.': '搜索答案或联系支持团队。',
       'Search for Network': '搜索网络',
       'Seller update': '卖家动态',
-      'Serving both businesses and consumers with reliable organic.':
+      'Serving both businesses and consumers with reliable organic produce.':
           '为企业和消费者提供值得信赖的有机农产。',
       'Set your location to help us': '设置您的位置以便我们',
       'Sierra Leone': '塞拉利昂',
@@ -903,7 +892,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Sweet corn was tender and the order was ready on time.':
           '甜玉米很嫩，订单也按时准备好了。',
       'Tamil': '泰米尔语',
-      'Tap Edit, update the available quantity and save your changes.':
+      'Tap Edit product, update the available quantity and save your changes.':
           '点击编辑，更新可用数量并保存更改。',
       'Tap Orders in the bottom bar to see your active and completed':
           '点击底部导航栏中的订单，查看进行中和已完成的',
@@ -911,7 +900,7 @@ const Map<String, String> zhStrings = <String, String>{
           '点击底部导航栏中的商品，再点击 + 开始',
       'Tap Report issue on the order and tell us what happened. Add a':
           '在订单中点击报告问题并说明情况。添加',
-      'Tap Save. Your product goes live and buyers can start ordering.':
+      'Tap Continue. Your product goes live and buyers can start ordering.':
           '点击保存。商品上架后，买家即可下单。',
       'Tap Withdraw, enter the amount and choose your bank account.':
           '点击提现，输入金额并选择银行账户。',
@@ -980,14 +969,13 @@ const Map<String, String> zhStrings = <String, String>{
       'Waiting for the buyer to arrive at your\nlocation': '正在等待买家到达\n您的位置',
       'Waiting for the delivery partner to arrive\nat your location':
           '正在等待配送合作方到达\n您的位置',
-      'We connect TamilNadu\'s finest organic farmers with businesses\nand consumers worldwide.':
+      'We connect Tamil Nadu\'s finest organic farmers with businesses\nand consumers worldwide.':
           '我们帮助泰米尔纳德邦优秀的有机农户对接\n世界各地的企业和消费者。',
       'We follow sustainable farming practices to grow nutritious,':
           '我们采用可持续耕作方式种植营养丰富的',
       'When the count reaches zero, the product is marked Out of stock':
           '数量为零时，商品将标记为缺货',
       'When will I get paid?': '我什么时候能收到款项？',
-      'When will i get my money?': '我什么时候能收到款项？',
       'Why is my withdrawal pending?': '为什么我的提现仍在处理中？',
       'Why was my verification rejected?': '为什么我的认证被拒绝？',
       'Withdrawals coming soon': '提现功能即将上线',
@@ -999,7 +987,7 @@ const Map<String, String> zhStrings = <String, String>{
       'You declined this order': '您已拒绝此订单',
       'You do not have permission to view this document.': '您无权查看此文件。',
       'Your\n/// location': '您的\n/// 位置',
-      'Your documents are being reviewed': '您的文件正在审核中',
+      'Your documents are being reviewed.': '您的文件正在审核中',
       'Your documents are encrypted and only used': '您的文件已加密，仅用于',
       'Your documents are encrypted and only used\nto verify your identity':
           '您的文件已加密，仅用于\n验证您的身份',
@@ -1113,17 +1101,17 @@ const Map<String, String> zhStrings = <String, String>{
       'the review status.': '查看审核状态。',
       'trace it.': '追踪该笔交易。',
       'waiting for review.': '等待审核。',
-      'You can follow every order from the moment it is packed until it reaches the buyer.':
+      'You can follow every order from the moment it is accepted until it is completed.':
           '从订单打包到买家收货，您可以全程跟踪。',
       'Tap Orders in the bottom bar to see your active and completed orders.':
           '点击底部导航栏中的订单，查看进行中和已完成的订单。',
       'Choose the order you want to follow. The latest status is shown on its card.':
           '请选择要跟踪的订单。订单卡片会显示最新状态。',
-      'The status moves from Packed to Out for delivery and then Delivered. You get a notification at every step.':
+      'The order status moves from Pending to Accepted, then Confirmed, and finally Completed. You get a notification at every step.':
           '状态依次为已打包、配送中、已送达。每个环节都会通知您。',
       'Orders can be cancelled only before they are picked up by the delivery partner.':
           '配送合作方取货前可以取消订单。',
-      'Open My Orders, select the order and tap Cancel. Choose a reason and confirm the cancellation.':
+      'Open My Orders, select the order and tap Reject order. Choose a reason and confirm the rejection.':
           '打开我的订单，选择相应订单并点击取消。选择取消原因，然后确认。',
       'Cancellation is no longer available. Contact support and we will help you with a return or refund.':
           '无法再取消订单。请联系支持团队，我们会协助办理退货或退款。',
@@ -1133,7 +1121,7 @@ const Map<String, String> zhStrings = <String, String>{
           '如果已超过预计配送时间，请报告，以便我们与配送合作方核实。',
       'Open My Orders and confirm the expected delivery time. Traffic or weather can cause short delays.':
           '打开我的订单，查看预计送达时间。交通状况或天气可能造成短暂延误。',
-      'Tap Report issue on the order and tell us what happened. Add a photo if it helps.':
+      'Open Help & Support from your Profile, tap Report a problem, and tell us what happened. Add a photo if it helps.':
           '在订单中点击报告问题并说明情况。如有帮助，可添加照片。',
       'Our team contacts the delivery partner and updates you within 24 hours. Follow the case from the order details.':
           '我们的团队会联系配送合作方，并在 24 小时内回复。可在订单详情中查看处理进度。',
@@ -1141,7 +1129,7 @@ const Map<String, String> zhStrings = <String, String>{
           '商品信息不全、缺货或等待审核时，可能不会显示。',
       'Add your product once and it stays available to buyers until you change it.':
           '商品上架后，在您修改之前买家都可以看到。',
-      'Enter the name, category, price, unit and available stock. Add a clear photo.':
+      'Enter the name, category, price, unit and available quantity. Add a clear photo.':
           '填写名称、类别、价格、单位和可用库存，再添加一张清晰的照片。',
       'If everything looks correct, contact support so we can check the review status.':
           '如果信息无误，请联系支持团队，以便我们查看审核状态。',
@@ -1221,7 +1209,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Ready to Publish': '可以发布',
       'Let\'s grow together.\nSell fresh. Reach further.':
           '让我们一起成长。\n销售新鲜农产，触达更多顾客。',
-      'Move the map if the pin isn’t exact, Buyers use this to find you.':
+      'Move the map if the pin isn’t exact. Buyers use this to find you.':
           '如果标记位置不准确，请移动地图。买家将根据此位置找到您。',
       'Tell us about your business': '请介绍您的业务',
       'e.g. 48': '例如：48',
@@ -1243,7 +1231,7 @@ const Map<String, String> zhStrings = <String, String>{
       'Contact': '联系我们',
       '100% Organic Products': '100% 有机农产',
       'Import & Export': '进出口',
-      'Full-scale import and export operations for organic vegetables, fruits, spices, grains.':
+      'Full-scale import and export operations for organic vegetables, fruits, spices and grains.':
           '为有机蔬菜、水果、香料和谷物提供全流程进出口服务。',
       'B2B & B2C Supply': '面向企业和消费者供货',
       'Bulk & Retail': '批发与零售',
@@ -1254,7 +1242,7 @@ const Map<String, String> zhStrings = <String, String>{
       'HQ': '总部',
       'MAIL': '电子邮箱',
       'to your Table.': '送上您的餐桌。',
-      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.':
+      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.':
           '我们采用可持续耕作方式种植营养丰富、不使用化学药剂的农产。\n我们精心采收农产，\n尽可能保留其天然品质。',
       'quality you': '您可以信赖的',
       'can rely on.': '品质。',
@@ -1271,4 +1259,13 @@ const Map<String, String> zhStrings = <String, String>{
       'Review and accept to keep \nyour business  growing': '查看并接受订单，助力业务增长。',
       'You have {count} active orders. Review and accept to keep \nyour business growing.': '您有 {count} 个进行中的订单。\n查看并接受订单，助力业务增长。',
       'You have {count} active orders. Review and accept to keep your \nbusiness growing.': '您有 {count} 个进行中的订单。\n查看并接受订单，助力业务增长。',
+      'Review': '评价',
+      'review': '评价',
+      'item': '商品',
+      'active order': '笔进行中的订单',
+      'order completed': '订单已完成',
+      'orders completed': '订单已完成',
+      '{amount} earned from {count} order': '来自 {count} 笔订单的收入为 {amount}',
+      'phone': '电话',
+      'email': '电子邮件',
 };

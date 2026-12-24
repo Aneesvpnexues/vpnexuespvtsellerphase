@@ -405,7 +405,7 @@ class SellerOrderRepository {
         if (local != null) return local;
       }
       throw const PickupVerificationException(
-        'Could not verify code. Try again.',
+        'Could not verify the code. Try again.',
       );
     }
   }

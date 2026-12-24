@@ -192,14 +192,14 @@ class OrderBuyerCard extends StatelessWidget {
                     left: 79,
                     top: 7,
                     child: LabelText(
-                      'Call',
+                      'Message',
                       TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.12,
                         color: Colors.white,
                       ),
-                      width: 27,
+                      width: 55,
                       height: 17,
                     ),
                   ),

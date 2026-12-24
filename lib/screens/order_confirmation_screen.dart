@@ -373,6 +373,7 @@ class _OrderReference extends StatelessWidget {
     if (orderId.isEmpty && itemCount == null) {
       return const SizedBox.shrink();
     }
+    final String itemsLabel = itemCount == 1 ? 'item' : 'items';
     return Center(
       child: RichText(
         textAlign: TextAlign.center,
@@ -399,8 +400,8 @@ class _OrderReference extends StatelessWidget {
             if (itemCount != null)
               TextSpan(
                 text: orderId.isEmpty
-                    ? '$itemCount items'
-                    : ' \u00B7 $itemCount items',
+                    ? '$itemCount $itemsLabel'
+                    : ' \u00B7 $itemCount $itemsLabel',
               ),
           ],
         ),

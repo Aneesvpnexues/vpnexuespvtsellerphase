@@ -245,7 +245,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
           context,
           AppStrings.trOf(
             context,
-            "Couldn't find this address on the map",
+            "Couldn't find this address on the map.",
           ),
         );
         return;
@@ -875,7 +875,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     Text(
                       _isEditingCrops
                           ? AppStrings.trOf(context, 'Done')
-                          : AppStrings.trOf(context, 'Edit Crops'),
+                          : AppStrings.trOf(context, 'Edit crops'),
                       style: _tsLink.copyWith(fontSize: 12.5),
                     ),
                   ],
@@ -1000,7 +1000,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                     Text(
                       _isEditingLocation
                           ? AppStrings.trOf(context, 'Done')
-                          : AppStrings.trOf(context, 'Edit Location'),
+                          : AppStrings.trOf(context, 'Edit location'),
                       style: _tsLink,
                     ),
                   ],
@@ -1142,7 +1142,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AppStrings.trOf(context, 'How buyers get orders'),
+            AppStrings.trOf(context, 'How buyers get their orders'),
             style: const TextStyle(
               color: _bfInk,
               fontSize: 14.5,
@@ -1272,7 +1272,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                               borderRadius: BorderRadius.circular(26),
                             ),
                             child: Text(
-                              AppStrings.trOf(context, 'Save Changes'),
+                              AppStrings.trOf(context, 'Save changes'),
                               style: AppTextStyles.personalSave,
                             ),
                           ),

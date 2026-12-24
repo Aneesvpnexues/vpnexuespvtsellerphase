@@ -17,7 +17,7 @@ const Map<String, String> taStrings = <String, String>{
     'Full transaction history': '???? ??????????? ??????',
     'No items were added to this order.': '???? ???????? ???? ??????????? ?????????????????.',
     'Uploaded document': '?????????? ?????',
-    'Loading...': '??????????...',
+    'Opening...': '??????????...',
     'Could not read that image. Try another.': '???? ?????? ?????? ???????????. ????????? ??????????????.',
     'Enter a product name.': '?????? ????? ??????????.',
     'Enter a valid price greater than 0.': '0-? ??? ??????? ?????? ?????? ??????????.',
@@ -37,7 +37,7 @@ const Map<String, String> taStrings = <String, String>{
       'Stock alerts': 'இருப்பு எச்சரிக்கைகள்',
       'When a product is running low': 'ஒரு பொருள் குறையும்போது',
       'About VP NEXUES': 'VP NEXUES பற்றி',
-      'version 1.0': 'பதிப்பு 1.0',
+      'Version 1.0': 'பதிப்பு 1.0',
       'Log out': 'வெளியேறு',
       'Home': 'முகப்பு',
       'Products': 'பொருட்கள்',
@@ -63,15 +63,14 @@ const Map<String, String> taStrings = <String, String>{
       'Select time period': 'கால அளவைத் தேர்வுசெய்யவும்',
       'All': 'அனைத்தும்',
       'Active': 'செயலில்',
-      'Out of Stock': 'இருப்பு இல்லை',
       'Draft': 'வரைவு',
       'Try another filter or search': 'வேறு வடிகட்டல் அல்லது தேடலை முயலவும்',
       'Your listings will appear here':
           'நீங்கள் பட்டியலிடும் பொருட்கள் இங்கே தோன்றும்',
       'Publish': 'வெளியிடவும்',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'பொருளை வெளியிட முடியவில்லை. மீண்டும் முயலவும்.',
-      'Product published': 'பொருள் வெளியிடப்பட்டது',
+      'Product published.': 'பொருள் வெளியிடப்பட்டது',
       'Reach more customers and \ngrow your farm business.': 'மேலும் பல வாடிக்கையாளர்களை அடைந்து\nஉங்கள் பண்ணை வணிகத்தை வளர்த்திடுங்கள்.',
       'Today': 'இன்று',
       'This week': 'இந்த வாரம்',
@@ -83,7 +82,6 @@ const Map<String, String> taStrings = <String, String>{
       'Oldest first': 'பழையவை முதலில்',
       'Price: high to low': 'விலை: அதிகத்திலிருந்து குறைவுக்கு',
       'Price: low to high': 'விலை: குறைவிலிருந்து அதிகத்துக்கு',
-      'Total Order': 'மொத்த ஆர்டர்கள்',
       'Personal Details': 'தனிப்பட்ட விவரங்கள்',
       'Name, phone, email': 'பெயர், தொலைபேசி, மின்னஞ்சல்',
       'Business & Farm': 'வணிகம் மற்றும் பண்ணை',
@@ -102,7 +100,7 @@ const Map<String, String> taStrings = <String, String>{
       'Please select a product category.': 'பொருளின் வகையைத் தேர்வுசெய்யவும்.',
       'Please enter a valid price greater than 0.':
           '0-ஐ விட அதிகமான செல்லுபடியாகும் விலையை உள்ளிடவும்.',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'செயலில் உள்ள பொருட்களின் அளவு 0-ஐ விட அதிகமாக இருக்க வேண்டும்.',
       'Product added successfully!': 'பொருள் வெற்றிகரமாகச் சேர்க்கப்பட்டது!',
       'Continue': 'தொடரவும்',
@@ -124,7 +122,6 @@ const Map<String, String> taStrings = <String, String>{
       'Welcome back': 'மீண்டும் வரவேற்கிறோம்',
       'Enter your phone number to proceed':
           'தொடர உங்கள் தொலைபேசி எண்ணை உள்ளிடவும்',
-      'Phone Number': 'தொலைபேசி எண்',
       'Mobile number': 'மொபைல் எண்',
       'Send OTP': 'OTP அனுப்பு',
       'By continuing, you agree to ': 'தொடர்வதன் மூலம், நீங்கள் ஒப்புக்கொள்கிறீர்கள் ',
@@ -139,10 +136,10 @@ const Map<String, String> taStrings = <String, String>{
       'Enter OTP': 'OTP-ஐ உள்ளிடவும்',
       'We\u2019ve sent a 6-digit code to':
           'இந்த எண்ணுக்கு 6 இலக்கக் குறியீட்டை அனுப்பியுள்ளோம்',
-      'Resent OTP in 00:': 'OTP மீண்டும் அனுப்பப்படும் நேரம் 00:',
+      'Resend OTP in 00:': 'OTP மீண்டும் அனுப்பப்படும் நேரம் 00:',
       'Resend OTP': 'OTP-ஐ மீண்டும் அனுப்பவும்',
       'Verify': 'சரிபார்',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'உங்களுக்குப் பொருத்தமான வாங்குபவர்களையும்\nவிநியோக வழிகளையும் கண்டறிய,\nஉங்கள் இருப்பிடத்தை அமைக்கவும்.',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'உங்களுக்குப் பொருத்தமான வாங்குபவர்களையும்\nவிநியோக வழிகளையும் கண்டறிய,\nஉங்கள் இருப்பிடத்தை அமைக்கவும்.',
       'active orders': 'செயலில் உள்ள ஆர்டர்கள்',
       'No active orders right now': 'தற்போது செயலில் உள்ள ஆர்டர்கள் இல்லை',
       'You have {count} active orders. Review and accept to keep your \nbusiness growing.': 'உங்களிடம் {count} செயலில் உள்ள ஆர்டர்கள் உள்ளன. உங்கள் வணிகத்தை வளர்க்க அவற்றைப் பார்த்து ஏற்கவும்.',
@@ -170,13 +167,10 @@ const Map<String, String> taStrings = <String, String>{
       'TIN Certificate': 'TIN ?????????',
 
       'Account': 'கணக்கு',
-      'Account Holder Name': 'கணக்குதாரரின் பெயர்',
       'Account Number': 'கணக்கு எண்',
       'Account holder': 'கணக்குதாரர்',
       'Account number': 'கணக்கு எண்',
       'Add': 'சேர்க்கவும்',
-      'Add Products': 'பொருட்களைச் சேர்க்கவும்',
-      'Add another bank account': 'மேலும் ஒரு வங்கிக் கணக்கைச் சேர்க்கவும்',
       'Enter the account details below to receive payouts.':
           'பணம் பெற வங்கிக் கணக்கு விவரங்களை உள்ளிடவும்.',
       'Add another product': 'மற்றொரு பொருளைச் சேர்க்கவும்',
@@ -196,9 +190,9 @@ const Map<String, String> taStrings = <String, String>{
       'Balance, withdrawals': 'இருப்புத் தொகை, பணம் எடுத்தல்',
       'Bank Account': 'வங்கிக் கணக்கு',
       'Bank account': 'வங்கிக் கணக்கு',
-      'Bank account added successfully':
+      'Bank account added successfully.':
           'வங்கிக் கணக்கு வெற்றிகரமாகச் சேர்க்கப்பட்டது',
-      'Bank account removed successfully':
+      'Bank account removed successfully.':
           'வங்கிக் கணக்கு வெற்றிகரமாக நீக்கப்பட்டது',
       'Business': 'வணிகம்',
       'Business / Farm Name': 'வணிகம் / பண்ணையின் பெயர்',
@@ -245,13 +239,12 @@ const Map<String, String> taStrings = <String, String>{
       'Delivery help': 'விநியோக உதவி',
       'Documents': 'ஆவணங்கள்',
       'Done': 'முடிந்தது',
-      'Edit Crops': 'பயிர்களைத் திருத்தவும்',
-      'Edit Product': 'பொருளைத் திருத்தவும்',
+      'Edit crops': 'பயிர்களைத் திருத்தவும்',
       'Edit product': 'பொருளைத் திருத்தவும்',
       'Edit the stock': 'இருப்பைத் திருத்தவும்',
       'Email': 'மின்னஞ்சல்',
-      'Enter 11-digit code': '11 எழுத்துகள் கொண்ட IFSC குறியீட்டை உள்ளிடவும்',
-      'Enter Business name': 'வணிகத்தின் பெயரை உள்ளிடவும்',
+      'Enter 11-character IFSC code': '11 எழுத்துகள் கொண்ட IFSC குறியீட்டை உள்ளிடவும்',
+      'Enter business name': 'வணிகத்தின் பெயரை உள்ளிடவும்',
       'Enter a valid 11-character IFSC code.':
           'செல்லுபடியாகும் 11 எழுத்து IFSC குறியீட்டை உள்ளிடவும்.',
       'Enter a valid email address.':
@@ -265,9 +258,8 @@ const Map<String, String> taStrings = <String, String>{
       'Enter your account number.': 'உங்கள் கணக்கு எண்ணை உள்ளிடவும்.',
       'Enter your bank name': 'உங்கள் வங்கியின் பெயரை உள்ளிடவும்',
       'Enter your bank name.': 'உங்கள் வங்கியின் பெயரை உள்ளிடவும்.',
-      'Enter your full address....': 'உங்கள் முழு முகவரியை உள்ளிடவும்...',
+      'Enter your full address': 'உங்கள் முழு முகவரியை உள்ளிடவும்...',
       'Enter your full name.': 'உங்கள் முழுப் பெயரை உள்ளிடவும்.',
-      'Enter your name..': 'உங்கள் பெயரை உள்ளிடவும்...',
       'Expected Pickup Date': 'எதிர்பார்க்கப்படும் பெறுதல் தேதி',
       'FPO / Group': 'FPO / குழு',
       'Failed to save avatar. Please try again.':
@@ -276,13 +268,13 @@ const Map<String, String> taStrings = <String, String>{
       'Farm Ownership Certificate': 'பண்ணை உரிமைச் சான்றிதழ்',
       'Farm Size': 'பண்ணையின் பரப்பளவு',
       'Farmer': 'விவசாயி',
-      'Fill Your Bank Details': 'உங்கள் வங்கி விவரங்களை நிரப்பவும்',
+      'Fill your bank details': 'உங்கள் வங்கி விவரங்களை நிரப்பவும்',
       'Fresh Tomatoes': 'புதிய தக்காளி',
       'Fresh Tomatoes is live!': 'புதிய தக்காளி விற்பனைக்கு வந்துவிட்டது!',
       'Full Name': 'முழுப் பெயர்',
       'Help & Support': 'உதவி மற்றும் ஆதரவு',
       'Help center': 'உதவி மையம்',
-      'How buyers get orders': 'வாங்குபவர்கள் ஆர்டர்களைப் பெறும் முறை',
+      'How buyers get their orders': 'வாங்குபவர்கள் ஆர்டர்களைப் பெறும் முறை',
       'How do I add a product?': 'பொருளை எப்படிச் சேர்ப்பது?',
       'How do I track my order?': 'ஆர்டரை எப்படிக் கண்காணிப்பது?',
       'How do I update stock?': 'இருப்பை எப்படிப் புதுப்பிப்பது?',
@@ -316,19 +308,18 @@ const Map<String, String> taStrings = <String, String>{
       'Order Summary': 'ஆர்டர் சுருக்கம்',
       'Orders & delivery': 'ஆர்டர்கள் மற்றும் விநியோகம்',
       'Other / Manual entry': 'மற்றவை / கைமுறையாக உள்ளிடவும்',
-      'Out for delivery': 'விநியோகத்திற்குப் புறப்பட்டது',
       'Out of stock': 'இருப்பு இல்லை',
       'PAN Card': 'PAN அட்டை',
       'PDF document': 'PDF ஆவணம்',
       'Pan Card': 'PAN அட்டை',
-      'Personal details saved': 'தனிப்பட்ட விவரங்கள் சேமிக்கப்பட்டன',
+      'Personal details saved.': 'தனிப்பட்ட விவரங்கள் சேமிக்கப்பட்டன',
       'Phone number': 'தொலைபேசி எண்',
       'Preview product': 'பொருளின் முன்னோட்டம்',
-      'Prices shown are at time of purchase':
+      'Prices shown are at the time of purchase':
           'வாங்கிய நேரத்தில் இருந்த விலைகளே காட்டப்படுகின்றன',
       'Primary': 'முதன்மை',
-      'Product Details': 'பொருள் விவரங்கள்',
-      'Product deleted': 'பொருள் நீக்கப்பட்டது',
+      'Product details': 'பொருள் விவரங்கள்',
+      'Product deleted.': 'பொருள் நீக்கப்பட்டது',
       'Products & stock': 'பொருட்கள் மற்றும் இருப்பு',
       'Profile Completion': 'சுயவிவர நிறைவு',
       'Publish the product': 'பொருளை வெளியிடவும்',
@@ -344,7 +335,7 @@ const Map<String, String> taStrings = <String, String>{
       'Report the delay': 'தாமதத்தைப் புகாரளிக்கவும்',
       'Restaurant Supplier': 'உணவக விநியோகஸ்தர்',
       'Retry': 'மீண்டும் முயலவும்',
-      'Review & Ratings': 'கருத்துகள் மற்றும் மதிப்பீடுகள்',
+      'Reviews & Ratings': 'கருத்துகள் மற்றும் மதிப்பீடுகள்',
       'Reviews': 'கருத்துகள்',
       'STEP 01': 'படி 01',
       'STEP 02': 'படி 02',
@@ -352,12 +343,12 @@ const Map<String, String> taStrings = <String, String>{
       'STEP 04': 'படி 04',
       'Save': 'சேமிக்கவும்',
       'Save changes': 'மாற்றங்களைச் சேமிக்கவும்',
-      'Search vegetables...': 'காய்கறிகளைத் தேடவும்...',
+      'Search products...': 'காய்கறிகளைத் தேடவும்...',
       'Select a star rating first.':
           'முதலில் நட்சத்திர மதிப்பீட்டைத் தேர்வுசெய்யவும்.',
       'Select bank': 'வங்கியைத் தேர்வுசெய்யவும்',
       'Select document': 'ஆவணத்தைத் தேர்வுசெய்யவும்',
-      'Select it Manually': 'கைமுறையாகத் தேர்வுசெய்யவும்',
+      'Select it manually': 'கைமுறையாகத் தேர்வுசெய்யவும்',
       'Select the order': 'ஆர்டரைத் தேர்வுசெய்யவும்',
       'Select your bank': 'வங்கியைத் தேர்வுசெய்யவும்',
       'Select your bank.': 'உங்கள் வங்கியைத் தேர்வுசெய்யவும்.',
@@ -371,7 +362,7 @@ const Map<String, String> taStrings = <String, String>{
       'Still need help?': 'இன்னும் உதவி தேவையா?',
       'Stock help': 'இருப்பு உதவி',
       'Submit': 'சமர்ப்பிக்கவும்',
-      'Tap Track order': 'ஆர்டரைக் கண்காணி என்பதைத் தட்டவும்',
+      'Follow the status': 'ஆர்டரைக் கண்காணி என்பதைத் தட்டவும்',
       'Tell us about': 'இதைப் பற்றி எங்களிடம் சொல்லுங்கள்',
       'To receive your earnings': 'உங்கள் வருவாயைப் பெற',
       'Total Amount': 'மொத்தத் தொகை',
@@ -387,7 +378,6 @@ const Map<String, String> taStrings = <String, String>{
       'Under review': 'பரிசீலனையில் உள்ளது',
       'Upload Aadhaar and PAN documents to continue.':
           'தொடர ஆதார் மற்றும் PAN ஆவணங்களைப் பதிவேற்றவும்.',
-      'Use my current Location': 'எனது தற்போதைய இருப்பிடத்தைப் பயன்படுத்தவும்',
       'Vegetables': 'காய்கறிகள்',
       'Verification Details': 'சரிபார்ப்பு விவரங்கள்',
       'Verified': 'சரிபார்க்கப்பட்டது',
@@ -403,7 +393,7 @@ const Map<String, String> taStrings = <String, String>{
       'What if my order is delayed?': 'எனது ஆர்டர் தாமதமானால் என்ன செய்வது?',
       'What to do': 'செய்ய வேண்டியவை',
       'What you grow': 'நீங்கள் பயிரிடுபவை',
-      'While the order is Packed': 'ஆர்டர் பொதி செய்யப்பட்டிருக்கும் வரை',
+      'While the order is Pending or Accepted': 'ஆர்டர் பொதி செய்யப்பட்டிருக்கும் வரை',
       'Wholesaler': 'மொத்த விற்பனையாளர்',
       'Why is my product not visible?': 'எனது பொருள் ஏன் தெரியவில்லை?',
       'Withdraw': 'பணம் எடுக்கவும்',
@@ -459,7 +449,7 @@ const Map<String, String> taStrings = <String, String>{
       'Basic Information': 'அடிப்படைத் தகவல்',
       'Call me': 'என்னை அழைக்கவும்',
       'Category': 'வகை',
-      'Choose how you want to sell.':
+      'Choose how buyers receive their orders.':
           'எப்படி விற்க விரும்புகிறீர்கள் என்பதைத் தேர்வுசெய்யவும்.',
       'Clear search': 'தேடலை அழிக்கவும்',
       'Completed': 'முடிந்தது',
@@ -478,11 +468,11 @@ const Map<String, String> taStrings = <String, String>{
       'Drag the map to adjust': 'வரைபடத்தை நகர்த்தவும்',
       'Edit basics': 'அடிப்படைத் தகவலைத் திருத்தவும்',
       'Enter Available Quantity': 'கிடைக்கும் அளவை உள்ளிடவும்',
-      'Failed to save product. Please try again.':
+      'Failed to save the product. Please try again.':
           'பொருளைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.',
       'Founded': 'தொடங்கப்பட்டது',
-      'From our Farms.': 'எங்கள் பண்ணைகளிலிருந்து.',
-      'Go back to order': 'ஆர்டருக்குத் திரும்பவும்',
+      'From our Farms': 'எங்கள் பண்ணைகளிலிருந்து.',
+      'Go back to orders': 'ஆர்டருக்குத் திரும்பவும்',
       'Help buyers know more about your product.':
           'உங்கள் பொருளைப் பற்றி வாங்குபவர்கள் மேலும் அறிய உதவுங்கள்.',
       'How should we reach you?': 'உங்களை எப்படித் தொடர்புகொள்வது?',
@@ -502,8 +492,8 @@ const Map<String, String> taStrings = <String, String>{
       'Price per unit': 'அலகு விலை',
       'Product': 'பொருள்',
       'Product Description': 'பொருளின் விளக்கம்',
-      'Product Name': 'பொருளின் பெயர்',
-      'Product Photos': 'பொருளின் படங்கள்',
+      'Product name': 'பொருளின் பெயர்',
+      'Product photos': 'பொருளின் படங்கள்',
       'Product Status': 'பொருளின் நிலை',
       'Ready': 'தயார்',
       'Request failed.': 'கோரிக்கை தோல்வியடைந்தது.',
@@ -515,7 +505,7 @@ const Map<String, String> taStrings = <String, String>{
       'Set your price and available quantity':
           'விலையையும் கிடைக்கும் அளவையும் அமைக்கவும்',
       'Share': 'பகிரவும்',
-      'Since 2022, Premium Organic': '2022 முதல் உயர்தர இயற்கை விளைபொருட்கள்',
+      'Premium Organic since 2022': '2022 முதல் உயர்தர இயற்கை விளைபொருட்கள்',
       'Support': 'ஆதரவு',
       'Tamil Nadu, India': 'தமிழ்நாடு, இந்தியா',
       'Tell us about your product':
@@ -537,7 +527,6 @@ const Map<String, String> taStrings = <String, String>{
       'What is this about?': 'இது எதைப் பற்றியது?',
       'WhatsApp': 'WhatsApp',
       'Yearly': 'ஆண்டுதோறும்',
-      'You delivery to the buyer': 'நீங்கள் வாங்குபவருக்கு வழங்குவீர்கள்',
       'Your first buyers are on their way':
           'உங்கள் முதல் வாங்குபவர்கள் விரைவில் வருவார்கள்',
       'Your location': 'உங்கள் இருப்பிடம்',
@@ -594,7 +583,7 @@ const Map<String, String> taStrings = <String, String>{
       'Antigua and Barbuda': 'ஆன்டிகுவா மற்றும் பார்புடா',
       'Arabic': 'அரபு',
       'Arun Raj': 'அருண் ராஜ்',
-      'Ask the buyer for the 4-digit code shown in their app only when they arrive.': 'வாங்குபவர் வந்த பிறகு மட்டுமே, அவருடைய செயலியில் உள்ள 4 இலக்கக் குறியீட்டைக் கேளுங்கள்.',
+      'Only ask the buyer for the 4-digit code shown in their app when they arrive.': 'வாங்குபவர் வந்த பிறகு மட்டுமே, அவருடைய செயலியில் உள்ள 4 இலக்கக் குறியீட்டைக் கேளுங்கள்.',
       'Ask the buyer for their 4-digit code at handover': 'ஆர்டரை ஒப்படைக்கும்போது வாங்குபவரின் 4 இலக்கக் குறியீட்டைக் கேளுங்கள்',
       'Attach Document': 'ஆவணத்தை இணைக்கவும்',
       'Average rating': 'சராசரி மதிப்பீடு',
@@ -615,10 +604,10 @@ const Map<String, String> taStrings = <String, String>{
       'British Virgin Islands': 'பிரிட்டிஷ் விர்ஜின் தீவுகள்',
       'Bucket not found': 'சேமிப்பகப் பகுதி கிடைக்கவில்லை',
       'Burkina Faso': 'புர்கினா பாசோ',
-      'Buyer see a green tick on your profile': 'வாங்குபவர்கள் உங்கள் சுயவிவரத்தில் பச்சை நிறச் சரிக்குறியைப் பார்ப்பார்கள்',
+      'Buyers see a green tick on your profile.': 'வாங்குபவர்கள் உங்கள் சுயவிவரத்தில் பச்சை நிறச் சரிக்குறியைப் பார்ப்பார்கள்',
       'Buyer will pick up the order  from your\nlocation':
           'வாங்குபவர் உங்கள் இடத்திலிருந்து\nஆர்டரைப் பெற்றுச் செல்வார்',
-      'Buyers can noww see it and place orders.':
+      'Buyers can now see it and place orders.':
           'வாங்குபவர்கள் இப்போது இதைப் பார்த்து ஆர்டர் செய்யலாம்.',
       'By continuing, you agree to': 'தொடர்வதன் மூலம் இவற்றை ஏற்கிறீர்கள்',
       'Cabbage and cauliflower were firm and clean.':
@@ -671,7 +660,7 @@ const Map<String, String> taStrings = <String, String>{
       'Could not load products.': 'பொருட்களை ஏற்ற முடியவில்லை.',
       'Could not load wallet transactions.':
           'பணப்பைப் பரிவர்த்தனைகளை ஏற்ற முடியவில்லை.',
-      'Could not load your KYC status. Click the refresh icon to try again.': 'உங்கள் KYC நிலையை ஏற்ற முடியவில்லை. புதுப்பிப்பு ஐகானைத் தட்டி மீண்டும் முயலவும்.',
+      'Could not load your KYC status. Tap the refresh icon to try again.': 'உங்கள் KYC நிலையை ஏற்ற முடியவில்லை. புதுப்பிப்பு ஐகானைத் தட்டி மீண்டும் முயலவும்.',
       'Could not open the device settings from here.':
           'சாதன அமைப்புகளை இங்கிருந்து திறக்க முடியவில்லை.',
       'Could not open the document.': 'ஆவணத்தைத் திறக்க முடியவில்லை.',
@@ -709,9 +698,9 @@ const Map<String, String> taStrings = <String, String>{
       'Could not update the primary account.':
           'முதன்மைக் கணக்கைப் புதுப்பிக்க முடியவில்லை.',
       'Could not update the product.': 'பொருளைப் புதுப்பிக்க முடியவில்லை.',
-      'Could not verify code. Try again.':
+      'Could not verify the code. Try again.':
           'குறியீட்டைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.',
-      'Couldn\'t find this address on the map':
+      'Couldn\'t find this address on the map.':
           'வரைபடத்தில் இந்த முகவரியைக் கண்டறிய முடியவில்லை',
       'Couldn\'t get your location. Please try again.':
           'உங்கள் இருப்பிடத்தைக் கண்டறிய முடியவில்லை. மீண்டும் முயலவும்.',
@@ -795,9 +784,9 @@ const Map<String, String> taStrings = <String, String>{
           'எனது வணிக விவரங்களை எப்படிப் புதுப்பிப்பது?',
       'How do I verify my account?': 'எனது கணக்கை எப்படிச் சரிபார்ப்பது?',
       'How do I withdraw money?': 'எப்படிப் பணம் எடுப்பது?',
-      'How do i accept a new order?': 'புதிய ஆர்டரை எப்படி ஏற்பது?',
-      'How do i get verified?': 'எப்படிச் சரிபார்ப்பைப் பெறுவது?',
-      'How do i update my stock?': 'எனது இருப்பை எப்படிப் புதுப்பிப்பது?',
+      'How do I accept a new order?': 'புதிய ஆர்டரை எப்படி ஏற்பது?',
+      'How do I get verified?': 'எப்படிச் சரிபார்ப்பைப் பெறுவது?',
+      'How do I update my stock?': 'எனது இருப்பை எப்படிப் புதுப்பிப்பது?',
       'ICICI Bank': 'ICICI வங்கி',
       'If an order has passed its delivery window, report it so we can':
           'விநியோக நேரம் கடந்துவிட்டால் எங்களுக்குத் தெரிவிக்கவும்',
@@ -894,8 +883,8 @@ const Map<String, String> taStrings = <String, String>{
           'தொலைபேசி OTP உள்நுழைவை முடித்து மீண்டும் முயலவும்.',
       'Please ensure fresh quality and proper':
           'புதிதாக இருப்பதையும் சரியாகப் பொதி செய்வதையும் உறுதிசெய்யவும்',
-      'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'புதிய விளைபொருட்களைச் சரியாகப் பொதி செய்யவும்.\nஆர்டரைப் பெற்றுச் செல்லத் தயாராக்கும் முன் என்னை அழைக்கவும்.',
-      'Please pack the leaves separately.\nReach before 11 AM.':
+      'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.': 'புதிய விளைபொருட்களைச் சரியாகப் பொதி செய்யவும்.\nஆர்டரைப் பெற்றுச் செல்லத் தயாராக்கும் முன் என்னை அழைக்கவும்.',
+      'Please pack the leaves separately.\nArrive before 11 AM.':
           'இலைகளைத் தனியாகப் பொதி செய்யவும்.\nகாலை 11 மணிக்கு முன் வரவும்.',
       'Please sign in again before uploading documents.':
           'ஆவணங்களைப் பதிவேற்றும் முன் மீண்டும் உள்நுழையவும்.',
@@ -918,7 +907,7 @@ const Map<String, String> taStrings = <String, String>{
       'Ranjith R': 'ரஞ்சித் R',
       'Ravi Menon': 'ரவி மேனன்',
       'Re-upload Document': 'ஆவணத்தை மீண்டும் பதிவேற்றவும்',
-      'Re-upload rejected documents to continue verification':
+      'Re-upload rejected documents to continue verification.':
           'சரிபார்ப்பைத் தொடர நிராகரிக்கப்பட்ட ஆவணங்களை மீண்டும் பதிவேற்றவும்',
       'Re-verification': 'மறுசரிபார்ப்பு',
       'Refresh KYC status': 'KYC நிலையைப் புதுப்பிக்கவும்',
@@ -946,7 +935,7 @@ const Map<String, String> taStrings = <String, String>{
           'பதில்களைத் தேடுங்கள் அல்லது எங்கள் குழுவுடன் பேசுங்கள்.',
       'Search for Network': 'பிணையத்தைத் தேடவும்',
       'Seller update': 'விற்பனையாளர் புதுப்பிப்பு',
-      'Serving both businesses and consumers with reliable organic.': 'வணிகங்களுக்கும் நுகர்வோருக்கும் நம்பகமான இயற்கை விளைபொருட்களை வழங்குகிறோம்.',
+      'Serving both businesses and consumers with reliable organic produce.': 'வணிகங்களுக்கும் நுகர்வோருக்கும் நம்பகமான இயற்கை விளைபொருட்களை வழங்குகிறோம்.',
       'Set your location to help us':
           'எங்களுக்கு உதவ உங்கள் இருப்பிடத்தை அமைக்கவும்',
       'Sierra Leone': 'சியாரா லியோன்',
@@ -974,11 +963,11 @@ const Map<String, String> taStrings = <String, String>{
       'Suresh Kumar': 'சுரேஷ் குமார்',
       'Sweet corn was tender and the order was ready on time.': 'இனிப்புச் சோளம் மென்மையாக இருந்தது. ஆர்டர் நேரத்துக்குத் தயாராக இருந்தது.',
       'Tamil': 'தமிழ்',
-      'Tap Edit, update the available quantity and save your changes.': 'திருத்து என்பதைத் தட்டி, கிடைக்கும் அளவைப் புதுப்பித்து மாற்றங்களைச் சேமிக்கவும்.',
+      'Tap Edit product, update the available quantity and save your changes.': 'திருத்து என்பதைத் தட்டி, கிடைக்கும் அளவைப் புதுப்பித்து மாற்றங்களைச் சேமிக்கவும்.',
       'Tap Orders in the bottom bar to see your active and completed': 'செயலில் உள்ள மற்றும் முடிந்த ஆர்டர்களைப் பார்க்க கீழ்ப் பட்டியில் ஆர்டர்கள் என்பதைத் தட்டவும்',
       'Tap Products in the bottom bar, then tap the + button to start': 'புதிய பட்டியலைத் தொடங்க கீழ்ப் பட்டியில் பொருட்கள் என்பதைத் தட்டி + பொத்தானை அழுத்தவும்',
       'Tap Report issue on the order and tell us what happened. Add a': 'ஆர்டரில் சிக்கலைப் புகாரளி என்பதைத் தட்டி என்ன நடந்தது என்று சொல்லுங்கள்',
-      'Tap Save. Your product goes live and buyers can start ordering.': 'சேமி என்பதைத் தட்டவும். உங்கள் பொருள் வெளியிடப்பட்டதும் வாங்குபவர்கள் ஆர்டர் செய்யலாம்.',
+      'Tap Continue. Your product goes live and buyers can start ordering.': 'சேமி என்பதைத் தட்டவும். உங்கள் பொருள் வெளியிடப்பட்டதும் வாங்குபவர்கள் ஆர்டர் செய்யலாம்.',
       'Tap Withdraw, enter the amount and choose your bank account.': 'பணம் எடு என்பதைத் தட்டி, தொகையை உள்ளிட்டு உங்கள் வங்கிக் கணக்கைத் தேர்வுசெய்யவும்.',
       'Tell us what went wrong': 'என்ன சிக்கல் என்பதை எங்களிடம் சொல்லுங்கள்',
       'The cartons were well labelled, made counting easy.':
@@ -1052,11 +1041,10 @@ const Map<String, String> taStrings = <String, String>{
           'வாங்குபவர் உங்கள் இடத்துக்கு வரக்\nகாத்திருக்கிறோம்',
       'Waiting for the delivery partner to arrive\nat your location':
           'விநியோகப் பங்குதாரர் உங்கள் இடத்துக்கு வரக்\nகாத்திருக்கிறோம்',
-      'We connect TamilNadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'தமிழ்நாட்டின் சிறந்த இயற்கை விவசாயிகளை உலகெங்கும் உள்ள\nவணிகங்களுடனும் நுகர்வோருடனும் இணைக்கிறோம்.',
+      'We connect Tamil Nadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'தமிழ்நாட்டின் சிறந்த இயற்கை விவசாயிகளை உலகெங்கும் உள்ள\nவணிகங்களுடனும் நுகர்வோருடனும் இணைக்கிறோம்.',
       'We follow sustainable farming practices to grow nutritious,': 'சத்தான விளைபொருட்களை வளர்க்க நிலையான விவசாய முறைகளைப் பின்பற்றுகிறோம்,',
       'When the count reaches zero, the product is marked Out of stock': 'அளவு பூஜ்ஜியத்தை எட்டும்போது பொருள் இருப்பு இல்லை எனக் குறிக்கப்படும்',
       'When will I get paid?': 'எனக்கு எப்போது பணம் கிடைக்கும்?',
-      'When will i get my money?': 'எனக்கு எப்போது பணம் கிடைக்கும்?',
       'Why is my withdrawal pending?':
           'பணம் எடுக்கும் கோரிக்கை ஏன் நிலுவையில் உள்ளது?',
       'Why was my verification rejected?':
@@ -1072,7 +1060,7 @@ const Map<String, String> taStrings = <String, String>{
       'You do not have permission to view this document.':
           'இந்த ஆவணத்தைப் பார்க்க உங்களுக்கு அனுமதி இல்லை.',
       'Your\n/// location': 'உங்கள்\n/// இருப்பிடம்',
-      'Your documents are being reviewed':
+      'Your documents are being reviewed.':
           'உங்கள் ஆவணங்கள் பரிசீலிக்கப்படுகின்றன',
       'Your documents are encrypted and only used': 'உங்கள் ஆவணங்கள் குறியாக்கம் செய்யப்பட்டு குறிப்பிட்ட நோக்கத்துக்கு மட்டுமே பயன்படுத்தப்படும்',
       'Your documents are encrypted and only used\nto verify your identity': 'உங்கள் ஆவணங்கள் குறியாக்கம் செய்யப்பட்டு உங்கள் அடையாளத்தைச்\nசரிபார்க்க மட்டுமே பயன்படுத்தப்படும்',
@@ -1168,21 +1156,21 @@ const Map<String, String> taStrings = <String, String>{
       'the review status.': 'பரிசீலனை நிலையை நாங்கள் சரிபார்ப்போம்.',
       'trace it.': 'அந்தப் பரிவர்த்தனையை நாங்கள் கண்டறிவோம்.',
       'waiting for review.': 'பரிசீலனைக்காகக் காத்திருக்கும்போது.',
-      'You can follow every order from the moment it is packed until it reaches the buyer.': 'ஒவ்வொரு ஆர்டரையும் பொதி செய்ததிலிருந்து வாங்குபவரிடம் சேரும் வரை கண்காணிக்கலாம்.',
+      'You can follow every order from the moment it is accepted until it is completed.': 'ஒவ்வொரு ஆர்டரையும் பொதி செய்ததிலிருந்து வாங்குபவரிடம் சேரும் வரை கண்காணிக்கலாம்.',
       'Tap Orders in the bottom bar to see your active and completed orders.': 'செயலில் உள்ள மற்றும் முடிந்த ஆர்டர்களைப் பார்க்க கீழ்ப் பட்டியில் ஆர்டர்கள் என்பதைத் தட்டவும்.',
       'Choose the order you want to follow. The latest status is shown on its card.': 'கண்காணிக்க வேண்டிய ஆர்டரைத் தேர்வுசெய்யவும். அதன் சமீபத்திய நிலை ஆர்டர் அட்டையில் காட்டப்படும்.',
-      'The status moves from Packed to Out for delivery and then Delivered. You get a notification at every step.': 'நிலை முதலில் பொதி செய்யப்பட்டது என்றும், பிறகு விநியோகத்திற்குப் புறப்பட்டது என்றும், இறுதியில் வழங்கப்பட்டது என்றும் மாறும். ஒவ்வொரு கட்டத்திலும் அறிவிப்பு வரும்.',
+      'The order status moves from Pending to Accepted, then Confirmed, and finally Completed. You get a notification at every step.': 'நிலை முதலில் பொதி செய்யப்பட்டது என்றும், பிறகு விநியோகத்திற்குப் புறப்பட்டது என்றும், இறுதியில் வழங்கப்பட்டது என்றும் மாறும். ஒவ்வொரு கட்டத்திலும் அறிவிப்பு வரும்.',
       'Orders can be cancelled only before they are picked up by the delivery partner.': 'விநியோகப் பங்குதாரர் ஆர்டரைப் பெற்றுச் செல்வதற்கு முன் மட்டுமே அதை ரத்துசெய்ய முடியும்.',
-      'Open My Orders, select the order and tap Cancel. Choose a reason and confirm the cancellation.': 'எனது ஆர்டர்களைத் திறந்து, ஆர்டரைத் தேர்வுசெய்து ரத்துசெய் என்பதைத் தட்டவும். காரணத்தைத் தேர்வுசெய்து உறுதிசெய்யவும்.',
+      'Open My Orders, select the order and tap Reject order. Choose a reason and confirm the rejection.': 'எனது ஆர்டர்களைத் திறந்து, ஆர்டரைத் தேர்வுசெய்து ரத்துசெய் என்பதைத் தட்டவும். காரணத்தைத் தேர்வுசெய்து உறுதிசெய்யவும்.',
       'Cancellation is no longer available. Contact support and we will help you with a return or refund.': 'இனி ஆர்டரை ரத்துசெய்ய முடியாது. ஆதரவுக் குழுவைத் தொடர்புகொண்டால் பொருளைத் திருப்பித் தரவோ பணத்தைத் திரும்பப் பெறவோ உதவுவோம்.',
       'Approved refunds return to your wallet within 3 to 5 working days.': 'அங்கீகரிக்கப்பட்ட பணத்திருப்புத் தொகை 3 முதல் 5 வேலை நாட்களுக்குள் உங்கள் பணப்பையில் சேரும்.',
       'If an order has passed its delivery window, report it so we can check with the delivery partner.': 'விநியோக நேரம் கடந்துவிட்டால் புகாரளிக்கவும். நாங்கள் விநியோகப் பங்குதாரரிடம் விசாரிப்போம்.',
       'Open My Orders and confirm the expected delivery time. Traffic or weather can cause short delays.': 'எனது ஆர்டர்களைத் திறந்து எதிர்பார்க்கப்படும் விநியோக நேரத்தைப் பார்க்கவும். போக்குவரத்து நெரிசல் அல்லது வானிலையால் சிறிது தாமதமாகலாம்.',
-      'Tap Report issue on the order and tell us what happened. Add a photo if it helps.': 'ஆர்டரில் சிக்கலைப் புகாரளி என்பதைத் தட்டி என்ன நடந்தது என்று சொல்லுங்கள். உதவியாக இருந்தால் படத்தையும் சேர்க்கவும்.',
+      'Open Help & Support from your Profile, tap Report a problem, and tell us what happened. Add a photo if it helps.': 'ஆர்டரில் சிக்கலைப் புகாரளி என்பதைத் தட்டி என்ன நடந்தது என்று சொல்லுங்கள். உதவியாக இருந்தால் படத்தையும் சேர்க்கவும்.',
       'Our team contacts the delivery partner and updates you within 24 hours. Follow the case from the order details.': 'எங்கள் குழு விநியோகப் பங்குதாரரைத் தொடர்புகொண்டு 24 மணிநேரத்திற்குள் தகவல் தெரிவிக்கும். ஆர்டர் விவரங்களில் புகாரின் நிலையைக் காணலாம்.',
       'A product may be hidden if it is incomplete, out of stock or waiting for review.': 'விவரங்கள் முழுமையடையவில்லை, இருப்பு இல்லை அல்லது பரிசீலனைக்காகக் காத்திருந்தால் பொருள் மறைக்கப்படலாம்.',
       'Add your product once and it stays available to buyers until you change it.': 'பொருளை ஒருமுறை சேர்க்கவும். நீங்கள் மாற்றும் வரை அது வாங்குபவர்களுக்குக் கிடைக்கும்.',
-      'Enter the name, category, price, unit and available stock. Add a clear photo.': 'பெயர், வகை, விலை, அலகு மற்றும் கிடைக்கும் இருப்பை உள்ளிடவும். தெளிவான படத்தைச் சேர்க்கவும்.',
+      'Enter the name, category, price, unit and available quantity. Add a clear photo.': 'பெயர், வகை, விலை, அலகு மற்றும் கிடைக்கும் இருப்பை உள்ளிடவும். தெளிவான படத்தைச் சேர்க்கவும்.',
       'If everything looks correct, contact support so we can check the review status.': 'எல்லாம் சரியாக இருந்தால் ஆதரவுக் குழுவைத் தொடர்புகொள்ளவும். பரிசீலனை நிலையைச் சரிபார்ப்போம்.',
       'Keep stock counts accurate so buyers do not order items you cannot deliver.': 'உங்களால் வழங்க முடியாத பொருட்களை வாங்குபவர்கள் ஆர்டர் செய்யாமல் இருக்க இருப்பைத் துல்லியமாக வைத்திருக்கவும்.',
       'Missing photos, price or category can keep a product hidden. Fill every required field.': 'படங்கள், விலை அல்லது வகை இல்லாவிட்டால் பொருள் மறைக்கப்படலாம். கட்டாயப் புலங்கள் அனைத்தையும் நிரப்பவும்.',
@@ -1233,7 +1221,7 @@ const Map<String, String> taStrings = <String, String>{
       'of': 'இல்',
       'Ready to Publish': 'வெளியிடத் தயார்',
       'Let\'s grow together.\nSell fresh. Reach further.': 'ஒன்றாக வளர்வோம்.\nபுதிய விளைபொருட்களை விற்று அதிக வாடிக்கையாளர்களை அடைவோம்.',
-      'Move the map if the pin isn’t exact, Buyers use this to find you.': 'குறி தவறான இடத்தில் இருந்தால் வரைபடத்தை நகர்த்தவும். இதன் மூலம் வாங்குபவர்கள் உங்களைக் கண்டறிவார்கள்.',
+      'Move the map if the pin isn’t exact. Buyers use this to find you.': 'குறி தவறான இடத்தில் இருந்தால் வரைபடத்தை நகர்த்தவும். இதன் மூலம் வாங்குபவர்கள் உங்களைக் கண்டறிவார்கள்.',
       'Tell us about your business': 'உங்கள் வணிகம் பற்றிச் சொல்லுங்கள்',
       'e.g. 48': 'எ.கா. 48',
       'Fruits': 'பழங்கள்',
@@ -1257,7 +1245,7 @@ const Map<String, String> taStrings = <String, String>{
       'Contact': 'தொடர்பு',
       '100% Organic Products': '100% இயற்கை விளைபொருட்கள்',
       'Import & Export': 'இறக்குமதி மற்றும் ஏற்றுமதி',
-      'Full-scale import and export operations for organic vegetables, fruits, spices, grains.': 'இயற்கைக் காய்கறிகள், பழங்கள், மசாலாப் பொருட்கள் மற்றும் தானியங்களுக்கான முழுமையான இறக்குமதி மற்றும் ஏற்றுமதிச் சேவைகள்.',
+      'Full-scale import and export operations for organic vegetables, fruits, spices and grains.': 'இயற்கைக் காய்கறிகள், பழங்கள், மசாலாப் பொருட்கள் மற்றும் தானியங்களுக்கான முழுமையான இறக்குமதி மற்றும் ஏற்றுமதிச் சேவைகள்.',
       'B2B & B2C Supply': 'வணிகங்களுக்கும் நுகர்வோருக்கும் விநியோகம்',
       'Bulk & Retail': 'மொத்தம் மற்றும் சில்லறை',
       'PHONE': 'தொலைபேசி',
@@ -1267,7 +1255,7 @@ const Map<String, String> taStrings = <String, String>{
       'HQ': 'தலைமை அலுவலகம்',
       'MAIL': 'மின்னஞ்சல்',
       'to your Table.': 'உங்கள் உணவு மேசைக்கு.',
-      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.': 'சத்தான, ரசாயனமற்ற விளைபொருட்களை வளர்க்க நிலையான விவசாய முறைகளைப் பின்பற்றுகிறோம்.\nஎங்கள் விளைபொருட்களை கவனமாக அறுவடை செய்கிறோம்.\nஅதனால் அவற்றின் இயற்கையான நன்மைகள் பாதுகாக்கப்படுகின்றன.',
+      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.': 'சத்தான, ரசாயனமற்ற விளைபொருட்களை வளர்க்க நிலையான விவசாய முறைகளைப் பின்பற்றுகிறோம்.\nஎங்கள் விளைபொருட்களை கவனமாக அறுவடை செய்கிறோம்.\nஅதனால் அவற்றின் இயற்கையான நன்மைகள் பாதுகாக்கப்படுகின்றன.',
       'quality you': 'நீங்கள் நம்பக்கூடிய',
       'can rely on.': 'தரம்.',
       'No image': 'படம் இல்லை',
@@ -1284,4 +1272,14 @@ const Map<String, String> taStrings = <String, String>{
   'Enter a valid mobile number': 'சரியான மொபைல் எண்ணை உள்ளிடவும்',
   'Enter a valid {digits}-digit mobile number.': 'சரியான {digits} இலக்க மொபைல் எண்ணை உள்ளிடவும்.',
   'Your account doesn\'t exist. Please sign up first.': 'உங்கள் கணக்கு இல்லை. முதலில் பதிவு செய்யவும்.',
+      'Review': 'கருத்துகள்',
+      'review': 'கருத்துகள்',
+      'item': 'பொருள்',
+      'active order': 'செயலில் உள்ள ஆர்டர்கள்',
+      'order completed': 'ஆர்டர் முடிந்தது',
+      'orders completed': 'ஆர்டர் முடிந்தது',
+      '{amount} earned from {count} order':
+          '{count} ஆர்டர்களிலிருந்து {amount} வருவாய்',
+      'phone': 'தொலைபேசி',
+      'email': 'மின்னஞ்சல்',
 };

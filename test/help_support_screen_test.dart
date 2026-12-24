@@ -27,12 +27,12 @@ void main() {
 
     expect(find.text('Support Online'), findsOneWidget);
     expect(find.text('Browse Topics'), findsOneWidget);
-    expect(find.text('View All'), findsOneWidget);
+    expect(find.text('View all'), findsOneWidget);
     expect(find.text('Orders & Delivery'), findsOneWidget);
     expect(find.text('Products & Stock'), findsOneWidget);
-    expect(find.text('Payments & Wallet'), findsOneWidget);
+    expect(find.text('Payments & wallet'), findsOneWidget);
     expect(find.text('Account & Verification'), findsOneWidget);
-    expect(find.text('Report a Problem'), findsOneWidget);
+    expect(find.text('Report a problem'), findsOneWidget);
     expect(find.text('Need more help?'), findsOneWidget);
     expect(find.text('Raise a Ticket'), findsOneWidget);
 
@@ -52,17 +52,17 @@ void main() {
       (tester) async {
     await pumpHelp(tester);
 
-    expect(find.text('When will i get my money?'), findsNothing);
+    expect(find.text('When will I get paid?'), findsNothing);
 
     await tester.tap(find.byKey(const Key('help-tab-questions')));
     await tester.pumpAndSettle();
-    expect(find.text('When will i get my money?'), findsOneWidget);
+    expect(find.text('When will I get paid?'), findsOneWidget);
     expect(find.text('Orders & Delivery'), findsNothing);
 
     await tester.tap(find.byKey(const Key('help-tab-tickets')));
     await tester.pumpAndSettle();
     expect(find.text('Payout delayed'), findsOneWidget);
-    expect(find.text('When will i get my money?'), findsNothing);
+    expect(find.text('When will I get paid?'), findsNothing);
 
     await tester.tap(find.byKey(const Key('help-tab-topics')));
     await tester.pumpAndSettle();
@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Results'), findsOneWidget);
-    expect(find.text('How do i update my stock?'), findsOneWidget);
+    expect(find.text('How do I update my stock?'), findsOneWidget);
     expect(find.text('Orders & Delivery'), findsNothing);
 
     await tester.enterText(
@@ -100,7 +100,7 @@ void main() {
   testWidgets('the Call Us and WhatsApp buttons are live', (tester) async {
     await pumpHelp(tester);
 
-    expect(find.textContaining('9AM'), findsOneWidget);
+    expect(find.textContaining('9 AM'), findsOneWidget);
     expect(find.text('Quick Support'), findsOneWidget);
 
     await tester.tap(find.text('Call Us'));
@@ -191,6 +191,6 @@ void main() {
 
     expect(find.text('Ticket Details'), findsOneWidget);
     expect(find.text('Status: Pending'), findsOneWidget);
-    expect(find.text('#HS-2026, 3Mar'), findsOneWidget);
+    expect(find.text('#HS-2026, 3 Mar'), findsOneWidget);
   });
 }

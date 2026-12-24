@@ -148,7 +148,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save changes'));
     await tester.pump();
 
     // The edited place reaches both halves of the store, so Address &

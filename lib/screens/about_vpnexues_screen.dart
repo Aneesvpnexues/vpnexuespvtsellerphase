@@ -163,7 +163,7 @@ class _HeroCard extends StatelessWidget {
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
-                      AppStrings.trOf(context, 'Since 2022, Premium Organic'),
+                      AppStrings.trOf(context, 'Premium Organic since 2022'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -207,7 +207,7 @@ class _HeroCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              AppStrings.trOf(context, "We connect TamilNadu's finest organic farmers with businesses\nand consumers worldwide."),
+              AppStrings.trOf(context, "We connect Tamil Nadu's finest organic farmers with businesses\nand consumers worldwide."),
               softWrap: true,
               style: const TextStyle(
                 fontFamily: 'Inter',
@@ -494,7 +494,7 @@ class _ServicesPanel extends StatelessWidget {
           _ServiceRow(
             icon: Icons.language,
             title: AppStrings.trOf(context, '100% Organic Products'),
-            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic.'),
+            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic produce.'),
             tag: AppStrings.trOf(context, '100% Pure'),
           ),
           const SizedBox(height: 13.5),
@@ -503,7 +503,7 @@ class _ServicesPanel extends StatelessWidget {
           _ServiceRow(
             icon: Icons.eco_outlined,
             title: AppStrings.trOf(context, 'Import & Export'),
-            body: AppStrings.trOf(context, 'Full-scale import and export operations for organic vegetables, fruits, spices, grains.'),
+            body: AppStrings.trOf(context, 'Full-scale import and export operations for organic vegetables, fruits, spices and grains.'),
             tag: AppStrings.trOf(context, 'Global'),
           ),
           const SizedBox(height: 13.5),
@@ -512,7 +512,7 @@ class _ServicesPanel extends StatelessWidget {
           _ServiceRow(
             icon: Icons.storefront_outlined,
             title: AppStrings.trOf(context, 'B2B & B2C Supply'),
-            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic.'),
+            body: AppStrings.trOf(context, 'Serving both businesses and consumers with reliable organic produce.'),
             tag: AppStrings.trOf(context, 'Bulk & Retail'),
           ),
         ],
@@ -670,14 +670,14 @@ class _ContactPanel extends StatelessWidget {
           _ContactRow(
             icon: Icons.mail_outline,
             label: AppStrings.trOf(context, 'MAIL'),
-            value: 'Support@vpnexues.com',
+            value: 'support@vpnexues.com',
             action: AppStrings.trOf(context, 'Email'),
             actionIcon: Icons.mail_outlined,
             onPressed: () {
               Clipboard.setData(
-                const ClipboardData(text: 'Support@vpnexues.com'),
+                const ClipboardData(text: 'support@vpnexues.com'),
               );
-              _launch('mailto:Support@vpnexues.com');
+              _launch('mailto:support@vpnexues.com');
             },
           ),
           const SizedBox(height: 12),
@@ -843,7 +843,7 @@ class _FarmsPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                AppStrings.trOf(context, 'From our Farms.'),
+                AppStrings.trOf(context, 'From our Farms'),
                 style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 23,
@@ -912,7 +912,7 @@ class _FarmsPanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            AppStrings.trOf(context, 'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.'),
+            AppStrings.trOf(context, 'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.'),
             softWrap: true,
             style: const TextStyle(
               fontFamily: 'Inter',

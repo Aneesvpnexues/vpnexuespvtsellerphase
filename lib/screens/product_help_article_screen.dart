@@ -31,15 +31,15 @@ class AddProductHelpScreen extends StatelessWidget {
           title: AppStrings.trOf(context, 'Add the details'),
           body: AppStrings.trOf(
             context,
-            'Enter the name, category, price, unit and available stock. Add '
-                'a clear photo.',
+            'Enter the name, category, price, unit and available quantity. '
+                'Add a clear photo.',
           ),
         ),
         HelpArticleSection(
           title: AppStrings.trOf(context, 'Publish the product'),
           body: AppStrings.trOf(
             context,
-            'Tap Save. Your product goes live and buyers can start ordering.',
+            'Tap Continue. Your product goes live and buyers can start ordering.',
           ),
         ),
       ],
@@ -74,7 +74,7 @@ class UpdateStockHelpScreen extends StatelessWidget {
           title: AppStrings.trOf(context, 'Edit the stock'),
           body: AppStrings.trOf(
             context,
-            'Tap Edit, update the available quantity and save your changes.',
+            'Tap Edit product, update the available quantity and save your changes.',
           ),
         ),
         HelpArticleSection(

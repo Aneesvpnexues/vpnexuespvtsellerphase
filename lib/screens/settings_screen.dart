@@ -426,7 +426,7 @@ class _AppInfoCard extends StatelessWidget {
             rowKey: const Key('settings-about'),
             icon: Icons.info_outline_rounded,
             title: AppStrings.trOf(context, 'About VP NEXUES'),
-            subtitle: AppStrings.trOf(context, 'version 1.0'),
+            subtitle: AppStrings.trOf(context, 'Version 1.0'),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -517,7 +517,7 @@ class _LogoutCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      AppStrings.trOf(context, 'Sign out from your account'),
+                      AppStrings.trOf(context, 'Sign out of your account'),
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w400,

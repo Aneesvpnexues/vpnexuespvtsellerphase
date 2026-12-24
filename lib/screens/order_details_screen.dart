@@ -646,7 +646,7 @@ class OrderDetail {
         ),
       ],
       expectedPickupDate: '',
-      buyerNote: 'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.',
+      buyerNote: 'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.',
     ),
     OrderDetail(
       orderId: '#NX4581',
@@ -672,7 +672,7 @@ class OrderDetail {
         ),
       ],
       expectedPickupDate: '',
-      buyerNote: 'Please pack the leaves separately.\nReach before 11 AM.',
+      buyerNote: 'Please pack the leaves separately.\nArrive before 11 AM.',
     ),
     OrderDetail(
       orderId: '#NX4580',
@@ -954,7 +954,7 @@ class _SegmentTabs extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(28)),
         border: Border.all(color: const Color(0x14000000)),
       ),
-      child: Row(children: [tab('Pickup', pickup), tab('Delivery', !pickup)]),
+      child: Row(children: [tab('Buyer Pickup', pickup), tab('Delivery', !pickup)]),
     );
   }
 }
@@ -980,7 +980,7 @@ String _heroCaption(OrderStatus status) => switch (status) {
 };
 
 String _statusPillLabel(OrderStatus status) => switch (status) {
-  OrderStatus.pending => 'Active',
+  OrderStatus.pending => 'Pending',
   OrderStatus.accepted => 'Accepted',
   OrderStatus.confirmed => 'Confirmed',
   OrderStatus.delivered => 'Completed',
@@ -2249,7 +2249,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            AppStrings.trOf(context, 'Prices shown are at time of purchase'),
+            AppStrings.trOf(context, 'Prices shown are at the time of purchase'),
             softWrap: true,
             style: AppTextStyles.orderRowLabel.copyWith(
               fontSize: 10,

@@ -186,7 +186,7 @@ void initState() {
       avatarUrl: _avatarUrl,
     );
     if (!mounted) return;
-    _showMessage(AppStrings.trOf(context, 'Personal details saved'));
+    _showMessage(AppStrings.trOf(context, 'Personal details saved.'));
 
     // Return to Profile page after saving (guard against duplicate pops).
     final ModalRoute<dynamic>? route = ModalRoute.of(context);

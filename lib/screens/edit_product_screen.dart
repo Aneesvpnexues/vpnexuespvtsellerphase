@@ -366,7 +366,7 @@ class _CoverCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  AppStrings.trOf(context, 'Product Photos'),
+                  AppStrings.trOf(context, 'Product photos'),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -389,7 +389,7 @@ class _CoverCard extends StatelessWidget {
                   ),
                   child: Text(
                     picking
-                        ? AppStrings.trOf(context, 'Loading...')
+                        ? AppStrings.trOf(context, 'Opening...')
                         : AppStrings.trOf(context, 'Add photo'),
                     style: const TextStyle(
                       fontSize: 11,
@@ -581,7 +581,7 @@ class _FormCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Product Details',
+            'Product details',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -589,12 +589,12 @@ class _FormCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _label('Product Name'),
+          _label('Product name'),
           const SizedBox(height: 8),
           _textField(
             nameController,
             fieldKey: const ValueKey('edit-product-name'),
-            hint: 'e.g. Fresh Tomato',
+            hint: 'e.g. Fresh Tomatoes',
           ),
           const SizedBox(height: 16),
           _label('Category'),

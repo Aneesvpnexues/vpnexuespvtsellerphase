@@ -123,7 +123,7 @@ void main() {
     // --- Round 1: keep the starter trio, confirm with Done. ---
     await pumpFarm(tester);
 
-    await tester.tap(find.text('Edit Crops'));
+    await tester.tap(find.text('Edit crops'));
     await tester.pump();
     expect(find.text('Done'), findsOneWidget);
 
@@ -146,7 +146,7 @@ void main() {
         <String>['Tomatoes', 'Spinach', 'Carrots']);
 
     // --- Round 2: remove Spinach, add Onions, save with Done. ---
-    await tester.tap(find.text('Edit Crops'));
+    await tester.tap(find.text('Edit crops'));
     await tester.pump();
 
     // The delete icon only exists in edit mode on a selected chip.
@@ -225,9 +225,9 @@ void main() {
     expect(SellerProfileStore.instance.crops,
         SellerProfileStore.defaultCrops);
 
-    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.ensureVisible(find.text('Save changes'));
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save changes'));
     await tester.pump();
 
     // The success message follows a save that really ran.
@@ -285,6 +285,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Business & Farm'), findsOneWidget);
     expect(find.text('What you grow'), findsOneWidget);
-    expect(find.text('Edit Crops'), findsOneWidget);
+    expect(find.text('Edit crops'), findsOneWidget);
   });
 }

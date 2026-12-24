@@ -17,7 +17,7 @@ const Map<String, String> mlStrings = <String, String>{
     'Full transaction history': '?????? ?????? ???????',
     'No items were added to this order.': '? ?????? ???????????? ??????????????.',
     'Uploaded document': '???????? ????? ???',
-    'Loading...': '???? ??????????...',
+    'Opening...': '???? ??????????...',
     'Could not read that image. Try another.': '? ?????? ????????? ??????????. ????????? ??????????.',
     'Enter a product name.': '???????????????? ???? ?????.',
     'Enter a valid price greater than 0.': '0-??????? ?????? ??????? ??? ?????.',
@@ -35,7 +35,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Stock alerts': 'സ്റ്റോക്ക് അലേർട്ടുകൾ',
       'When a product is running low': 'ഒരു ഉൽപ്പന്നം കുറയുമ്പോൾ',
       'About VP NEXUES': 'VP NEXUES എന്നതിനെക്കുറിച്ച്',
-      'version 1.0': 'പതിപ്പ് 1.0',
+      'Version 1.0': 'പതിപ്പ് 1.0',
       'Log out': 'ലോഗ് ഔട്ട്',
       'Home': 'ഹോം',
       'Products': 'ഉൽപ്പന്നങ്ങൾ',
@@ -61,15 +61,14 @@ const Map<String, String> mlStrings = <String, String>{
       'Select time period': 'കാലയളവ് തിരഞ്ഞെടുക്കുക',
       'All': 'എല്ലാം',
       'Active': 'സജീവം',
-      'Out of Stock': 'സ്റ്റോക്കില്ല',
       'Draft': 'കരട്',
       'Try another filter or search': 'മറ്റൊരു ഫിൽട്ടറോ തിരച്ചിലോ പരീക്ഷിക്കുക',
       'Your listings will appear here':
           'നിങ്ങളുടെ ഉൽപ്പന്ന ലിസ്റ്റിംഗുകൾ ഇവിടെ കാണാം',
       'Publish': 'പ്രസിദ്ധീകരിക്കുക',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'ഉൽപ്പന്നം പ്രസിദ്ധീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
-      'Product published': 'ഉൽപ്പന്നം പ്രസിദ്ധീകരിച്ചു',
+      'Product published.': 'ഉൽപ്പന്നം പ്രസിദ്ധീകരിച്ചു',
       'Reach more customers and \ngrow your farm business.': 'കൂടുതൽ ഉപഭോക്താക്കളിലേക്ക് എത്തുക.\nനിങ്ങളുടെ കാർഷിക ബിസിനസ് വളർത്തുക.',
       'Today': 'ഇന്ന്',
       'This week': 'ഈ ആഴ്ച',
@@ -81,7 +80,6 @@ const Map<String, String> mlStrings = <String, String>{
       'Oldest first': 'പഴയത് ആദ്യം',
       'Price: high to low': 'വില: ഉയർന്നതിൽ നിന്ന് കുറഞ്ഞതിലേക്ക്',
       'Price: low to high': 'വില: കുറഞ്ഞതിൽ നിന്ന് ഉയർന്നതിലേക്ക്',
-      'Total Order': 'മൊത്തം ഓർഡറുകൾ',
       'Personal Details': 'വ്യക്തിഗത വിവരങ്ങൾ',
       'Name, phone, email': 'പേര്, ഫോൺ, ഇമെയിൽ',
       'Business & Farm': 'ബിസിനസും കൃഷിയിടവും',
@@ -101,7 +99,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Please select a product category.': 'ഉൽപ്പന്ന വിഭാഗം തിരഞ്ഞെടുക്കുക.',
       'Please enter a valid price greater than 0.':
           'പൂജ്യത്തേക്കാൾ വലിയ സാധുവായ വില നൽകുക.',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'സജീവ ഉൽപ്പന്നങ്ങളുടെ അളവ് പൂജ്യത്തേക്കാൾ കൂടുതലായിരിക്കണം.',
       'Product added successfully!': 'ഉൽപ്പന്നം ചേർത്തു!',
       'Continue': 'തുടരുക',
@@ -121,7 +119,6 @@ const Map<String, String> mlStrings = <String, String>{
       'Let\u2019s grow together.\nSell fresh. Reach further.': 'നമുക്ക് ഒരുമിച്ച് വളരാം.\nപുതുതായി വിൽക്കുക. കൂടുതൽ ദൂരം എത്തുക.',
       'Welcome back': 'വീണ്ടും സ്വാഗതം',
       'Enter your phone number to proceed': 'തുടരാൻ നിങ്ങളുടെ ഫോൺ നമ്പർ നൽകുക',
-      'Phone Number': 'ഫോൺ നമ്പർ',
       'Mobile number': 'മൊബൈൽ നമ്പർ',
       'Send OTP': 'OTP അയയ്ക്കുക',
       'By continuing, you agree to ': 'തുടരുന്നതിലൂടെ, നിങ്ങൾ സമ്മതിക്കുന്നു ',
@@ -135,10 +132,10 @@ const Map<String, String> mlStrings = <String, String>{
       'New code sent.': 'പുതിയ കോഡ് അയച്ചു.',
       'Enter OTP': 'OTP നൽകുക',
       'We\u2019ve sent a 6-digit code to': '6 അക്ക കോഡ് അയച്ച നമ്പർ',
-      'Resent OTP in 00:': 'OTP വീണ്ടും അയയ്ക്കാൻ 00:',
+      'Resend OTP in 00:': 'OTP വീണ്ടും അയയ്ക്കാൻ 00:',
       'Resend OTP': 'OTP വീണ്ടും അയയ്ക്കുക',
       'Verify': 'സ്ഥിരീകരിക്കുക',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'അനുയോജ്യരായ വാങ്ങുന്നവരെയും\nഡെലിവറി മാർഗങ്ങളെയും കണ്ടെത്താൻ\nനിങ്ങളുടെ സ്ഥലം സജ്ജീകരിക്കുക.',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'അനുയോജ്യരായ വാങ്ങുന്നവരെയും\nഡെലിവറി മാർഗങ്ങളെയും കണ്ടെത്താൻ\nനിങ്ങളുടെ സ്ഥലം സജ്ജീകരിക്കുക.',
       'active orders': 'സജീവ ഓർഡറുകൾ',
       'No active orders right now': 'ഇപ്പോൾ സജീവ ഓർഡറുകളില്ല',
       'You have {count} active orders. Review and accept to keep your business growing.': 'നിങ്ങൾക്ക് {count} സജീവ ഓർഡറുകളുണ്ട്. ബിസിനസ് വളർത്താൻ അവ പരിശോധിച്ച് സ്വീകരിക്കുക.',
@@ -166,13 +163,10 @@ const Map<String, String> mlStrings = <String, String>{
       'TIN Certificate': 'TIN ???????????????',
 
       'Account': 'അക്കൗണ്ട്',
-      'Account Holder Name': 'അക്കൗണ്ട് ഉടമയുടെ പേര്',
       'Account Number': 'അക്കൗണ്ട് നമ്പർ',
       'Account holder': 'അക്കൗണ്ട് ഉടമ',
       'Account number': 'അക്കൗണ്ട് നമ്പർ',
       'Add': 'ചേർക്കുക',
-      'Add Products': 'ഉൽപ്പന്നങ്ങൾ ചേർക്കുക',
-      'Add another bank account': 'മറ്റൊരു ബാങ്ക് അക്കൗണ്ട് ചേർക്കുക',
       'Enter the account details below to receive payouts.':
           'പണം ലഭിക്കാൻ താഴെ ബാങ്ക് അക്കൗണ്ട് വിവരങ്ങൾ നൽകുക.',
       'Add another product': 'മറ്റൊരു ഉൽപ്പന്നം ചേർക്കുക',
@@ -192,8 +186,8 @@ const Map<String, String> mlStrings = <String, String>{
       'Balance, withdrawals': 'ബാലൻസ്, പണം പിൻവലിക്കൽ',
       'Bank Account': 'ബാങ്ക് അക്കൗണ്ട്',
       'Bank account': 'ബാങ്ക് അക്കൗണ്ട്',
-      'Bank account added successfully': 'ബാങ്ക് അക്കൗണ്ട് ചേർത്തു',
-      'Bank account removed successfully': 'ബാങ്ക് അക്കൗണ്ട് നീക്കി',
+      'Bank account added successfully.': 'ബാങ്ക് അക്കൗണ്ട് ചേർത്തു',
+      'Bank account removed successfully.': 'ബാങ്ക് അക്കൗണ്ട് നീക്കി',
       'Business': 'ബിസിനസ്',
       'Business / Farm Name': 'ബിസിനസ് / കൃഷിയിടത്തിന്റെ പേര്',
       'Business Address': 'ബിസിനസ് വിലാസം',
@@ -239,13 +233,12 @@ const Map<String, String> mlStrings = <String, String>{
       'Delivery help': 'ഡെലിവറി സഹായം',
       'Documents': 'രേഖകൾ',
       'Done': 'പൂർത്തിയായി',
-      'Edit Crops': 'വിളകൾ തിരുത്തുക',
-      'Edit Product': 'ഉൽപ്പന്നം തിരുത്തുക',
+      'Edit crops': 'വിളകൾ തിരുത്തുക',
       'Edit product': 'ഉൽപ്പന്നം തിരുത്തുക',
       'Edit the stock': 'സ്റ്റോക്ക് തിരുത്തുക',
       'Email': 'ഇമെയിൽ',
-      'Enter 11-digit code': '11 അക്ക കോഡ് നൽകുക',
-      'Enter Business name': 'ബിസിനസിന്റെ പേര് നൽകുക',
+      'Enter 11-character IFSC code': '11 അക്ക കോഡ് നൽകുക',
+      'Enter business name': 'ബിസിനസിന്റെ പേര് നൽകുക',
       'Enter a valid 11-character IFSC code.':
           'സാധുവായ 11 പ്രതീക IFSC കോഡ് നൽകുക.',
       'Enter a valid email address.': 'സാധുവായ ഇമെയിൽ വിലാസം നൽകുക.',
@@ -257,9 +250,8 @@ const Map<String, String> mlStrings = <String, String>{
       'Enter your account number.': 'അക്കൗണ്ട് നമ്പർ നൽകുക.',
       'Enter your bank name': 'ബാങ്കിന്റെ പേര് നൽകുക',
       'Enter your bank name.': 'ബാങ്കിന്റെ പേര് നൽകുക.',
-      'Enter your full address....': 'പൂർണ്ണ വിലാസം നൽകുക…',
+      'Enter your full address': 'പൂർണ്ണ വിലാസം നൽകുക…',
       'Enter your full name.': 'നിങ്ങളുടെ മുഴുവൻ പേര് നൽകുക.',
-      'Enter your name..': 'നിങ്ങളുടെ പേര് നൽകുക…',
       'Expected Pickup Date': 'പ്രതീക്ഷിക്കുന്ന പിക്കപ്പ് തീയതി',
       'FPO / Group': '\u0d15\u0d7c\u0d37\u0d15 \u0d38\u0d02\u0d18\u0d02',
       'Failed to save avatar. Please try again.':
@@ -268,13 +260,13 @@ const Map<String, String> mlStrings = <String, String>{
       'Farm Ownership Certificate': 'കൃഷിയിട ഉടമസ്ഥാവകാശ സർട്ടിഫിക്കറ്റ്',
       'Farm Size': 'കൃഷിയിടത്തിന്റെ വിസ്തീർണ്ണം',
       'Farmer': 'കർഷകൻ',
-      'Fill Your Bank Details': 'ബാങ്ക് വിവരങ്ങൾ പൂരിപ്പിക്കുക',
+      'Fill your bank details': 'ബാങ്ക് വിവരങ്ങൾ പൂരിപ്പിക്കുക',
       'Fresh Tomatoes': 'പുതിയ തക്കാളി',
       'Fresh Tomatoes is live!': 'പുതിയ തക്കാളി വിൽപ്പനയ്ക്ക് ലഭ്യമാണ്!',
       'Full Name': 'മുഴുവൻ പേര്',
       'Help & Support': 'സഹായവും പിന്തുണയും',
       'Help center': 'സഹായ കേന്ദ്രം',
-      'How buyers get orders': 'വാങ്ങുന്നവർക്ക് ഓർഡർ ലഭിക്കുന്ന വിധം',
+      'How buyers get their orders': 'വാങ്ങുന്നവർക്ക് ഓർഡർ ലഭിക്കുന്ന വിധം',
       'How do I add a product?': 'എങ്ങനെ ഉൽപ്പന്നം ചേർക്കാം?',
       'How do I track my order?': 'എന്റെ ഓർഡർ എങ്ങനെ ട്രാക്ക് ചെയ്യാം?',
       'How do I update stock?': 'സ്റ്റോക്ക് എങ്ങനെ പുതുക്കാം?',
@@ -308,19 +300,18 @@ const Map<String, String> mlStrings = <String, String>{
       'Order Summary': 'ഓർഡർ സംഗ്രഹം',
       'Orders & delivery': 'ഓർഡറുകളും ഡെലിവറിയും',
       'Other / Manual entry': 'മറ്റുള്ളവ / നേരിട്ട് നൽകുക',
-      'Out for delivery': 'ഡെലിവറിക്കായി പുറപ്പെട്ടു',
       'Out of stock': 'സ്റ്റോക്കില്ല',
       'PAN Card': 'PAN കാർഡ്',
       'PDF document': 'PDF രേഖ',
       'Pan Card': 'PAN കാർഡ്',
-      'Personal details saved': 'വ്യക്തിഗത വിവരങ്ങൾ സൂക്ഷിച്ചു',
+      'Personal details saved.': 'വ്യക്തിഗത വിവരങ്ങൾ സൂക്ഷിച്ചു',
       'Phone number': 'ഫോൺ നമ്പർ',
       'Preview product': 'ഉൽപ്പന്നത്തിന്റെ പ്രിവ്യൂ',
-      'Prices shown are at time of purchase':
+      'Prices shown are at the time of purchase':
           'വാങ്ങിയ സമയത്തെ വിലകളാണ് കാണിക്കുന്നത്',
       'Primary': 'പ്രാഥമികം',
-      'Product Details': 'ഉൽപ്പന്ന വിവരങ്ങൾ',
-      'Product deleted': 'ഉൽപ്പന്നം ഇല്ലാതാക്കി',
+      'Product details': 'ഉൽപ്പന്ന വിവരങ്ങൾ',
+      'Product deleted.': 'ഉൽപ്പന്നം ഇല്ലാതാക്കി',
       'Products & stock': 'ഉൽപ്പന്നങ്ങളും സ്റ്റോക്കും',
       'Profile Completion': 'പ്രൊഫൈൽ പൂർത്തീകരണം',
       'Publish the product': 'ഉൽപ്പന്നം പ്രസിദ്ധീകരിക്കുക',
@@ -336,7 +327,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Report the delay': 'കാലതാമസം റിപ്പോർട്ട് ചെയ്യുക',
       'Restaurant Supplier': 'റെസ്റ്റോറന്റ് വിതരണക്കാരൻ',
       'Retry': 'വീണ്ടും ശ്രമിക്കുക',
-      'Review & Ratings': 'അവലോകനങ്ങളും റേറ്റിംഗുകളും',
+      'Reviews & Ratings': 'അവലോകനങ്ങളും റേറ്റിംഗുകളും',
       'Reviews': 'അവലോകനങ്ങൾ',
       'STEP 01': 'ഘട്ടം 01',
       'STEP 02': 'ഘട്ടം 02',
@@ -344,11 +335,11 @@ const Map<String, String> mlStrings = <String, String>{
       'STEP 04': 'ഘട്ടം 04',
       'Save': 'സൂക്ഷിക്കുക',
       'Save changes': 'മാറ്റങ്ങൾ സൂക്ഷിക്കുക',
-      'Search vegetables...': 'പച്ചക്കറികൾ തിരയുക…',
+      'Search products...': 'പച്ചക്കറികൾ തിരയുക…',
       'Select a star rating first.': 'ആദ്യം സ്റ്റാർ റേറ്റിംഗ് തിരഞ്ഞെടുക്കുക.',
       'Select bank': 'ബാങ്ക് തിരഞ്ഞെടുക്കുക',
       'Select document': 'രേഖ തിരഞ്ഞെടുക്കുക',
-      'Select it Manually': 'നേരിട്ട് തിരഞ്ഞെടുക്കുക',
+      'Select it manually': 'നേരിട്ട് തിരഞ്ഞെടുക്കുക',
       'Select the order': 'ഓർഡർ തിരഞ്ഞെടുക്കുക',
       'Select your bank': 'നിങ്ങളുടെ ബാങ്ക് തിരഞ്ഞെടുക്കുക',
       'Select your bank.': 'നിങ്ങളുടെ ബാങ്ക് തിരഞ്ഞെടുക്കുക.',
@@ -362,7 +353,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Still need help?': 'ഇനിയും സഹായം വേണോ?',
       'Stock help': 'സ്റ്റോക്ക് സഹായം',
       'Submit': 'സമർപ്പിക്കുക',
-      'Tap Track order': 'ഓർഡർ ട്രാക്ക് ചെയ്യുക എന്നതിൽ ടാപ്പ് ചെയ്യുക',
+      'Follow the status': 'ഓർഡർ ട്രാക്ക് ചെയ്യുക എന്നതിൽ ടാപ്പ് ചെയ്യുക',
       'Tell us about': 'ഇതിനെക്കുറിച്ച് ഞങ്ങളോട് പറയുക',
       'To receive your earnings': 'നിങ്ങളുടെ വരുമാനം ലഭിക്കാൻ',
       'Total Amount': 'ആകെ തുക',
@@ -378,7 +369,6 @@ const Map<String, String> mlStrings = <String, String>{
       'Under review': 'പരിശോധനയിലാണ്',
       'Upload Aadhaar and PAN documents to continue.':
           'തുടരാൻ ആധാർ, PAN രേഖകൾ അപ്‌ലോഡ് ചെയ്യുക.',
-      'Use my current Location': 'എന്റെ നിലവിലെ സ്ഥലം ഉപയോഗിക്കുക',
       'Vegetables': 'പച്ചക്കറികൾ',
       'Verification Details': 'പരിശോധനാ വിവരങ്ങൾ',
       'Verified': 'സ്ഥിരീകരിച്ചു',
@@ -393,7 +383,7 @@ const Map<String, String> mlStrings = <String, String>{
       'What if my order is delayed?': 'എന്റെ ഓർഡർ വൈകിയാൽ എന്തുചെയ്യണം?',
       'What to do': 'ചെയ്യേണ്ടത്',
       'What you grow': 'നിങ്ങൾ കൃഷി ചെയ്യുന്ന വിളകൾ',
-      'While the order is Packed': 'ഓർഡർ പാക്ക് ചെയ്തിരിക്കുമ്പോൾ',
+      'While the order is Pending or Accepted': 'ഓർഡർ പാക്ക് ചെയ്തിരിക്കുമ്പോൾ',
       'Wholesaler': 'മൊത്തവ്യാപാരി',
       'Why is my product not visible?':
           'എന്റെ ഉൽപ്പന്നം കാണാത്തത് എന്തുകൊണ്ട്?',
@@ -451,7 +441,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Basic Information': 'അടിസ്ഥാന വിവരങ്ങൾ',
       'Call me': 'എന്നെ വിളിക്കുക',
       'Category': 'വിഭാഗം',
-      'Choose how you want to sell.': 'എങ്ങനെ വിൽക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.',
+      'Choose how buyers receive their orders.': 'എങ്ങനെ വിൽക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.',
       'Clear search': 'തിരച്ചിൽ മായ്ക്കുക',
       'Completed': 'പൂർത്തിയായി',
       'Closed': 'അടച്ചു',
@@ -470,11 +460,11 @@ const Map<String, String> mlStrings = <String, String>{
       'Drag the map to adjust': 'സ്ഥലം ക്രമീകരിക്കാൻ മാപ്പ് വലിക്കുക',
       'Edit basics': 'അടിസ്ഥാന വിവരങ്ങൾ തിരുത്തുക',
       'Enter Available Quantity': 'ലഭ്യമായ അളവ് നൽകുക',
-      'Failed to save product. Please try again.':
+      'Failed to save the product. Please try again.':
           'ഉൽപ്പന്നം സൂക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
       'Founded': 'സ്ഥാപിതം',
-      'From our Farms.': 'ഞങ്ങളുടെ കൃഷിയിടങ്ങളിൽ നിന്ന്.',
-      'Go back to order': 'ഓർഡറിലേക്ക് മടങ്ങുക',
+      'From our Farms': 'ഞങ്ങളുടെ കൃഷിയിടങ്ങളിൽ നിന്ന്.',
+      'Go back to orders': 'ഓർഡറിലേക്ക് മടങ്ങുക',
       'Help buyers know more about your product.': 'ഉൽപ്പന്നത്തെക്കുറിച്ച് കൂടുതൽ മനസ്സിലാക്കാൻ വാങ്ങുന്നവരെ സഹായിക്കുക.',
       'How should we reach you?': 'ഞങ്ങൾ എങ്ങനെ ബന്ധപ്പെടണം?',
       'Is this your location?': 'ഇതാണോ നിങ്ങളുടെ സ്ഥലം?',
@@ -493,8 +483,8 @@ const Map<String, String> mlStrings = <String, String>{
       'Price per unit': 'യൂണിറ്റ് വില',
       'Product': 'ഉൽപ്പന്നം',
       'Product Description': 'ഉൽപ്പന്ന വിവരണം',
-      'Product Name': 'ഉൽപ്പന്നത്തിന്റെ പേര്',
-      'Product Photos': 'ഉൽപ്പന്ന ഫോട്ടോകൾ',
+      'Product name': 'ഉൽപ്പന്നത്തിന്റെ പേര്',
+      'Product photos': 'ഉൽപ്പന്ന ഫോട്ടോകൾ',
       'Product Status': 'ഉൽപ്പന്ന നില',
       'Ready': 'തയ്യാറാണ്',
       'Request failed.': 'അഭ്യർത്ഥന പരാജയപ്പെട്ടു.',
@@ -506,7 +496,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Set your price and available quantity':
           'വിലയും ലഭ്യമായ അളവും സജ്ജീകരിക്കുക',
       'Share': 'പങ്കിടുക',
-      'Since 2022, Premium Organic': '2022 മുതൽ മികച്ച ജൈവ ഉൽപ്പന്നങ്ങൾ',
+      'Premium Organic since 2022': '2022 മുതൽ മികച്ച ജൈവ ഉൽപ്പന്നങ്ങൾ',
       'Support': 'പിന്തുണ',
       'Tamil Nadu, India': 'തമിഴ്‌നാട്, ഇന്ത്യ',
       'Tell us about your product': 'നിങ്ങളുടെ ഉൽപ്പന്നത്തെക്കുറിച്ച് പറയുക',
@@ -526,7 +516,6 @@ const Map<String, String> mlStrings = <String, String>{
       'What is this about?': 'ഇത് എന്തിനെക്കുറിച്ചാണ്?',
       'WhatsApp': 'WhatsApp',
       'Yearly': 'വർഷംതോറും',
-      'You delivery to the buyer': 'നിങ്ങൾ വാങ്ങുന്നയാൾക്ക് വിതരണം ചെയ്യും',
       'Your first buyers are on their way':
           'നിങ്ങളുടെ ആദ്യ വാങ്ങുന്നവർ ഉടൻ എത്തും',
       'Your location': 'നിങ്ങളുടെ സ്ഥലം',
@@ -554,7 +543,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Antigua and Barbuda': 'ആന്റിഗ്വയും ബാർബുഡയും',
       'Arabic': 'അറബി',
       'Arun Raj': 'അരുൺ രാജ്',
-      'Ask the buyer for the 4-digit code shown in their app only when they arrive.': 'വാങ്ങുന്നയാൾ എത്തിയ ശേഷം മാത്രം അവരുടെ ആപ്പിൽ കാണുന്ന 4 അക്ക കോഡ് ചോദിക്കുക.',
+      'Only ask the buyer for the 4-digit code shown in their app when they arrive.': 'വാങ്ങുന്നയാൾ എത്തിയ ശേഷം മാത്രം അവരുടെ ആപ്പിൽ കാണുന്ന 4 അക്ക കോഡ് ചോദിക്കുക.',
       'Ask the buyer for their 4-digit code at handover':
           'ഓർഡർ കൈമാറുമ്പോൾ വാങ്ങുന്നയാളുടെ 4 അക്ക കോഡ് ചോദിക്കുക',
       'Attach Document': 'രേഖ അറ്റാച്ച് ചെയ്യുക',
@@ -576,11 +565,11 @@ const Map<String, String> mlStrings = <String, String>{
       'British Virgin Islands': 'ബ്രിട്ടീഷ് വിർജിൻ ദ്വീപുകൾ',
       'Bucket not found': 'സ്റ്റോറേജ് ബക്കറ്റ് കണ്ടെത്തിയില്ല',
       'Burkina Faso': 'ബുർക്കിന ഫാസോ',
-      'Buyer see a green tick on your profile':
+      'Buyers see a green tick on your profile.':
           'നിങ്ങളുടെ പ്രൊഫൈലിൽ വാങ്ങുന്നവർ പച്ച ടിക്ക് കാണും',
       'Buyer will pick up the order  from your\nlocation':
           'വാങ്ങുന്നയാൾ നിങ്ങളുടെ സ്ഥലത്ത് നിന്ന്\nഓർഡർ ഏറ്റെടുക്കും',
-      'Buyers can noww see it and place orders.':
+      'Buyers can now see it and place orders.':
           'വാങ്ങുന്നവർക്ക് ഇനി ഇത് കാണാനും ഓർഡർ ചെയ്യാനും കഴിയും.',
       'By continuing, you agree to': 'തുടരുന്നതിലൂടെ നിങ്ങൾ അംഗീകരിക്കുന്നു',
       'Cabbage and cauliflower were firm and clean.':
@@ -638,7 +627,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Could not load products.': 'ഉൽപ്പന്നങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.',
       'Could not load wallet transactions.':
           'വാലറ്റ് ഇടപാടുകൾ ലോഡ് ചെയ്യാനായില്ല.',
-      'Could not load your KYC status. Click the refresh icon to try again.': 'KYC നില ലോഡ് ചെയ്യാനായില്ല. റിഫ്രഷ് ഐക്കൺ അമർത്തി വീണ്ടും ശ്രമിക്കുക.',
+      'Could not load your KYC status. Tap the refresh icon to try again.': 'KYC നില ലോഡ് ചെയ്യാനായില്ല. റിഫ്രഷ് ഐക്കൺ അമർത്തി വീണ്ടും ശ്രമിക്കുക.',
       'Could not open the device settings from here.':
           'ഇവിടെ നിന്ന് ഉപകരണ ക്രമീകരണം തുറക്കാനായില്ല.',
       'Could not open the document.': 'രേഖ തുറക്കാനായില്ല.',
@@ -673,9 +662,9 @@ const Map<String, String> mlStrings = <String, String>{
       'Could not update the primary account.':
           'പ്രാഥമിക അക്കൗണ്ട് പുതുക്കാനായില്ല.',
       'Could not update the product.': 'ഉൽപ്പന്നം പുതുക്കാനായില്ല.',
-      'Could not verify code. Try again.':
+      'Could not verify the code. Try again.':
           'കോഡ് പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
-      'Couldn\'t find this address on the map':
+      'Couldn\'t find this address on the map.':
           'മാപ്പിൽ ഈ വിലാസം കണ്ടെത്താനായില്ല',
       'Couldn\'t get your location. Please try again.':
           'നിങ്ങളുടെ സ്ഥലം കണ്ടെത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
@@ -759,9 +748,9 @@ const Map<String, String> mlStrings = <String, String>{
           'ബിസിനസ് വിവരങ്ങൾ എങ്ങനെ പുതുക്കാം?',
       'How do I verify my account?': 'അക്കൗണ്ട് എങ്ങനെ സ്ഥിരീകരിക്കാം?',
       'How do I withdraw money?': 'പണം എങ്ങനെ പിൻവലിക്കാം?',
-      'How do i accept a new order?': 'പുതിയ ഓർഡർ എങ്ങനെ സ്വീകരിക്കാം?',
-      'How do i get verified?': 'എങ്ങനെ സ്ഥിരീകരണം നേടാം?',
-      'How do i update my stock?': 'സ്റ്റോക്ക് എങ്ങനെ പുതുക്കാം?',
+      'How do I accept a new order?': 'പുതിയ ഓർഡർ എങ്ങനെ സ്വീകരിക്കാം?',
+      'How do I get verified?': 'എങ്ങനെ സ്ഥിരീകരണം നേടാം?',
+      'How do I update my stock?': 'സ്റ്റോക്ക് എങ്ങനെ പുതുക്കാം?',
       'ICICI Bank': 'ICICI ബാങ്ക്',
       'If an order has passed its delivery window, report it so we can':
           'ഡെലിവറി സമയപരിധി കഴിഞ്ഞാൽ ഞങ്ങളെ അറിയിക്കുക',
@@ -862,8 +851,8 @@ const Map<String, String> mlStrings = <String, String>{
           'ഫോൺ OTP ലോഗിൻ പൂർത്തിയാക്കി വീണ്ടും ശ്രമിക്കുക.',
       'Please ensure fresh quality and proper':
           'ഉൽപ്പന്നം പുതുമയുള്ളതും ശരിയായി പാക്ക് ചെയ്തതുമാണെന്ന് ഉറപ്പാക്കുക',
-      'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'പുതിയ ഉൽപ്പന്നങ്ങൾ നന്നായി\nപാക്ക് ചെയ്യുക. പിക്കപ്പിന് തയ്യാറാക്കുന്നതിന് മുമ്പ് എന്നെ വിളിക്കുക.',
-      'Please pack the leaves separately.\nReach before 11 AM.':
+      'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.': 'പുതിയ ഉൽപ്പന്നങ്ങൾ നന്നായി\nപാക്ക് ചെയ്യുക. പിക്കപ്പിന് തയ്യാറാക്കുന്നതിന് മുമ്പ് എന്നെ വിളിക്കുക.',
+      'Please pack the leaves separately.\nArrive before 11 AM.':
           'ഇലകൾ വേർതിരിച്ച് പാക്ക് ചെയ്യുക.\nരാവിലെ 11-ന് മുമ്പ് എത്തുക.',
       'Please sign in again before uploading documents.':
           'രേഖകൾ അപ്‌ലോഡ് ചെയ്യുന്നതിന് മുമ്പ് വീണ്ടും ലോഗിൻ ചെയ്യുക.',
@@ -886,7 +875,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Ranjith R': 'രഞ്ജിത് R',
       'Ravi Menon': 'രവി മേനോൻ',
       'Re-upload Document': 'രേഖ വീണ്ടും അപ്‌ലോഡ് ചെയ്യുക',
-      'Re-upload rejected documents to continue verification':
+      'Re-upload rejected documents to continue verification.':
           'പരിശോധന തുടരാൻ നിരസിച്ച രേഖകൾ വീണ്ടും അപ്‌ലോഡ് ചെയ്യുക',
       'Re-verification': 'പുനഃപരിശോധന',
       'Refresh KYC status': 'KYC നില പുതുക്കുക',
@@ -912,7 +901,7 @@ const Map<String, String> mlStrings = <String, String>{
           'ഉത്തരങ്ങൾ തിരയുക അല്ലെങ്കിൽ ഞങ്ങളുടെ ടീമുമായി സംസാരിക്കുക.',
       'Search for Network': 'നെറ്റ്‌വർക്ക് തിരയുക',
       'Seller update': 'വിൽപ്പനക്കാരന്റെ പുതുക്കൽ',
-      'Serving both businesses and consumers with reliable organic.': 'ബിസിനസുകൾക്കും ഉപഭോക്താക്കൾക്കും വിശ്വസിക്കാവുന്ന ജൈവ ഉൽപ്പന്നങ്ങൾ നൽകുന്നു.',
+      'Serving both businesses and consumers with reliable organic produce.': 'ബിസിനസുകൾക്കും ഉപഭോക്താക്കൾക്കും വിശ്വസിക്കാവുന്ന ജൈവ ഉൽപ്പന്നങ്ങൾ നൽകുന്നു.',
       'Set your location to help us':
           'ഞങ്ങളെ സഹായിക്കാൻ നിങ്ങളുടെ സ്ഥലം സജ്ജീകരിക്കുക',
       'Sierra Leone': 'സിയറ ലിയോൺ',
@@ -942,13 +931,13 @@ const Map<String, String> mlStrings = <String, String>{
       'Sweet corn was tender and the order was ready on time.':
           'സ്വീറ്റ് കോൺ മൃദുവായിരുന്നു. ഓർഡർ സമയത്ത് തയ്യാറായി.',
       'Tamil': 'തമിഴ്',
-      'Tap Edit, update the available quantity and save your changes.':
+      'Tap Edit product, update the available quantity and save your changes.':
           'തിരുത്തുക അമർത്തി ലഭ്യമായ അളവ് പുതുക്കി മാറ്റങ്ങൾ സൂക്ഷിക്കുക.',
       'Tap Orders in the bottom bar to see your active and completed': 'സജീവവും പൂർത്തിയായതുമായ ഓർഡറുകൾ കാണാൻ താഴെയുള്ള ഓർഡറുകൾ ടാപ്പ് ചെയ്യുക',
       'Tap Products in the bottom bar, then tap the + button to start':
           'താഴെ ഉൽപ്പന്നങ്ങൾ ടാപ്പ് ചെയ്ത ശേഷം ആരംഭിക്കാൻ + അമർത്തുക',
       'Tap Report issue on the order and tell us what happened. Add a': 'ഓർഡറിലെ പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക അമർത്തി സംഭവിച്ചത് പറയുക. ചേർക്കുക',
-      'Tap Save. Your product goes live and buyers can start ordering.': 'സൂക്ഷിക്കുക അമർത്തുക. ഉൽപ്പന്നം പ്രസിദ്ധീകരിച്ചതിനു ശേഷം വാങ്ങുന്നവർക്ക് ഓർഡർ ചെയ്യാം.',
+      'Tap Continue. Your product goes live and buyers can start ordering.': 'സൂക്ഷിക്കുക അമർത്തുക. ഉൽപ്പന്നം പ്രസിദ്ധീകരിച്ചതിനു ശേഷം വാങ്ങുന്നവർക്ക് ഓർഡർ ചെയ്യാം.',
       'Tap Withdraw, enter the amount and choose your bank account.':
           'പിൻവലിക്കുക അമർത്തി തുക നൽകി ബാങ്ക് അക്കൗണ്ട് തിരഞ്ഞെടുക്കുക.',
       'Tell us what went wrong': 'എന്താണ് പ്രശ്നമെന്ന് പറയുക',
@@ -1024,12 +1013,11 @@ const Map<String, String> mlStrings = <String, String>{
           'വാങ്ങുന്നയാൾ നിങ്ങളുടെ സ്ഥലത്ത്\nഎത്താൻ കാത്തിരിക്കുന്നു',
       'Waiting for the delivery partner to arrive\nat your location':
           'ഡെലിവറി പങ്കാളി നിങ്ങളുടെ സ്ഥലത്ത്\nഎത്താൻ കാത്തിരിക്കുന്നു',
-      'We connect TamilNadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'തമിഴ്‌നാട്ടിലെ മികച്ച ജൈവ കർഷകരെ ലോകമെമ്പാടുമുള്ള\nബിസിനസുകളുമായും ഉപഭോക്താക്കളുമായും ഞങ്ങൾ ബന്ധിപ്പിക്കുന്നു.',
+      'We connect Tamil Nadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'തമിഴ്‌നാട്ടിലെ മികച്ച ജൈവ കർഷകരെ ലോകമെമ്പാടുമുള്ള\nബിസിനസുകളുമായും ഉപഭോക്താക്കളുമായും ഞങ്ങൾ ബന്ധിപ്പിക്കുന്നു.',
       'We follow sustainable farming practices to grow nutritious,': 'പോഷകസമൃദ്ധമായ ഉൽപ്പന്നങ്ങൾ വളർത്താൻ സുസ്ഥിര കൃഷിരീതികൾ പിന്തുടരുന്നു,',
       'When the count reaches zero, the product is marked Out of stock':
           'അളവ് പൂജ്യമായാൽ ഉൽപ്പന്നം സ്റ്റോക്കില്ലെന്ന് അടയാളപ്പെടുത്തും',
       'When will I get paid?': 'എനിക്ക് എപ്പോൾ പണം ലഭിക്കും?',
-      'When will i get my money?': 'എനിക്ക് എപ്പോൾ പണം ലഭിക്കും?',
       'Why is my withdrawal pending?':
           'എന്റെ പിൻവലിക്കൽ എന്തുകൊണ്ട് തീർപ്പായിട്ടില്ല?',
       'Why was my verification rejected?':
@@ -1045,7 +1033,7 @@ const Map<String, String> mlStrings = <String, String>{
       'You do not have permission to view this document.':
           'ഈ രേഖ കാണാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.',
       'Your\n/// location': 'നിങ്ങളുടെ\n/// സ്ഥലം',
-      'Your documents are being reviewed':
+      'Your documents are being reviewed.':
           'നിങ്ങളുടെ രേഖകൾ പരിശോധിച്ചുകൊണ്ടിരിക്കുന്നു',
       'Your documents are encrypted and only used':
           'രേഖകൾ എൻക്രിപ്റ്റ് ചെയ്തിരിക്കുന്നു; ഇവ ഉപയോഗിക്കുന്നത്',
@@ -1150,21 +1138,21 @@ const Map<String, String> mlStrings = <String, String>{
       'the review status.': 'പരിശോധനാ നില ഞങ്ങൾ പരിശോധിക്കും.',
       'trace it.': 'ആ ഇടപാട് ഞങ്ങൾ കണ്ടെത്തും.',
       'waiting for review.': 'പരിശോധനയ്ക്കായി കാത്തിരിക്കുമ്പോൾ.',
-      'You can follow every order from the moment it is packed until it reaches the buyer.': 'പാക്ക് ചെയ്തതുമുതൽ വാങ്ങുന്നയാൾക്ക് ലഭിക്കുന്നതുവരെ ഓരോ ഓർഡറും ട്രാക്ക് ചെയ്യാം.',
+      'You can follow every order from the moment it is accepted until it is completed.': 'പാക്ക് ചെയ്തതുമുതൽ വാങ്ങുന്നയാൾക്ക് ലഭിക്കുന്നതുവരെ ഓരോ ഓർഡറും ട്രാക്ക് ചെയ്യാം.',
       'Tap Orders in the bottom bar to see your active and completed orders.': 'സജീവവും പൂർത്തിയായതുമായ ഓർഡറുകൾ കാണാൻ താഴെയുള്ള ഓർഡറുകൾ ടാപ്പ് ചെയ്യുക.',
       'Choose the order you want to follow. The latest status is shown on its card.': 'ട്രാക്ക് ചെയ്യേണ്ട ഓർഡർ തിരഞ്ഞെടുക്കുക. ഏറ്റവും പുതിയ നില അതിന്റെ കാർഡിൽ കാണാം.',
-      'The status moves from Packed to Out for delivery and then Delivered. You get a notification at every step.': 'നില പാക്ക് ചെയ്തു എന്നതിൽ നിന്ന് ഡെലിവറിക്കായി പുറപ്പെട്ടു എന്നതിലേക്കും പിന്നീട് വിതരണം ചെയ്തു എന്നതിലേക്കും മാറും. ഓരോ ഘട്ടത്തിലും അറിയിപ്പ് ലഭിക്കും.',
+      'The order status moves from Pending to Accepted, then Confirmed, and finally Completed. You get a notification at every step.': 'നില പാക്ക് ചെയ്തു എന്നതിൽ നിന്ന് ഡെലിവറിക്കായി പുറപ്പെട്ടു എന്നതിലേക്കും പിന്നീട് വിതരണം ചെയ്തു എന്നതിലേക്കും മാറും. ഓരോ ഘട്ടത്തിലും അറിയിപ്പ് ലഭിക്കും.',
       'Orders can be cancelled only before they are picked up by the delivery partner.': 'ഡെലിവറി പങ്കാളി ഏറ്റെടുക്കുന്നതിന് മുമ്പ് മാത്രമേ ഓർഡർ റദ്ദാക്കാനാകൂ.',
-      'Open My Orders, select the order and tap Cancel. Choose a reason and confirm the cancellation.': 'എന്റെ ഓർഡറുകൾ തുറന്ന് ഓർഡർ തിരഞ്ഞെടുത്ത് റദ്ദാക്കുക അമർത്തുക. കാരണം തിരഞ്ഞെടുത്ത് സ്ഥിരീകരിക്കുക.',
+      'Open My Orders, select the order and tap Reject order. Choose a reason and confirm the rejection.': 'എന്റെ ഓർഡറുകൾ തുറന്ന് ഓർഡർ തിരഞ്ഞെടുത്ത് റദ്ദാക്കുക അമർത്തുക. കാരണം തിരഞ്ഞെടുത്ത് സ്ഥിരീകരിക്കുക.',
       'Cancellation is no longer available. Contact support and we will help you with a return or refund.': 'ഇനി ഓർഡർ റദ്ദാക്കാനാവില്ല. തിരിച്ചയയ്ക്കാനോ റീഫണ്ട് ലഭിക്കാനോ പിന്തുണാ ടീമുമായി ബന്ധപ്പെടുക.',
       'Approved refunds return to your wallet within 3 to 5 working days.': 'അംഗീകരിച്ച റീഫണ്ട് 3 മുതൽ 5 പ്രവൃത്തി ദിവസത്തിനുള്ളിൽ വാലറ്റിൽ എത്തും.',
       'If an order has passed its delivery window, report it so we can check with the delivery partner.': 'ഡെലിവറി സമയപരിധി കഴിഞ്ഞാൽ റിപ്പോർട്ട് ചെയ്യുക. ഡെലിവറി പങ്കാളിയുമായി പരിശോധിക്കാം.',
       'Open My Orders and confirm the expected delivery time. Traffic or weather can cause short delays.': 'എന്റെ ഓർഡറുകൾ തുറന്ന് പ്രതീക്ഷിക്കുന്ന ഡെലിവറി സമയം പരിശോധിക്കുക. ഗതാഗതക്കുരുക്കോ കാലാവസ്ഥയോ ചെറിയ കാലതാമസമുണ്ടാക്കിയേക്കാം.',
-      'Tap Report issue on the order and tell us what happened. Add a photo if it helps.': 'ഓർഡറിലെ പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക അമർത്തി സംഭവിച്ചത് പറയുക. സഹായകരമാണെങ്കിൽ ഫോട്ടോ ചേർക്കുക.',
+      'Open Help & Support from your Profile, tap Report a problem, and tell us what happened. Add a photo if it helps.': 'ഓർഡറിലെ പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക അമർത്തി സംഭവിച്ചത് പറയുക. സഹായകരമാണെങ്കിൽ ഫോട്ടോ ചേർക്കുക.',
       'Our team contacts the delivery partner and updates you within 24 hours. Follow the case from the order details.': 'ഞങ്ങളുടെ ടീം ഡെലിവറി പങ്കാളിയുമായി ബന്ധപ്പെട്ട് 24 മണിക്കൂറിനുള്ളിൽ നിങ്ങളെ അറിയിക്കും. ഓർഡർ വിവരങ്ങളിൽ പരാതിയുടെ നില നോക്കാം.',
       'A product may be hidden if it is incomplete, out of stock or waiting for review.': 'വിവരങ്ങൾ അപൂർണ്ണമോ സ്റ്റോക്കില്ലാത്തതോ പരിശോധനയിലുള്ളതോ ആണെങ്കിൽ ഉൽപ്പന്നം മറച്ചേക്കാം.',
       'Add your product once and it stays available to buyers until you change it.': 'ഉൽപ്പന്നം ഒരിക്കൽ ചേർത്താൽ നിങ്ങൾ മാറ്റുന്നതുവരെ വാങ്ങുന്നവർക്ക് ലഭ്യമായിരിക്കും.',
-      'Enter the name, category, price, unit and available stock. Add a clear photo.': 'പേര്, വിഭാഗം, വില, യൂണിറ്റ്, ലഭ്യമായ സ്റ്റോക്ക് എന്നിവ നൽകി വ്യക്തമായ ഒരു ഫോട്ടോ ചേർക്കുക.',
+      'Enter the name, category, price, unit and available quantity. Add a clear photo.': 'പേര്, വിഭാഗം, വില, യൂണിറ്റ്, ലഭ്യമായ സ്റ്റോക്ക് എന്നിവ നൽകി വ്യക്തമായ ഒരു ഫോട്ടോ ചേർക്കുക.',
       'If everything looks correct, contact support so we can check the review status.': 'എല്ലാം ശരിയാണെങ്കിൽ പിന്തുണാ ടീമുമായി ബന്ധപ്പെടുക. പരിശോധനാ നില ഞങ്ങൾക്ക് പരിശോധിക്കാം.',
       'Keep stock counts accurate so buyers do not order items you cannot deliver.': 'വിതരണം ചെയ്യാനാകാത്ത ഉൽപ്പന്നങ്ങൾ ഓർഡർ ചെയ്യാതിരിക്കാൻ സ്റ്റോക്ക് കൃത്യമായി സൂക്ഷിക്കുക.',
       'Missing photos, price or category can keep a product hidden. Fill every required field.': 'ഫോട്ടോ, വില, അല്ലെങ്കിൽ വിഭാഗം ഇല്ലെങ്കിൽ ഉൽപ്പന്നം മറച്ചേക്കാം. എല്ലാ നിർബന്ധ ഫീൽഡുകളും പൂരിപ്പിക്കുക.',
@@ -1220,7 +1208,7 @@ const Map<String, String> mlStrings = <String, String>{
       'of': 'ൽ',
       'Ready to Publish': 'പ്രസിദ്ധീകരിക്കാൻ തയ്യാറാണ്',
       'Let\'s grow together.\nSell fresh. Reach further.': 'ഒരുമിച്ച് വളരാം.\nപുതിയ ഉൽപ്പന്നങ്ങൾ വിൽക്കാം, കൂടുതൽ ആളുകളിലേക്ക് എത്താം.',
-      'Move the map if the pin isn’t exact, Buyers use this to find you.': 'പിൻ ശരിയായ സ്ഥലത്തല്ലെങ്കിൽ മാപ്പ് നീക്കുക. വാങ്ങുന്നവർ നിങ്ങളെ കണ്ടെത്താൻ ഇത് ഉപയോഗിക്കും.',
+      'Move the map if the pin isn’t exact. Buyers use this to find you.': 'പിൻ ശരിയായ സ്ഥലത്തല്ലെങ്കിൽ മാപ്പ് നീക്കുക. വാങ്ങുന്നവർ നിങ്ങളെ കണ്ടെത്താൻ ഇത് ഉപയോഗിക്കും.',
       'Tell us about your business': 'നിങ്ങളുടെ ബിസിനസിനെക്കുറിച്ച് പറയുക',
       'e.g. 48': 'ഉദാ. 48',
       'Fruits': 'പഴങ്ങൾ',
@@ -1244,7 +1232,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Contact': 'ബന്ധപ്പെടുക',
       '100% Organic Products': '100% ജൈവ ഉൽപ്പന്നങ്ങൾ',
       'Import & Export': 'ഇറക്കുമതിയും കയറ്റുമതിയും',
-      'Full-scale import and export operations for organic vegetables, fruits, spices, grains.': 'ജൈവ പച്ചക്കറികൾ, പഴങ്ങൾ, സുഗന്ധവ്യഞ്ജനങ്ങൾ, ധാന്യങ്ങൾ എന്നിവയുടെ സമ്പൂർണ്ണ ഇറക്കുമതി, കയറ്റുമതി സേവനങ്ങൾ.',
+      'Full-scale import and export operations for organic vegetables, fruits, spices and grains.': 'ജൈവ പച്ചക്കറികൾ, പഴങ്ങൾ, സുഗന്ധവ്യഞ്ജനങ്ങൾ, ധാന്യങ്ങൾ എന്നിവയുടെ സമ്പൂർണ്ണ ഇറക്കുമതി, കയറ്റുമതി സേവനങ്ങൾ.',
       'B2B & B2C Supply': 'ബിസിനസുകൾക്കും ഉപഭോക്താക്കൾക്കും വിതരണം',
       'Bulk & Retail': 'മൊത്തവും ചില്ലറയും',
       'PHONE': 'ഫോൺ',
@@ -1254,7 +1242,7 @@ const Map<String, String> mlStrings = <String, String>{
       'HQ': 'പ്രധാന ഓഫീസ്',
       'MAIL': 'ഇമെയിൽ',
       'to your Table.': 'നിങ്ങളുടെ തീൻമേശയിലേക്ക്.',
-      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.': 'പോഷകസമൃദ്ധവും രാസവസ്തുക്കളില്ലാത്തതുമായ ഉൽപ്പന്നങ്ങൾ വളർത്താൻ സുസ്ഥിര കൃഷിരീതികൾ പിന്തുടരുന്നു.\nസ്വാഭാവിക ഗുണങ്ങൾ പരമാവധി നിലനിർത്താൻ\nവിളകൾ ശ്രദ്ധയോടെ ശേഖരിക്കുന്നു.',
+      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.': 'പോഷകസമൃദ്ധവും രാസവസ്തുക്കളില്ലാത്തതുമായ ഉൽപ്പന്നങ്ങൾ വളർത്താൻ സുസ്ഥിര കൃഷിരീതികൾ പിന്തുടരുന്നു.\nസ്വാഭാവിക ഗുണങ്ങൾ പരമാവധി നിലനിർത്താൻ\nവിളകൾ ശ്രദ്ധയോടെ ശേഖരിക്കുന്നു.',
       'quality you': 'നിങ്ങൾക്ക് വിശ്വസിക്കാവുന്ന',
       'can rely on.': 'നിലവാരം.',
       'Android Compact -\n/// 151': 'ആൻഡ്രോയിഡ് കോംപാക്റ്റ് -\n/// 151',
@@ -1302,4 +1290,14 @@ const Map<String, String> mlStrings = <String, String>{
   'Enter a valid mobile number': 'സാധുവായ മൊബൈൽ നമ്പർ നൽകുക',
   'Enter a valid {digits}-digit mobile number.': 'സാധുവായ {digits} അക്ക മൊബൈൽ നമ്പർ നൽകുക.',
   'Your account doesn\'t exist. Please sign up first.': 'നിങ്ങളുടെ അക്കൗണ്ട് നിലവിലില്ല. ദയവായി ആദ്യം സൈൻ അപ്പ് ചെയ്യുക.',
+      'Review': 'അവലോകനങ്ങൾ',
+      'review': 'അവലോകനങ്ങൾ',
+      'item': 'ഇനം',
+      'active order': 'സജീവ ഓർഡറുകൾ',
+      'order completed': 'ഓർഡർ പൂർത്തിയായി',
+      'orders completed': 'ഓർഡർ പൂർത്തിയായി',
+      '{amount} earned from {count} order':
+          '{count} ഓർഡറുകളിൽ നിന്ന് {amount} വരുമാനം',
+      'phone': 'ഫോൺ',
+      'email': 'ഇമെയിൽ',
 };

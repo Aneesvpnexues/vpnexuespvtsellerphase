@@ -17,7 +17,7 @@ const Map<String, String> hiStrings = <String, String>{
     'Full transaction history': '???? ?????? ??????',
     'No items were added to this order.': '?? ????? ??? ??? ???? ???? ????? ????',
     'Uploaded document': '????? ???? ??? ?????????',
-    'Loading...': '??? ?? ??? ??...',
+    'Opening...': '??? ?? ??? ??...',
     'Could not read that image. Try another.': '?? ??? ?? ???? ???? ?? ???? ????? ????? ?????',
     'Enter a product name.': '?????? ?? ??? ???? ?????',
     'Enter a valid price greater than 0.': '0 ?? ???? ????? ???? ???? ?????',
@@ -34,7 +34,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Stock alerts': 'स्टॉक अलर्ट',
       'When a product is running low': 'जब कोई उत्पाद कम हो रहा हो',
       'About VP NEXUES': 'VP NEXUES के बारे में',
-      'version 1.0': 'संस्करण 1.0',
+      'Version 1.0': 'संस्करण 1.0',
       'Log out': 'लॉग आउट',
       'Home': 'होम',
       'Products': 'उत्पाद',
@@ -60,14 +60,13 @@ const Map<String, String> hiStrings = <String, String>{
       'Select time period': 'समय अवधि चुनें',
       'All': 'सभी',
       'Active': 'सक्रिय',
-      'Out of Stock': 'स्टॉक नहीं है',
       'Draft': 'ड्राफ़्ट',
       'Try another filter or search': 'कोई अन्य फ़िल्टर या खोज आज़माएँ',
       'Your listings will appear here': 'आपके सूचीबद्ध उत्पाद यहाँ दिखेंगे',
       'Publish': 'प्रकाशित करें',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'उत्पाद प्रकाशित नहीं हो सका। कृपया फिर से कोशिश करें।',
-      'Product published': 'उत्पाद प्रकाशित हुआ',
+      'Product published.': 'उत्पाद प्रकाशित हुआ',
       'Reach more customers and \ngrow your farm business.':
           'अधिक ग्राहकों तक पहुँचें और\nअपना कृषि कारोबार बढ़ाएँ।',
       'Today': 'आज',
@@ -80,7 +79,6 @@ const Map<String, String> hiStrings = <String, String>{
       'Oldest first': 'सबसे पुराने पहले',
       'Price: high to low': 'मूल्य: अधिक से कम',
       'Price: low to high': 'मूल्य: कम से अधिक',
-      'Total Order': 'कुल ऑर्डर',
       'Personal Details': 'व्यक्तिगत जानकारी',
       'Name, phone, email': 'नाम, फ़ोन, ईमेल',
       'Business & Farm': 'कारोबार और खेत',
@@ -99,7 +97,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Please select a product category.': 'उत्पाद की श्रेणी चुनें।',
       'Please enter a valid price greater than 0.':
           '0 से अधिक का मान्य मूल्य दर्ज करें।',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'सक्रिय उत्पादों की मात्रा 0 से अधिक होनी चाहिए।',
       'Product added successfully!': 'उत्पाद जोड़ दिया गया!',
       'Continue': 'जारी रखें',
@@ -121,7 +119,6 @@ const Map<String, String> hiStrings = <String, String>{
       'Welcome back': 'फिर से स्वागत है',
       'Enter your phone number to proceed':
           'जारी रखने के लिए अपना फ़ोन नंबर दर्ज करें',
-      'Phone Number': 'फ़ोन नंबर',
       'Mobile number': 'मोबाइल नंबर',
       'Send OTP': 'OTP भेजें',
       'By continuing, you agree to ': 'जारी रखकर आप सहमत हैं: ',
@@ -136,10 +133,10 @@ const Map<String, String> hiStrings = <String, String>{
       'Enter OTP': 'OTP दर्ज करें',
       'We\u2019ve sent a 6-digit code to':
           'हमने इस नंबर पर 6 अंकों का कोड भेजा है',
-      'Resent OTP in 00:': 'OTP दोबारा भेजने में 00:',
+      'Resend OTP in 00:': 'OTP दोबारा भेजने में 00:',
       'Resend OTP': 'OTP दोबारा भेजें',
       'Verify': 'सत्यापित करें',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'अपना स्थान सेट करें ताकि हम आपको\nसही खरीदारों और डिलीवरी विकल्पों से\nजोड़ सकें।',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'अपना स्थान सेट करें ताकि हम आपको\nसही खरीदारों और डिलीवरी विकल्पों से\nजोड़ सकें।',
       'Pricing & Stock': 'मूल्य और स्टॉक',
       'Product Details & Publish': 'उत्पाद की जानकारी और प्रकाशन',
       'Which best describes you?':
@@ -176,13 +173,10 @@ const Map<String, String> hiStrings = <String, String>{
       'TIN Certificate': 'TIN ??????????',
 
       'Account': 'खाता',
-      'Account Holder Name': 'खाताधारक का नाम',
       'Account Number': 'खाता संख्या',
       'Account holder': 'खाताधारक',
       'Account number': 'खाता संख्या',
       'Add': 'जोड़ें',
-      'Add Products': 'उत्पाद जोड़ें',
-      'Add another bank account': 'एक और बैंक खाता जोड़ें',
       'Enter the account details below to receive payouts.':
           'भुगतान पाने के लिए नीचे बैंक खाते की जानकारी दर्ज करें।',
       'Add another product': 'एक और उत्पाद जोड़ें',
@@ -202,8 +196,8 @@ const Map<String, String> hiStrings = <String, String>{
       'Balance, withdrawals': 'शेष राशि और निकासी',
       'Bank Account': 'बैंक खाता',
       'Bank account': 'बैंक खाता',
-      'Bank account added successfully': 'बैंक खाता जोड़ दिया गया',
-      'Bank account removed successfully': 'बैंक खाता हटा दिया गया',
+      'Bank account added successfully.': 'बैंक खाता जोड़ दिया गया',
+      'Bank account removed successfully.': 'बैंक खाता हटा दिया गया',
       'Business': 'कारोबार',
       'Business / Farm Name': 'कारोबार या खेत का नाम',
       'Business Address': 'कारोबार का पता',
@@ -247,13 +241,12 @@ const Map<String, String> hiStrings = <String, String>{
       'Delivery help': 'डिलीवरी सहायता',
       'Documents': 'दस्तावेज़',
       'Done': 'हो गया',
-      'Edit Crops': 'फ़सलें संपादित करें',
-      'Edit Product': 'उत्पाद संपादित करें',
+      'Edit crops': 'फ़सलें संपादित करें',
       'Edit product': 'उत्पाद संपादित करें',
       'Edit the stock': 'स्टॉक में बदलाव करें',
       'Email': 'ईमेल',
-      'Enter 11-digit code': '11 अंकों का कोड दर्ज करें',
-      'Enter Business name': 'कारोबार का नाम दर्ज करें',
+      'Enter 11-character IFSC code': '11 अंकों का कोड दर्ज करें',
+      'Enter business name': 'कारोबार का नाम दर्ज करें',
       'Enter a valid 11-character IFSC code.':
           'मान्य 11 वर्णों वाला IFSC कोड दर्ज करें।',
       'Enter a valid email address.': 'मान्य ईमेल पता दर्ज करें।',
@@ -265,9 +258,8 @@ const Map<String, String> hiStrings = <String, String>{
       'Enter your account number.': 'अपनी खाता संख्या दर्ज करें।',
       'Enter your bank name': 'अपने बैंक का नाम दर्ज करें',
       'Enter your bank name.': 'अपने बैंक का नाम दर्ज करें।',
-      'Enter your full address....': 'अपना पूरा पता दर्ज करें…',
+      'Enter your full address': 'अपना पूरा पता दर्ज करें…',
       'Enter your full name.': 'अपना पूरा नाम दर्ज करें।',
-      'Enter your name..': 'अपना नाम दर्ज करें…',
       'Expected Pickup Date': 'पिकअप की अनुमानित तारीख',
       'FPO / Group': 'किसान उत्पादक संगठन / समूह',
       'Failed to save avatar. Please try again.':
@@ -276,13 +268,13 @@ const Map<String, String> hiStrings = <String, String>{
       'Farm Ownership Certificate': 'खेत के स्वामित्व का प्रमाणपत्र',
       'Farm Size': 'खेत का क्षेत्रफल',
       'Farmer': 'किसान',
-      'Fill Your Bank Details': 'अपने बैंक की जानकारी भरें',
+      'Fill your bank details': 'अपने बैंक की जानकारी भरें',
       'Fresh Tomatoes': 'ताज़े टमाटर',
       'Fresh Tomatoes is live!': 'ताज़े टमाटर अब बिक्री के लिए उपलब्ध हैं!',
       'Full Name': 'पूरा नाम',
       'Help & Support': 'मदद और सहायता',
       'Help center': 'सहायता केंद्र',
-      'How buyers get orders': 'खरीदारों को ऑर्डर कैसे मिलेगा',
+      'How buyers get their orders': 'खरीदारों को ऑर्डर कैसे मिलेगा',
       'How do I add a product?': 'मैं उत्पाद कैसे जोड़ूँ?',
       'How do I track my order?': 'मैं अपना ऑर्डर कैसे ट्रैक करूँ?',
       'How do I update stock?': 'मैं स्टॉक कैसे अपडेट करूँ?',
@@ -315,19 +307,18 @@ const Map<String, String> hiStrings = <String, String>{
       'Order Summary': 'ऑर्डर का सारांश',
       'Orders & delivery': 'ऑर्डर और डिलीवरी',
       'Other / Manual entry': 'अन्य / खुद दर्ज करें',
-      'Out for delivery': 'डिलीवरी के लिए निकल गया',
       'Out of stock': 'स्टॉक नहीं है',
       'PAN Card': 'PAN कार्ड',
       'PDF document': 'PDF दस्तावेज़',
       'Pan Card': 'PAN कार्ड',
-      'Personal details saved': 'व्यक्तिगत जानकारी सेव हो गई',
+      'Personal details saved.': 'व्यक्तिगत जानकारी सेव हो गई',
       'Phone number': 'फ़ोन नंबर',
       'Preview product': 'उत्पाद का पूर्वावलोकन',
-      'Prices shown are at time of purchase':
+      'Prices shown are at the time of purchase':
           'दिखाए गए मूल्य खरीद के समय के हैं',
       'Primary': 'मुख्य',
-      'Product Details': 'उत्पाद की जानकारी',
-      'Product deleted': 'उत्पाद हटाया गया',
+      'Product details': 'उत्पाद की जानकारी',
+      'Product deleted.': 'उत्पाद हटाया गया',
       'Products & stock': 'उत्पाद और स्टॉक',
       'Profile Completion': 'प्रोफ़ाइल की प्रगति',
       'Publish the product': 'उत्पाद प्रकाशित करें',
@@ -343,7 +334,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Report the delay': 'देरी की रिपोर्ट करें',
       'Restaurant Supplier': 'रेस्तराँ आपूर्तिकर्ता',
       'Retry': 'फिर कोशिश करें',
-      'Review & Ratings': 'समीक्षाएँ और रेटिंग',
+      'Reviews & Ratings': 'समीक्षाएँ और रेटिंग',
       'Reviews': 'समीक्षाएँ',
       'STEP 01': 'चरण 01',
       'STEP 02': 'चरण 02',
@@ -351,11 +342,11 @@ const Map<String, String> hiStrings = <String, String>{
       'STEP 04': 'चरण 04',
       'Save': 'सेव करें',
       'Save changes': 'बदलाव सेव करें',
-      'Search vegetables...': 'सब्ज़ियाँ खोजें…',
+      'Search products...': 'सब्ज़ियाँ खोजें…',
       'Select a star rating first.': 'पहले स्टार रेटिंग चुनें।',
       'Select bank': 'बैंक चुनें',
       'Select document': 'दस्तावेज़ चुनें',
-      'Select it Manually': 'खुद चुनें',
+      'Select it manually': 'खुद चुनें',
       'Select the order': 'ऑर्डर चुनें',
       'Select your bank': 'अपना बैंक चुनें',
       'Select your bank.': 'अपना बैंक चुनें।',
@@ -369,7 +360,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Still need help?': 'अब भी मदद चाहिए?',
       'Stock help': 'स्टॉक संबंधी सहायता',
       'Submit': 'जमा करें',
-      'Tap Track order': 'ऑर्डर ट्रैक करें पर टैप करें',
+      'Follow the status': 'ऑर्डर ट्रैक करें पर टैप करें',
       'Tell us about': 'हमें बताएँ',
       'To receive your earnings': 'अपनी कमाई पाने के लिए',
       'Total Amount': 'कुल राशि',
@@ -385,7 +376,6 @@ const Map<String, String> hiStrings = <String, String>{
       'Under review': 'समीक्षा जारी है',
       'Upload Aadhaar and PAN documents to continue.':
           'जारी रखने के लिए आधार और PAN दस्तावेज़ अपलोड करें।',
-      'Use my current Location': 'मेरा वर्तमान स्थान इस्तेमाल करें',
       'Vegetables': 'सब्ज़ियाँ',
       'Verification Details': 'सत्यापन की जानकारी',
       'Verified': 'सत्यापित',
@@ -400,7 +390,7 @@ const Map<String, String> hiStrings = <String, String>{
       'What if my order is delayed?': 'अगर मेरा ऑर्डर देर से आए तो क्या करूँ?',
       'What to do': 'क्या करें',
       'What you grow': 'आपकी फ़सलें',
-      'While the order is Packed': 'ऑर्डर पैक हो जाने के बाद',
+      'While the order is Pending or Accepted': 'ऑर्डर पैक हो जाने के बाद',
       'Wholesaler': 'थोक विक्रेता',
       'Why is my product not visible?': 'मेरा उत्पाद दिख क्यों नहीं रहा?',
       'Withdraw': 'पैसे निकालें',
@@ -456,7 +446,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Basic Information': 'बुनियादी जानकारी',
       'Call me': 'मुझे कॉल करें',
       'Category': 'श्रेणी',
-      'Choose how you want to sell.': 'चुनें कि आप कैसे बेचना चाहते हैं।',
+      'Choose how buyers receive their orders.': 'चुनें कि आप कैसे बेचना चाहते हैं।',
       'Clear search': 'खोज साफ़ करें',
       'Completed': 'पूरा हुआ',
       'Confirm location': 'स्थान की पुष्टि करें',
@@ -473,11 +463,11 @@ const Map<String, String> hiStrings = <String, String>{
       'Drag the map to adjust': 'स्थान बदलने के लिए नक्शा खींचें',
       'Edit basics': 'बुनियादी जानकारी संपादित करें',
       'Enter Available Quantity': 'उपलब्ध मात्रा दर्ज करें',
-      'Failed to save product. Please try again.':
+      'Failed to save the product. Please try again.':
           'उत्पाद सेव नहीं हो सका। फिर कोशिश करें।',
       'Founded': 'स्थापना',
-      'From our Farms.': 'हमारे खेतों से।',
-      'Go back to order': 'ऑर्डर पर वापस जाएँ',
+      'From our Farms': 'हमारे खेतों से।',
+      'Go back to orders': 'ऑर्डर पर वापस जाएँ',
       'Help buyers know more about your product.':
           'खरीदारों को अपने उत्पाद के बारे में अधिक जानकारी दें।',
       'How should we reach you?': 'हम आपसे कैसे संपर्क करें?',
@@ -497,8 +487,8 @@ const Map<String, String> hiStrings = <String, String>{
       'Price per unit': 'प्रति इकाई मूल्य',
       'Product': 'उत्पाद',
       'Product Description': 'उत्पाद का विवरण',
-      'Product Name': 'उत्पाद का नाम',
-      'Product Photos': 'उत्पाद की फ़ोटो',
+      'Product name': 'उत्पाद का नाम',
+      'Product photos': 'उत्पाद की फ़ोटो',
       'Product Status': 'उत्पाद की स्थिति',
       'Ready': 'तैयार',
       'Request failed.': 'अनुरोध पूरा नहीं हो सका।',
@@ -510,7 +500,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Set your price and available quantity':
           'अपना मूल्य और उपलब्ध मात्रा तय करें',
       'Share': 'शेयर करें',
-      'Since 2022, Premium Organic': '2022 से उच्च गुणवत्ता वाले जैविक उत्पाद',
+      'Premium Organic since 2022': '2022 से उच्च गुणवत्ता वाले जैविक उत्पाद',
       'Support': 'सहायता',
       'Tamil Nadu, India': 'तमिलनाडु, भारत',
       'Tell us about your product': 'हमें अपने उत्पाद के बारे में बताएँ',
@@ -530,7 +520,6 @@ const Map<String, String> hiStrings = <String, String>{
       'What is this about?': 'यह किस बारे में है?',
       'WhatsApp': 'WhatsApp',
       'Yearly': 'वार्षिक',
-      'You delivery to the buyer': 'आप खरीदार को डिलीवरी करेंगे',
       'Your first buyers are on their way': 'आपके पहले खरीदार जल्द आएँगे',
       'Your location': 'आपका स्थान',
       '100% Pure': '100% शुद्ध',
@@ -560,7 +549,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Antigua and Barbuda': 'एंटीगुआ और बारबुडा',
       'Arabic': 'अरबी',
       'Arun Raj': 'अरुण राज',
-      'Ask the buyer for the 4-digit code shown in their app only when they arrive.': 'खरीदार के पहुँचने के बाद ही उनके ऐप में दिख रहा 4 अंकों का कोड पूछें।',
+      'Only ask the buyer for the 4-digit code shown in their app when they arrive.': 'खरीदार के पहुँचने के बाद ही उनके ऐप में दिख रहा 4 अंकों का कोड पूछें।',
       'Ask the buyer for their 4-digit code at handover':
           'सामान सौंपते समय खरीदार से 4 अंकों का कोड पूछें',
       'Attach Document': 'दस्तावेज़ अटैच करें',
@@ -585,11 +574,11 @@ const Map<String, String> hiStrings = <String, String>{
       'British Virgin Islands': 'ब्रिटिश वर्जिन द्वीपसमूह',
       'Bucket not found': 'स्टोरेज बकेट नहीं मिला',
       'Burkina Faso': 'बुर्किना फ़ासो',
-      'Buyer see a green tick on your profile':
+      'Buyers see a green tick on your profile.':
           'खरीदार आपकी प्रोफ़ाइल पर हरा टिक देखेंगे',
       'Buyer will pick up the order  from your\nlocation':
           'खरीदार आपके स्थान से\nऑर्डर ले जाएगा',
-      'Buyers can noww see it and place orders.':
+      'Buyers can now see it and place orders.':
           'अब खरीदार इसे देख सकते हैं और ऑर्डर कर सकते हैं।',
       'By continuing, you agree to': 'जारी रखकर आप सहमत हैं',
       'Cabbage and cauliflower were firm and clean.':
@@ -649,7 +638,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Could not load products.': 'उत्पाद लोड नहीं हो सके।',
       'Could not load wallet transactions.':
           'वॉलेट के लेन-देन लोड नहीं हो सके।',
-      'Could not load your KYC status. Click the refresh icon to try again.': 'KYC की स्थिति लोड नहीं हो सकी। रीफ़्रेश आइकन पर टैप करके फिर कोशिश करें।',
+      'Could not load your KYC status. Tap the refresh icon to try again.': 'KYC की स्थिति लोड नहीं हो सकी। रीफ़्रेश आइकन पर टैप करके फिर कोशिश करें।',
       'Could not open the device settings from here.':
           'यहाँ से डिवाइस की सेटिंग नहीं खुल सकी।',
       'Could not open the document.': 'दस्तावेज़ नहीं खुल सका।',
@@ -683,9 +672,9 @@ const Map<String, String> hiStrings = <String, String>{
       'Could not update order status.': 'ऑर्डर की स्थिति अपडेट नहीं हो सकी।',
       'Could not update the primary account.': 'मुख्य खाता अपडेट नहीं हो सका।',
       'Could not update the product.': 'उत्पाद अपडेट नहीं हो सका।',
-      'Could not verify code. Try again.':
+      'Could not verify the code. Try again.':
           'कोड सत्यापित नहीं हो सका। फिर कोशिश करें।',
-      'Couldn\'t find this address on the map': 'यह पता नक्शे पर नहीं मिला',
+      'Couldn\'t find this address on the map.': 'यह पता नक्शे पर नहीं मिला',
       'Couldn\'t get your location. Please try again.':
           'आपका स्थान नहीं मिल सका। फिर कोशिश करें।',
       'Create a listing in a few steps': 'कुछ चरणों में लिस्टिंग बनाएँ',
@@ -769,9 +758,9 @@ const Map<String, String> hiStrings = <String, String>{
           'कारोबार की जानकारी कैसे अपडेट करूँ?',
       'How do I verify my account?': 'अपने खाते को कैसे सत्यापित करूँ?',
       'How do I withdraw money?': 'मैं पैसे कैसे निकालूँ?',
-      'How do i accept a new order?': 'नया ऑर्डर कैसे स्वीकार करूँ?',
-      'How do i get verified?': 'सत्यापन कैसे पूरा करूँ?',
-      'How do i update my stock?': 'अपना स्टॉक कैसे अपडेट करूँ?',
+      'How do I accept a new order?': 'नया ऑर्डर कैसे स्वीकार करूँ?',
+      'How do I get verified?': 'सत्यापन कैसे पूरा करूँ?',
+      'How do I update my stock?': 'अपना स्टॉक कैसे अपडेट करूँ?',
       'ICICI Bank': 'ICICI बैंक',
       'If an order has passed its delivery window, report it so we can':
           'डिलीवरी का समय बीत गया है तो हमें बताएँ, ताकि हम',
@@ -876,8 +865,8 @@ const Map<String, String> hiStrings = <String, String>{
           'फ़ोन OTP से लॉगिन पूरा करें और फिर कोशिश करें।',
       'Please ensure fresh quality and proper':
           'कृपया उत्पादों की ताज़गी और सही पैकिंग सुनिश्चित करें',
-      'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'कृपया ताज़े उत्पादों की सही\nपैकिंग करें। पिकअप के लिए तैयार करने से पहले मुझे कॉल करें।',
-      'Please pack the leaves separately.\nReach before 11 AM.':
+      'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.': 'कृपया ताज़े उत्पादों की सही\nपैकिंग करें। पिकअप के लिए तैयार करने से पहले मुझे कॉल करें।',
+      'Please pack the leaves separately.\nArrive before 11 AM.':
           'पत्तियाँ अलग से पैक करें।\nसुबह 11 बजे से पहले पहुँचें।',
       'Please sign in again before uploading documents.':
           'दस्तावेज़ अपलोड करने से पहले फिर से लॉग इन करें।',
@@ -901,7 +890,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Ranjith R': 'रंजीत R',
       'Ravi Menon': 'रवि मेनन',
       'Re-upload Document': 'दस्तावेज़ दोबारा अपलोड करें',
-      'Re-upload rejected documents to continue verification':
+      'Re-upload rejected documents to continue verification.':
           'सत्यापन जारी रखने के लिए अस्वीकृत दस्तावेज़ दोबारा अपलोड करें',
       'Re-verification': 'दोबारा सत्यापन',
       'Refresh KYC status': 'KYC की स्थिति रीफ़्रेश करें',
@@ -927,7 +916,7 @@ const Map<String, String> hiStrings = <String, String>{
           'जवाब खोजें या हमारी टीम से बात करें।',
       'Search for Network': 'नेटवर्क खोजें',
       'Seller update': 'विक्रेता अपडेट',
-      'Serving both businesses and consumers with reliable organic.':
+      'Serving both businesses and consumers with reliable organic produce.':
           'कारोबारों और उपभोक्ताओं को भरोसेमंद जैविक उत्पाद देते हैं।',
       'Set your location to help us': 'हमारी मदद के लिए अपना स्थान सेट करें',
       'Sierra Leone': 'सिएरा लियोन',
@@ -957,13 +946,13 @@ const Map<String, String> hiStrings = <String, String>{
       'Sweet corn was tender and the order was ready on time.':
           'स्वीट कॉर्न मुलायम था और ऑर्डर समय पर तैयार था।',
       'Tamil': 'तमिल',
-      'Tap Edit, update the available quantity and save your changes.': 'संपादित करें पर टैप करें, उपलब्ध मात्रा अपडेट करें और बदलाव सेव करें।',
+      'Tap Edit product, update the available quantity and save your changes.': 'संपादित करें पर टैप करें, उपलब्ध मात्रा अपडेट करें और बदलाव सेव करें।',
       'Tap Orders in the bottom bar to see your active and completed':
           'सक्रिय और पूरे हो चुके ऑर्डर देखने के लिए नीचे ऑर्डर पर टैप करें',
       'Tap Products in the bottom bar, then tap the + button to start':
           'नीचे उत्पाद पर टैप करें, फिर शुरू करने के लिए + दबाएँ',
       'Tap Report issue on the order and tell us what happened. Add a': 'ऑर्डर में समस्या की रिपोर्ट करें पर टैप करें और बताएँ क्या हुआ। जोड़ें',
-      'Tap Save. Your product goes live and buyers can start ordering.': 'सेव करें पर टैप करें। उत्पाद प्रकाशित होते ही खरीदार ऑर्डर कर सकेंगे।',
+      'Tap Continue. Your product goes live and buyers can start ordering.': 'सेव करें पर टैप करें। उत्पाद प्रकाशित होते ही खरीदार ऑर्डर कर सकेंगे।',
       'Tap Withdraw, enter the amount and choose your bank account.':
           'पैसे निकालें पर टैप करें, राशि दर्ज करें और बैंक खाता चुनें।',
       'Tell us what went wrong': 'हमें बताएँ कि क्या समस्या हुई',
@@ -1041,12 +1030,11 @@ const Map<String, String> hiStrings = <String, String>{
           'खरीदार के आपके स्थान पर\nआने का इंतज़ार है',
       'Waiting for the delivery partner to arrive\nat your location':
           'डिलीवरी पार्टनर के आपके स्थान पर\nआने का इंतज़ार है',
-      'We connect TamilNadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'हम तमिलनाडु के बेहतरीन जैविक किसानों को दुनिया भर के\nकारोबारों और उपभोक्ताओं से जोड़ते हैं।',
+      'We connect Tamil Nadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'हम तमिलनाडु के बेहतरीन जैविक किसानों को दुनिया भर के\nकारोबारों और उपभोक्ताओं से जोड़ते हैं।',
       'We follow sustainable farming practices to grow nutritious,':
           'पौष्टिक उपज उगाने के लिए हम टिकाऊ खेती के तरीके अपनाते हैं,',
       'When the count reaches zero, the product is marked Out of stock': 'मात्रा शून्य होने पर उत्पाद को स्टॉक में नहीं के रूप में चिह्नित किया जाता है',
       'When will I get paid?': 'मुझे भुगतान कब मिलेगा?',
-      'When will i get my money?': 'मुझे पैसे कब मिलेंगे?',
       'Why is my withdrawal pending?': 'मेरी निकासी लंबित क्यों है?',
       'Why was my verification rejected?': 'मेरा सत्यापन अस्वीकार क्यों हुआ?',
       'Withdrawals coming soon': 'निकासी जल्द उपलब्ध होगी',
@@ -1060,7 +1048,7 @@ const Map<String, String> hiStrings = <String, String>{
       'You do not have permission to view this document.':
           'आपको यह दस्तावेज़ देखने की अनुमति नहीं है।',
       'Your\n/// location': 'आपका\n/// स्थान',
-      'Your documents are being reviewed':
+      'Your documents are being reviewed.':
           'आपके दस्तावेज़ों की समीक्षा हो रही है',
       'Your documents are encrypted and only used': 'आपके दस्तावेज़ एन्क्रिप्ट किए गए हैं और केवल इस काम के लिए उपयोग होते हैं',
       'Your documents are encrypted and only used\nto verify your identity': 'आपके दस्तावेज़ एन्क्रिप्ट किए गए हैं और केवल\nआपकी पहचान सत्यापित करने के लिए उपयोग होते हैं',
@@ -1169,24 +1157,24 @@ const Map<String, String> hiStrings = <String, String>{
       'the review status.': 'हम समीक्षा की स्थिति जाँचेंगे।',
       'trace it.': 'हम लेन-देन का पता लगा सकेंगे।',
       'waiting for review.': 'समीक्षा का इंतज़ार कर रहा हो।',
-      'You can follow every order from the moment it is packed until it reaches the buyer.': 'आप ऑर्डर पैक होने से लेकर खरीदार तक पहुँचने तक उसे ट्रैक कर सकते हैं।',
+      'You can follow every order from the moment it is accepted until it is completed.': 'आप ऑर्डर पैक होने से लेकर खरीदार तक पहुँचने तक उसे ट्रैक कर सकते हैं।',
       'Tap Orders in the bottom bar to see your active and completed orders.':
           'सक्रिय और पूरे हो चुके ऑर्डर देखने के लिए नीचे ऑर्डर पर टैप करें।',
       'Choose the order you want to follow. The latest status is shown on its card.': 'ट्रैक करने के लिए ऑर्डर चुनें। उसकी सबसे हाल की स्थिति उसके कार्ड पर दिखती है।',
-      'The status moves from Packed to Out for delivery and then Delivered. You get a notification at every step.': 'स्थिति पैक किया गया से डिलीवरी के लिए निकला और फिर डिलीवर हो गया में बदलती है। हर चरण पर सूचना मिलती है।',
+      'The order status moves from Pending to Accepted, then Confirmed, and finally Completed. You get a notification at every step.': 'स्थिति पैक किया गया से डिलीवरी के लिए निकला और फिर डिलीवर हो गया में बदलती है। हर चरण पर सूचना मिलती है।',
       'Orders can be cancelled only before they are picked up by the delivery partner.':
           'डिलीवरी पार्टनर के ऑर्डर लेने से पहले ही उसे रद्द किया जा सकता है।',
-      'Open My Orders, select the order and tap Cancel. Choose a reason and confirm the cancellation.': 'मेरे ऑर्डर खोलें, ऑर्डर चुनें और रद्द करें पर टैप करें। कारण चुनें और पुष्टि करें।',
+      'Open My Orders, select the order and tap Reject order. Choose a reason and confirm the rejection.': 'मेरे ऑर्डर खोलें, ऑर्डर चुनें और रद्द करें पर टैप करें। कारण चुनें और पुष्टि करें।',
       'Cancellation is no longer available. Contact support and we will help you with a return or refund.': 'अब ऑर्डर रद्द नहीं हो सकता। वापसी या रिफ़ंड के लिए सहायता टीम से संपर्क करें।',
       'Approved refunds return to your wallet within 3 to 5 working days.':
           'मंज़ूर रिफ़ंड 3 से 5 कार्य दिवसों के भीतर आपके वॉलेट में लौटते हैं।',
       'If an order has passed its delivery window, report it so we can check with the delivery partner.': 'डिलीवरी का समय बीत गया है तो हमें बताएँ, ताकि हम डिलीवरी पार्टनर से जाँच कर सकें।',
       'Open My Orders and confirm the expected delivery time. Traffic or weather can cause short delays.': 'मेरे ऑर्डर खोलें और अनुमानित डिलीवरी का समय देखें। ट्रैफ़िक या मौसम से थोड़ी देरी हो सकती है।',
-      'Tap Report issue on the order and tell us what happened. Add a photo if it helps.': 'ऑर्डर में समस्या की रिपोर्ट करें पर टैप करें और बताएँ क्या हुआ। अगर मदद मिले तो फ़ोटो जोड़ें।',
+      'Open Help & Support from your Profile, tap Report a problem, and tell us what happened. Add a photo if it helps.': 'ऑर्डर में समस्या की रिपोर्ट करें पर टैप करें और बताएँ क्या हुआ। अगर मदद मिले तो फ़ोटो जोड़ें।',
       'Our team contacts the delivery partner and updates you within 24 hours. Follow the case from the order details.': 'हमारी टीम डिलीवरी पार्टनर से संपर्क करके 24 घंटों में आपको जानकारी देगी। मामले की स्थिति ऑर्डर की जानकारी में देखें।',
       'A product may be hidden if it is incomplete, out of stock or waiting for review.': 'जानकारी अधूरी हो, स्टॉक न हो या समीक्षा लंबित हो तो उत्पाद छिप सकता है।',
       'Add your product once and it stays available to buyers until you change it.': 'उत्पाद एक बार जोड़ें। जब तक आप उसे बदलते नहीं, वह खरीदारों के लिए उपलब्ध रहेगा।',
-      'Enter the name, category, price, unit and available stock. Add a clear photo.': 'नाम, श्रेणी, मूल्य, इकाई और उपलब्ध स्टॉक दर्ज करें। एक साफ़ फ़ोटो जोड़ें।',
+      'Enter the name, category, price, unit and available quantity. Add a clear photo.': 'नाम, श्रेणी, मूल्य, इकाई और उपलब्ध स्टॉक दर्ज करें। एक साफ़ फ़ोटो जोड़ें।',
       'If everything looks correct, contact support so we can check the review status.': 'सब कुछ सही है तो सहायता टीम से संपर्क करें। हम समीक्षा की स्थिति जाँचेंगे।',
       'Keep stock counts accurate so buyers do not order items you cannot deliver.': 'स्टॉक सही रखें ताकि खरीदार ऐसा सामान ऑर्डर न करें जिसे आप उपलब्ध नहीं करा सकते।',
       'Missing photos, price or category can keep a product hidden. Fill every required field.': 'फ़ोटो, मूल्य या श्रेणी न होने पर उत्पाद छिप सकता है। सभी अनिवार्य फ़ील्ड भरें।',
@@ -1244,7 +1232,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Ready to Publish': 'प्रकाशित करने के लिए तैयार',
       'Let\'s grow together.\nSell fresh. Reach further.':
           'आइए साथ बढ़ें।\nताज़ा उत्पाद बेचें और अधिक ग्राहकों तक पहुँचें।',
-      'Move the map if the pin isn’t exact, Buyers use this to find you.': 'अगर पिन सही जगह पर नहीं है तो नक्शा खिसकाएँ। खरीदार इसी स्थान से आपको ढूँढेंगे।',
+      'Move the map if the pin isn’t exact. Buyers use this to find you.': 'अगर पिन सही जगह पर नहीं है तो नक्शा खिसकाएँ। खरीदार इसी स्थान से आपको ढूँढेंगे।',
       'Tell us about your business': 'हमें अपने कारोबार के बारे में बताएँ',
       'e.g. 48': 'उदाहरण: 48',
       'Fruits': 'फल',
@@ -1268,7 +1256,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Contact': 'संपर्क करें',
       '100% Organic Products': '100% जैविक उत्पाद',
       'Import & Export': 'आयात और निर्यात',
-      'Full-scale import and export operations for organic vegetables, fruits, spices, grains.': 'जैविक सब्ज़ियों, फलों, मसालों और अनाज के आयात और निर्यात की पूरी सेवाएँ।',
+      'Full-scale import and export operations for organic vegetables, fruits, spices and grains.': 'जैविक सब्ज़ियों, फलों, मसालों और अनाज के आयात और निर्यात की पूरी सेवाएँ।',
       'B2B & B2C Supply': 'कारोबारों और उपभोक्ताओं के लिए आपूर्ति',
       'Bulk & Retail': 'थोक और खुदरा',
       'PHONE': 'फ़ोन',
@@ -1278,7 +1266,7 @@ const Map<String, String> hiStrings = <String, String>{
       'HQ': 'मुख्यालय',
       'MAIL': 'ईमेल',
       'to your Table.': 'आपकी खाने की मेज़ तक।',
-      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.': 'पौष्टिक और रसायन-मुक्त उपज उगाने के लिए हम टिकाऊ खेती के तरीके अपनाते हैं।\nहम उपज को सावधानी से काटते हैं,\nताकि उसके प्राकृतिक गुण बने रहें।',
+      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.': 'पौष्टिक और रसायन-मुक्त उपज उगाने के लिए हम टिकाऊ खेती के तरीके अपनाते हैं।\nहम उपज को सावधानी से काटते हैं,\nताकि उसके प्राकृतिक गुण बने रहें।',
       'quality you': 'गुणवत्ता जिस पर आप',
       'can rely on.': 'भरोसा कर सकते हैं।',
       '{count} Products': '{count} उत्पाद',
@@ -1316,4 +1304,14 @@ const Map<String, String> hiStrings = <String, String>{
       'Review and accept to keep \nyour business  growing': 'अपना कारोबार बढ़ाने के लिए ऑर्डर देखें और स्वीकार करें।',
       'You have {count} active orders. Review and accept to keep your \nbusiness growing.': 'आपके {count} ऑर्डर सक्रिय हैं।\nअपना कारोबार बढ़ाने के लिए ऑर्डर देखें और स्वीकार करें।',
       'You have {count} active orders. Review and accept to keep your business growing.': 'आपके {count} ऑर्डर सक्रिय हैं। अपना कारोबार बढ़ाने के लिए ऑर्डर देखें और स्वीकार करें।',
+      'Review': 'समीक्षाएँ',
+      'review': 'समीक्षाएँ',
+      'item': 'उत्पाद',
+      'active order': 'सक्रिय ऑर्डर',
+      'order completed': 'ऑर्डर पूरा हुआ',
+      'orders completed': 'ऑर्डर पूरा हुआ',
+      '{amount} earned from {count} order':
+          '{count} ऑर्डर से {amount} की कमाई',
+      'phone': 'फ़ोन',
+      'email': 'ईमेल',
 };

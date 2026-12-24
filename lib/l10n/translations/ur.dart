@@ -24,7 +24,7 @@ const Map<String, String> urStrings = <String, String>{
       'Stock alerts': 'اسٹاک الرٹس',
       'When a product is running low': 'جب مصنوعات کم ہوں',
       'About VP NEXUES': 'VP NEXUES کے بارے میں',
-      'version 1.0': 'ورژن 1.0',
+      'Version 1.0': 'ورژن 1.0',
       'Log out': 'لاگ آؤٹ',
       'Home': 'ہوم',
       'Products': 'مصنوعات',
@@ -50,15 +50,15 @@ const Map<String, String> urStrings = <String, String>{
       'Select time period': 'مدت منتخب کریں',
       'All': 'سب',
       'Active': 'فعال',
-      'Out of Stock': 'اسٹاک ختم',
+      'Out of stock': 'اسٹاک ختم',
       'Draft': 'مسودہ',
       'Try another filter or search': 'کوئی اور فلٹر یا تلاش آزمائیں',
       'Your listings will appear here':
           'آپ کی درج کردہ مصنوعات یہاں دکھائی دیں گی',
       'Publish': 'شائع کریں',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'مصنوعہ شائع نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
-      'Product published': 'مصنوعہ شائع ہو گیا',
+      'Product published.': 'مصنوعہ شائع ہو گیا',
       'Reach more customers and \ngrow your farm business.':
           'مزید گاہکوں تک پہنچیں\nاور اپنا زرعی کاروبار بڑھائیں۔',
       'Today': 'آج',
@@ -71,7 +71,6 @@ const Map<String, String> urStrings = <String, String>{
       'Oldest first': 'قدیم ترین پہلے',
       'Price: high to low': 'قیمت: زیادہ سے کم',
       'Price: low to high': 'قیمت: کم سے زیادہ',
-      'Total Order': 'کل آرڈرز',
       'Personal Details': 'ذاتی معلومات',
       'Name, phone, email': 'نام، فون اور ای میل',
       'Business & Farm': 'کاروبار اور فارم',
@@ -91,7 +90,7 @@ const Map<String, String> urStrings = <String, String>{
       'Please select a product category.': 'مصنوعے کا زمرہ منتخب کریں۔',
       'Please enter a valid price greater than 0.':
           '0 سے زیادہ کی درست قیمت درج کریں۔',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'فعال مصنوعات کی مقدار 0 سے زیادہ ہونی چاہیے۔',
       'Product added successfully!': 'مصنوعہ شامل ہو گیا!',
       'Continue': 'جاری رکھیں',
@@ -112,7 +111,7 @@ const Map<String, String> urStrings = <String, String>{
       'Welcome back': 'دوبارہ خوش آمدید',
       'Enter your phone number to proceed':
           'آگے بڑھنے کے لیے فون نمبر درج کریں',
-      'Phone Number': 'فون نمبر',
+      'Phone number': 'فون نمبر',
       'Mobile number': 'موبائل نمبر',
       'Send OTP': 'OTP بھیجیں',
       'By continuing, you agree to ': 'جاری رکھنے سے آپ ان سے اتفاق کرتے ہیں: ',
@@ -127,15 +126,15 @@ const Map<String, String> urStrings = <String, String>{
       'Enter OTP': 'OTP درج کریں',
       'We\u2019ve sent a 6-digit code to':
           'ہم نے 6 ہندسوں کا کوڈ اس نمبر پر بھیجا ہے',
-      'Resent OTP in 00:': 'دوبارہ OTP بھیجنے میں 00:',
+      'Resend OTP in 00:': 'دوبارہ OTP بھیجنے میں 00:',
       'Resend OTP': 'OTP دوبارہ بھیجیں',
       'Verify': 'تصدیق کریں',
       'Enter the account details below to receive payouts.':
           'رقم وصول کرنے کے لیے نیچے بینک اکاؤنٹ کی تفصیلات درج کریں۔',
-      'Enter 11-digit code': '11 کریکٹر والا IFSC کوڈ درج کریں',
+      'Enter 11-character IFSC code': '11 کریکٹر والا IFSC کوڈ درج کریں',
       'All fields are required': 'تمام خانے پُر کرنا لازم ہے',
-      'Add another bank account': 'ایک اور بینک اکاؤنٹ شامل کریں',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'اپنا مقام مقرر کریں تاکہ ہم آپ کو\nمناسب خریداروں اور ترسیل کے\nدرست اختیارات سے جوڑ سکیں۔',
+      'Add bank account': 'ایک اور بینک اکاؤنٹ شامل کریں',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'اپنا مقام مقرر کریں تاکہ ہم آپ کو\nمناسب خریداروں اور ترسیل کے\nدرست اختیارات سے جوڑ سکیں۔',
       'No image': 'تصویر نہیں ہے',
       'Transaction details': 'لین دین کی تفصیلات',
       'Reference copied': 'حوالہ نمبر کاپی ہو گیا',
@@ -160,7 +159,7 @@ const Map<String, String> urStrings = <String, String>{
       'Items Total': 'اشیا کی کل قیمت',
       'Delivery Charges': 'ڈیلیوری فیس',
       'Total Amount': 'کل رقم',
-      'Prices shown are at time of purchase': 'یہ قیمتیں خریداری کے وقت کی ہیں',
+      'Prices shown are at the time of purchase': 'یہ قیمتیں خریداری کے وقت کی ہیں',
       'Call': 'کال کریں',
       'Message': 'پیغام',
       'Pickup': 'خود وصول کریں',
@@ -172,4 +171,6 @@ const Map<String, String> urStrings = <String, String>{
       'You have {count} active orders. Review and accept to keep \nyour business growing.': 'آپ کے فعال آرڈرز: {count}۔\nکاروبار بڑھانے کے لیے آرڈرز کا جائزہ لیں اور انہیں قبول کریں۔',
       'You have {count} active orders. Review and accept to keep your \nbusiness growing.': 'آپ کے فعال آرڈرز: {count}۔\nکاروبار بڑھانے کے لیے آرڈرز کا جائزہ لیں اور انہیں قبول کریں۔',
       'You have {count} active orders. Review and accept to keep your business growing.': 'آپ کے فعال آرڈرز: {count}۔ کاروبار بڑھانے کے لیے آرڈرز کا جائزہ لیں اور انہیں قبول کریں۔',
+      'phone': 'فون',
+      'email': 'ای میل',
 };

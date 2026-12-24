@@ -163,7 +163,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   String get _currentStepLabel {
-    if (_totalPhotoCount == 0) return 'Product Photos';
+    if (_totalPhotoCount == 0) return 'Product photos';
     if (_name.text.trim().isEmpty) return 'Basic Information';
     final parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
@@ -458,7 +458,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     if (_quantity <= 0 && _status == 0) {
       AppNotice.show(context, AppStrings.trOf(
               context,
-              'Quantity must be greater than 0 for Active products.',
+              'Quantity must be greater than 0 for active products.',
             ));
       return;
     }
@@ -511,9 +511,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         deviceOnly
             ? AppStrings.trOf(
                 context,
-                'Saved on this device only - not yet synced to your '
-                'Supabase account. Check your connection and add '
-                'it again.',
+                'Saved on this device only — not yet synced to your '
+                'account. Check your connection and save it again.',
               )
             : AppStrings.trOf(
                 context,
@@ -529,7 +528,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         setState(() => _isSaving = false);
         final String message = e is ApiException
             ? e.message
-            : 'Failed to save product. Please try again.';
+            : 'Failed to save the product. Please try again.';
         AppNotice.show(context, message);
       }
     }
@@ -602,8 +601,8 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                             top: 24,
                             child: PageHeader(
                               title: _isEditing
-                                  ? AppStrings.trOf(context, 'Edit Product')
-                                  : AppStrings.trOf(context, 'Add Products'),
+                                  ? AppStrings.trOf(context, 'Edit product')
+                                  : AppStrings.trOf(context, 'Add product'),
                             ),
                           ),
                           if (!_isEditing)
@@ -729,7 +728,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                             ),
                                             SizedBox(height: 18 + taShift),
                                             Text(
-                                              AppStrings.trOf(context, 'Product Name'),
+                                              AppStrings.trOf(context, 'Product name'),
                                               style: AppTextStyles.fieldLabelSoft,
                                             ),
                                             const SizedBox(height: 6),
@@ -1216,7 +1215,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                               Text(
                                                 AppStrings.trOf(
                                                   context,
-                                                  'How buyers get orders',
+                                                  'How buyers get their orders',
                                                 ),
                                                 style:
                                                     AppTextStyles.sectionHeader,
@@ -1226,7 +1225,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                               Text(
                                                 AppStrings.trOf(
                                                   context,
-                                                  'Choose how you want to sell.',
+                                                  'Choose how buyers receive their orders.',
                                                 ),
                                                 style: AppTextStyles
                                                     .dashboardSubtitle
@@ -1692,7 +1691,7 @@ class _PhotosCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          AppStrings.trOf(context, 'Product Photos'),
+                          AppStrings.trOf(context, 'Product photos'),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -1744,7 +1743,7 @@ class _PhotosCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  AppStrings.trOf(context, 'Product Photos'),
+                  AppStrings.trOf(context, 'Product photos'),
                   maxLines: 1,
                   softWrap: false,
                   style: const TextStyle(

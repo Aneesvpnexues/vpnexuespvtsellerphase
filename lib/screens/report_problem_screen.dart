@@ -248,8 +248,17 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         ),
         title: Text(AppStrings.trOf(context, 'Request submitted')),
         content: Text(
-          AppStrings.trOf(context, 'Thanks! We will look into your issue and get back to you via {contact}.')
-              .replaceAll('{contact}', contact),
+          AppStrings.trOf(
+            context,
+            'Thanks! We will look into your issue and get back to you via {contact}.',
+          ).replaceAll(
+            '{contact}',
+            switch (contact) {
+              'Call me' => AppStrings.trOf(context, 'phone'),
+              'Email' => AppStrings.trOf(context, 'email'),
+              _ => AppStrings.trOf(context, contact),
+            },
+          ),
         ),
         actions: [
           TextButton(

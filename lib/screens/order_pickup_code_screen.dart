@@ -183,7 +183,7 @@ class _OrderPickupCodeScreenState extends State<OrderPickupCodeScreen> {
       return false;
     } catch (_) {
       if (!mounted) return false;
-      setState(() => _errorMessage = 'Could not verify code. Try again.');
+      setState(() => _errorMessage = 'Could not verify the code. Try again.');
       return false;
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -521,7 +521,7 @@ class _HeroCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
-                            AppStrings.trOf(context, 'Out for delivery'),
+                            AppStrings.trOf(context, 'Buyer Pickup'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
@@ -1456,7 +1456,7 @@ class _CodeCard extends StatelessWidget {
               child: Text(
                 AppStrings.trOf(
                   context,
-                  'Ask the buyer for the 4-digit code shown in their app only when they arrive.',
+                  'Only ask the buyer for the 4-digit code shown in their app when they arrive.',
                 ),
                 style: AppTextStyles.orderCodeNote.copyWith(height: 1.45),
                 maxLines: 2,

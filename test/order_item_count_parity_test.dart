@@ -40,7 +40,7 @@ void main() {
 
     for (final Order order in orders) {
       // The count itself: one label, derived from the order's lines.
-      final String label = '${order.itemCount} items';
+      final String label = '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'}';
       expect(
         order.itemCount,
         order.items.length,

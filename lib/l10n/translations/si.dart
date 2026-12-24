@@ -17,7 +17,7 @@ const Map<String, String> siStrings = <String, String>{
     'Full transaction history': '???????? ??????? ???????',
     'No items were added to this order.': '??? ?????? ????? ???? ?? ???.',
     'Uploaded document': '????? ?? ?????',
-    'Loading...': '????? ??????...',
+    'Opening...': '????? ??????...',
     'Could not read that image. Try another.': '?? ???? ?????? ?????? ???. ????? ???? ?????? ?????.',
     'Enter a product name.': '???????? ?????? ?????? ?????.',
     'Enter a valid price greater than 0.': '0 ? ??? ???? ????? ????? ?????? ?????.',
@@ -35,7 +35,7 @@ const Map<String, String> siStrings = <String, String>{
       'Stock alerts': 'තොග අනතුරු ඇඟවීම්',
       'When a product is running low': 'නිෂ්පාදනයක් අඩු වනවිට',
       'About VP NEXUES': 'VP NEXUES ගැන',
-      'version 1.0': 'අනුවාදය 1.0',
+      'Version 1.0': 'අනුවාදය 1.0',
       'Log out': 'ඉවත් වන්න',
       'Home': 'මුල් පිටුව',
       'Products': 'නිෂ්පාදන',
@@ -69,14 +69,13 @@ const Map<String, String> siStrings = <String, String>{
       'Select time period': 'කාල සීමාව තෝරන්න',
       'All': 'සියල්ල',
       'Active': 'සක්‍රීය',
-      'Out of Stock': 'තොග අවසන්',
       'Draft': 'කෙටුම්පත',
       'Try another filter or search': 'වෙනත් පෙරහනක් හෝ සෙවීමක් උත්සාහ කරන්න',
       'Your listings will appear here': 'ඔබේ ලැයිස්තු මෙහි දිස්වනු ඇත',
       'Publish': 'ප්‍රකාශ කරන්න',
-      'Could not publish product. Please try again.':
+      'Could not publish the product. Please try again.':
           'නිෂ්පාදනය පළ කළ නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.',
-      'Product published': 'නිෂ්පාදනය පළ කරන ලදී',
+      'Product published.': 'නිෂ්පාදනය පළ කරන ලදී',
       'Reach more customers and \ngrow your farm business.':
           'තවත් පාරිභෝගිකයින් වෙත ළඟා වී\nඔබේ ගොවිපල ව්‍යාපාරය වර්ධනය කරන්න.',
       'Today': 'අද',
@@ -89,7 +88,6 @@ const Map<String, String> siStrings = <String, String>{
       'Oldest first': 'පැරණිතම පළමුව',
       'Price: high to low': 'මිල: ඉහළ සිට පහළ',
       'Price: low to high': 'මිල: පහළ සිට ඉහළ',
-      'Total Order': 'මුළු ඇණවුම',
       'Personal Details': 'පුද්ගලික විස්තර',
       'Name, phone, email': 'නම, දුරකථනය, ඊමේල්',
       'Business & Farm': 'ව්‍යාපාර සහ ගොවිපල',
@@ -108,7 +106,7 @@ const Map<String, String> siStrings = <String, String>{
       'Please select a product category.': 'කරුණාකර නිෂ්පාදන කාණ්ඩයක් තෝරන්න.',
       'Please enter a valid price greater than 0.':
           'කරුණාකර 0 ට වඩා වැඩි වලංගු මිලක් ඇතුළත් කරන්න.',
-      'Quantity must be greater than 0 for Active products.':
+      'Quantity must be greater than 0 for active products.':
           'සක්‍රීය නිෂ්පාදන සඳහා ප්‍රමාණය 0 ට වඩා වැඩි විය යුතුය.',
       'Product added successfully!': 'නිෂ්පාදනය සාර්ථකව එක් කරන ලදි!',
       'Continue': 'ඉදිරියට යන්න',
@@ -130,7 +128,6 @@ const Map<String, String> siStrings = <String, String>{
       'Welcome back': 'නැවත සාදරයෙන් පිළිගනිමු',
       'Enter your phone number to proceed':
           'ඉදිරියට යාමට ඔබේ දුරකථන අංකය ඇතුළත් කරන්න',
-      'Phone Number': 'දුරකථන අංකය',
       'Mobile number': 'ජංගම අංකය',
       'Send OTP': 'OTP යවන්න',
       'By continuing, you agree to ': 'ඉදිරියට යාමෙන්, ඔබ එකඟ වේ ',
@@ -144,10 +141,10 @@ const Map<String, String> siStrings = <String, String>{
       'New code sent.': 'නව කේතයක් යවන ලදි.',
       'Enter OTP': 'OTP ඇතුළත් කරන්න',
       'We\u2019ve sent a 6-digit code to': 'අපි අංක 6ක කේතයක් යවා ඇත',
-      'Resent OTP in 00:': 'OTP නැවත යවන ලදි 00:',
+      'Resend OTP in 00:': 'OTP නැවත යවන ලදි 00:',
       'Resend OTP': 'OTP නැවත යවන්න',
       'Verify': 'සත්‍යාපනය කරන්න',
-      'Set your location to help us\nconnect you with the right buyers\nand delivery options,': 'නිවැරදි ගැනුම්කරුවන් සහ\nබෙදාහැරීමේ විකල්ප සමඟ ඔබව සම්බන්ධ කිරීමට\nඔබේ ස්ථානය සකසන්න,',
+      'Set your location to help us\nconnect you with the right buyers\nand delivery options.': 'නිවැරදි ගැනුම්කරුවන් සහ\nබෙදාහැරීමේ විකල්ප සමඟ ඔබව සම්බන්ධ කිරීමට\nඔබේ ස්ථානය සකසන්න,',
       // --- English placeholders (now translated to Sinhala) ---
       '\$percent%': '\$percent%',
       '\${item.orderCount} new orders': '\${item.orderCount} නව ඇණවුම්',
@@ -167,13 +164,10 @@ const Map<String, String> siStrings = <String, String>{
       'TIN Certificate': 'TIN ??????',
 
       'Account': 'ගිණුම',
-      'Account Holder Name': 'ගිණුම් හිමියාගේ නම',
       'Account Number': 'ගිණුම් අංකය',
       'Account holder': 'ගිණුම් හිමියා',
       'Account number': 'ගිණුම් අංකය',
       'Add': 'එක් කරන්න',
-      'Add Products': 'නිෂ්පාදන එක් කරන්න',
-      'Add another bank account': 'තවත් බැංකු ගිණුමක් එක් කරන්න',
       'Enter the account details below to receive payouts.':
           'ගෙවීම් ලබා ගැනීමට පහත බැංකු ගිණුම් විස්තර ඇතුළත් කරන්න.',
       'Add another product': 'තවත් නිෂ්පාදනයක් එක් කරන්න',
@@ -193,8 +187,8 @@ const Map<String, String> siStrings = <String, String>{
       'Balance, withdrawals': 'ශේෂය, ආපසු ගැනීම්',
       'Bank Account': 'බැංකු ගිණුම',
       'Bank account': 'බැංකු ගිණුම',
-      'Bank account added successfully': 'බැංකු ගිණුම සාර්ථකව එක් කරන ලදි',
-      'Bank account removed successfully': 'බැංකු ගිණුම සාර්ථකව ඉවත් කරන ලදි',
+      'Bank account added successfully.': 'බැංකු ගිණුම සාර්ථකව එක් කරන ලදි',
+      'Bank account removed successfully.': 'බැංකු ගිණුම සාර්ථකව ඉවත් කරන ලදි',
       'Business': 'ව්‍යාපාරය',
       'Business / Farm Name': 'ව්‍යාපාරයේ / ගොවිපලේ නම',
       'Business Address': 'ව්‍යාපාරික ලිපිනය',
@@ -239,13 +233,12 @@ const Map<String, String> siStrings = <String, String>{
       'Delivery help': 'බෙදාහැරීමේ උදව්',
       'Documents': 'ලේඛන',
       'Done': 'සම්පූර්ණයි',
-      'Edit Crops': 'බෝග සංස්කරණය කරන්න',
-      'Edit Product': 'නිෂ්පාදනය සංස්කරණය කරන්න',
+      'Edit crops': 'බෝග සංස්කරණය කරන්න',
       'Edit product': 'නිෂ්පාදනය සංස්කරණය කරන්න',
       'Edit the stock': 'තොගය සංස්කරණය කරන්න',
       'Email': 'ඊමේල්',
-      'Enter 11-digit code': 'අංක 11ක කේතය ඇතුළත් කරන්න',
-      'Enter Business name': 'ව්‍යාපාරයේ නම ඇතුළත් කරන්න',
+      'Enter 11-character IFSC code': 'අංක 11ක කේතය ඇතුළත් කරන්න',
+      'Enter business name': 'ව්‍යාපාරයේ නම ඇතුළත් කරන්න',
       'Enter a valid 11-character IFSC code.':
           'වලංගු අක්ෂර 11ක IFSC කේතයක් ඇතුළත් කරන්න.',
       'Enter a valid email address.': 'වලංගු ඊමේල් ලිපිනයක් ඇතුළත් කරන්න.',
@@ -257,9 +250,8 @@ const Map<String, String> siStrings = <String, String>{
       'Enter your account number.': 'ඔබේ ගිණුම් අංකය ඇතුළත් කරන්න.',
       'Enter your bank name': 'ඔබේ බැංකුවේ නම ඇතුළත් කරන්න',
       'Enter your bank name.': 'ඔබේ බැංකුවේ නම ඇතුළත් කරන්න.',
-      'Enter your full address....': 'ඔබේ සම්පූර්ණ ලිපිනය ඇතුළත් කරන්න....',
+      'Enter your full address': 'ඔබේ සම්පූර්ණ ලිපිනය ඇතුළත් කරන්න....',
       'Enter your full name.': 'ඔබේ සම්පූර්ණ නම ඇතුළත් කරන්න.',
-      'Enter your name..': 'ඔබේ නම ඇතුළත් කරන්න..',
       'Expected Pickup Date': 'අපේක්ෂිත Pickup දිනය',
       'FPO / Group': 'FPO / සමූහය',
       'Failed to save avatar. Please try again.':
@@ -268,13 +260,13 @@ const Map<String, String> siStrings = <String, String>{
       'Farm Ownership Certificate': 'ගොවිපල අයිතිය සහතිකය',
       'Farm Size': 'ගොවිපල ප්‍රමාණය',
       'Farmer': 'ගොවියා',
-      'Fill Your Bank Details': 'ඔබේ බැංකු විස්තර පුරවන්න',
+      'Fill your bank details': 'ඔබේ බැංකු විස්තර පුරවන්න',
       'Fresh Tomatoes': 'නැවුම් තක්කාලි',
       'Fresh Tomatoes is live!': 'නැවුම් තක්කාලි දැන් සජීවීයි!',
       'Full Name': 'සම්පූර්ණ නම',
       'Help & Support': 'උදව් සහ සහාය',
       'Help center': 'උදව් මධ්‍යස්ථානය',
-      'How buyers get orders': 'ගැනුම්කරුවන් ඇණවුම් ලබා ගන්නේ කෙසේද',
+      'How buyers get their orders': 'ගැනුම්කරුවන් ඇණවුම් ලබා ගන්නේ කෙසේද',
       'How do I add a product?': 'මම නිෂ්පාදනයක් එක් කරන්නේ කෙසේද?',
       'How do I track my order?': 'මම මගේ ඇණවුම නිරීක්ෂණය කරන්නේ කෙසේද?',
       'How do I update stock?': 'මම තොගය යාවත්කාලීන කරන්නේ කෙසේද?',
@@ -306,19 +298,18 @@ const Map<String, String> siStrings = <String, String>{
       'Order Summary': 'ඇණවුම් සාරාංශය',
       'Orders & delivery': 'ඇණවුම් සහ බෙදාහැරීම',
       'Other / Manual entry': 'වෙනත් / අතින් ඇතුළත් කිරීම',
-      'Out for delivery': 'බෙදාහැරීම සඳහා පිටත්ව ඇත',
       'Out of stock': 'තොග අවසන්',
       'PAN Card': 'පෑන් කාඩ්පත',
       'PDF document': 'PDF ලේඛනය',
       'Pan Card': 'පෑන් කාඩ්පත',
-      'Personal details saved': 'පුද්ගලික විස්තර සුරකින ලදි',
+      'Personal details saved.': 'පුද්ගලික විස්තර සුරකින ලදි',
       'Phone number': 'දුරකථන අංකය',
       'Preview product': 'නිෂ්පාදනය පෙරදසුන් කරන්න',
-      'Prices shown are at time of purchase':
+      'Prices shown are at the time of purchase':
           'පෙන්වා ඇති මිල ගණන් මිලදී ගැනීමේ වේලාවේ ඒවා වේ',
       'Primary': 'ප්‍රාථමික',
-      'Product Details': 'නිෂ්පාදන විස්තර',
-      'Product deleted': 'නිෂ්පාදනය මකා දමන ලදි',
+      'Product details': 'නිෂ්පාදන විස්තර',
+      'Product deleted.': 'නිෂ්පාදනය මකා දමන ලදි',
       'Products & stock': 'නිෂ්පාදන සහ තොග',
       'Profile Completion': 'පැතිකඩ සම්පූර්ණ කිරීම',
       'Publish the product': 'නිෂ්පාදනය ප්‍රකාශයට පත් කරන්න',
@@ -334,7 +325,7 @@ const Map<String, String> siStrings = <String, String>{
       'Report the delay': 'ප්‍රමාදය වාර්තා කරන්න',
       'Restaurant Supplier': 'ආපනශාලා සැපයුම්කරු',
       'Retry': 'නැවත උත්සාහ කරන්න',
-      'Review & Ratings': 'සමාලෝචන සහ ශ්‍රේණිගත කිරීම්',
+      'Reviews & Ratings': 'සමාලෝචන සහ ශ්‍රේණිගත කිරීම්',
       'Reviews': 'සමාලෝචන',
       'STEP 01': 'පියවර 01',
       'STEP 02': 'පියවර 02',
@@ -342,11 +333,11 @@ const Map<String, String> siStrings = <String, String>{
       'STEP 04': 'පියවර 04',
       'Save': 'සුරකින්න',
       'Save changes': 'වෙනස්කම් සුරකින්න',
-      'Search vegetables...': 'එළවළු සොයන්න...',
+      'Search products...': 'එළවළු සොයන්න...',
       'Select a star rating first.': 'පළමුව තරු ශ්‍රේණිගත කිරීමක් තෝරන්න.',
       'Select bank': 'බැංකුව තෝරන්න',
       'Select document': 'ලේඛනය තෝරන්න',
-      'Select it Manually': 'එය අතින් තෝරන්න',
+      'Select it manually': 'එය අතින් තෝරන්න',
       'Select the order': 'ඇණවුම තෝරන්න',
       'Select your bank': 'ඔබේ බැංකුව තෝරන්න',
       'Select your bank.': 'ඔබේ බැංකුව තෝරන්න.',
@@ -360,7 +351,7 @@ const Map<String, String> siStrings = <String, String>{
       'Still need help?': 'තවමත් උදව් අවශ්‍යද?',
       'Stock help': 'තොග උදව්',
       'Submit': 'ඉදිරිපත් කරන්න',
-      'Tap Track order': 'ඇණවුම නිරීක්ෂණය කරන්න තට්ටු කරන්න',
+      'Follow the status': 'ඇණවුම නිරීක්ෂණය කරන්න තට්ටු කරන්න',
       'Tell us about': 'අපට කියන්න',
       'To receive your earnings': 'ඔබේ ඉපැයීම් ලබා ගැනීමට',
       'Total Amount': 'මුළු මුදල',
@@ -376,7 +367,6 @@ const Map<String, String> siStrings = <String, String>{
       'Under review': 'සමාලෝචනය යටතේ',
       'Upload Aadhaar and PAN documents to continue.':
           'ඉදිරියට යාමට ආධාර් සහ පෑන් ලේඛන උඩුගත කරන්න.',
-      'Use my current Location': 'මගේ වත්මන් ස්ථානය භාවිතා කරන්න',
       'Vegetables': 'එළවළු',
       'Verification Details': 'සත්‍යාපන විස්තර',
       'Verified': 'සත්‍යාපිත',
@@ -392,7 +382,7 @@ const Map<String, String> siStrings = <String, String>{
       'What if my order is delayed?': 'මගේ ඇණවුම ප්‍රමාද වුවහොත් කුමක්ද?',
       'What to do': 'කළ යුතු දේ',
       'What you grow': 'ඔබ වගා කරන දේ',
-      'While the order is Packed': 'ඇණවුම ඇසුරුම් කර ඇති අතරතුර',
+      'While the order is Pending or Accepted': 'ඇණවුම ඇසුරුම් කර ඇති අතරතුර',
       'Wholesaler': 'තොග වෙළෙන්දා',
       'Why is my product not visible?': 'මගේ නිෂ්පාදනය පෙනෙන්නේ නැත්තේ ඇයි?',
       'Withdraw': 'ආපසු ගන්න',
@@ -454,7 +444,7 @@ const Map<String, String> siStrings = <String, String>{
       'Basic Information': 'මූලික තොරතුරු',
       'Call me': 'මට කතා කරන්න',
       'Category': 'කාණ්ඩය',
-      'Choose how you want to sell.': 'ඔබට විකිණීමට අවශ්‍ය ආකාරය තෝරන්න.',
+      'Choose how buyers receive their orders.': 'ඔබට විකිණීමට අවශ්‍ය ආකාරය තෝරන්න.',
       'Clear search': 'සෙවීම ඉවත් කරන්න',
       'Completed': 'සම්පූර්ණ කර ඇත',
       'Confirm location': 'ස්ථානය තහවුරු කරන්න',
@@ -472,11 +462,11 @@ const Map<String, String> siStrings = <String, String>{
       'Drag the map to adjust': 'ස්ථානය සකස් කිරීමට සිතියම ඇදගෙන යන්න',
       'Edit basics': 'මූලික කරුණු සංස්කරණය කරන්න',
       'Enter Available Quantity': 'ලබා ගත හැකි ප්‍රමාණය ඇතුළත් කරන්න',
-      'Failed to save product. Please try again.':
+      'Failed to save the product. Please try again.':
           'නිෂ්පාදනය සුරැකීමට අසමත් විය. කරුණාකර නැවත උත්සාහ කරන්න.',
       'Founded': 'ආරම්භ කරන ලදි',
-      'From our Farms.': 'අපේ ගොවිපලවලින්.',
-      'Go back to order': 'ඇණවුම වෙත ආපසු යන්න',
+      'From our Farms': 'අපේ ගොවිපලවලින්.',
+      'Go back to orders': 'ඇණවුම වෙත ආපසු යන්න',
       'Help buyers know more about your product.':
           'ගැනුම්කරුවන්ට ඔබේ නිෂ්පාදනය ගැන වැඩිදුර දැන ගැනීමට උදව් කරන්න.',
       'How should we reach you?': 'අපි ඔබ වෙත ළඟා විය යුත්තේ කෙසේද?',
@@ -496,8 +486,8 @@ const Map<String, String> siStrings = <String, String>{
       'Price per unit': 'ඒකකයකට මිල',
       'Product': 'නිෂ්පාදනය',
       'Product Description': 'නිෂ්පාදන විස්තරය',
-      'Product Name': 'නිෂ්පාදන නාමය',
-      'Product Photos': 'නිෂ්පාදන ඡායාරූප',
+      'Product name': 'නිෂ්පාදන නාමය',
+      'Product photos': 'නිෂ්පාදන ඡායාරූප',
       'Product Status': 'නිෂ්පාදන තත්ත්වය',
       'Ready': 'සූදානම්',
       'Request failed.': 'ඉල්ලීම අසාර්ථක විය.',
@@ -509,7 +499,7 @@ const Map<String, String> siStrings = <String, String>{
       'Set your price and available quantity':
           'ඔබේ මිල සහ ලබා ගත හැකි ප්‍රමාණය සකසන්න',
       'Share': 'බෙදාගන්න',
-      'Since 2022, Premium Organic': '2022 සිට, ප්‍රීමියම් ඕගනික්',
+      'Premium Organic since 2022': '2022 සිට, ප්‍රීමියම් ඕගනික්',
       'Support': 'සහාය',
       'Tamil Nadu, India': 'තමිල්නාඩු, ඉන්දියාව',
       'Tell us about your product': 'ඔබේ නිෂ්පාදනය ගැන අපට කියන්න',
@@ -529,7 +519,6 @@ const Map<String, String> siStrings = <String, String>{
       'What is this about?': 'මෙය කුමක් ගැනද?',
       'WhatsApp': 'WhatsApp',
       'Yearly': 'වාර්ෂිකව',
-      'You delivery to the buyer': 'ඔබ ගැනුම්කරුට බෙදාහරියි',
       'Your first buyers are on their way': 'ඔබේ පළමු ගැනුම්කරුවන් එමින් සිටී',
       'Your location': 'ඔබේ ස්ථානය',
 
@@ -587,7 +576,7 @@ const Map<String, String> siStrings = <String, String>{
       'Antigua and Barbuda': 'ඇන්ටිගුවා සහ බාබුඩා',
       'Arabic': 'අරාබි',
       'Arun Raj': 'අරුන් රාජ්',
-      'Ask the buyer for the 4-digit code shown in their app only when they arrive.': 'ගැනුම්කරු පැමිණි විට පමණක් ඔවුන්ගේ යෙදුමේ පෙන්වා ඇති ඉලක්කම් 4ක කේතය ඔවුන්ගෙන් අසන්න.',
+      'Only ask the buyer for the 4-digit code shown in their app when they arrive.': 'ගැනුම්කරු පැමිණි විට පමණක් ඔවුන්ගේ යෙදුමේ පෙන්වා ඇති ඉලක්කම් 4ක කේතය ඔවුන්ගෙන් අසන්න.',
       'Ask the buyer for their 4-digit code at handover':
           'භාර දීමේදී ගැනුම්කරුගෙන් ඔවුන්ගේ ඉලක්කම් 4ක කේතය අසන්න',
       'Attach Document': 'ලේඛනය අමුණන්න',
@@ -611,11 +600,11 @@ const Map<String, String> siStrings = <String, String>{
       'British Virgin Islands': 'බ්‍රිතාන්‍ය වර්ජින් දූපත්',
       'Bucket not found': 'බකට් හමු නොවිණි',
       'Burkina Faso': 'බුර්කිනා ෆාසෝ',
-      'Buyer see a green tick on your profile':
+      'Buyers see a green tick on your profile.':
           'ගැනුම්කරු ඔබේ පැතිකඩෙහි කොළ පැහැති ටික් එකක් දකී',
       'Buyer will pick up the order  from your\nlocation':
           'ගැනුම්කරු ඇණවුම ඔබේ\nස්ථානයෙන් රැගෙන යනු ඇත',
-      'Buyers can noww see it and place orders.':
+      'Buyers can now see it and place orders.':
           'ගැනුම්කරුවන්ට දැන් එය දැක ඇණවුම් කළ හැකිය.',
       'By continuing, you agree to': 'ඉදිරියට යාමෙන්, ඔබ එකඟ වේ',
       'Cabbage and cauliflower were firm and clean.':
@@ -671,7 +660,7 @@ const Map<String, String> siStrings = <String, String>{
       'Could not load orders.': 'ඇණවුම් පූරණය කළ නොහැක.',
       'Could not load products.': 'නිෂ්පාදන පූරණය කළ නොහැක.',
       'Could not load wallet transactions.': 'පසුම්බි ගනුදෙනු පූරණය කළ නොහැක.',
-      'Could not load your KYC status. Click the refresh icon to try again.': 'ඔබේ KYC තත්ත්වය පූරණය කළ නොහැක. නැවත උත්සාහ කිරීමට නැවුම් කිරීමේ අයිකනය ක්ලික් කරන්න.',
+      'Could not load your KYC status. Tap the refresh icon to try again.': 'ඔබේ KYC තත්ත්වය පූරණය කළ නොහැක. නැවත උත්සාහ කිරීමට නැවුම් කිරීමේ අයිකනය ක්ලික් කරන්න.',
       'Could not open the device settings from here.':
           'මෙතැනින් උපාංග සැකසුම් විවෘත කළ නොහැක.',
       'Could not open the document.': 'ලේඛනය විවෘත කළ නොහැක.',
@@ -705,9 +694,9 @@ const Map<String, String> siStrings = <String, String>{
       'Could not update the primary account.':
           'ප්‍රාථමික ගිණුම යාවත්කාලීන කළ නොහැක.',
       'Could not update the product.': 'නිෂ්පාදනය යාවත්කාලීන කළ නොහැක.',
-      'Could not verify code. Try again.':
+      'Could not verify the code. Try again.':
           'කේතය සත්‍යාපනය කළ නොහැක. නැවත උත්සාහ කරන්න.',
-      'Couldn\'t find this address on the map':
+      'Couldn\'t find this address on the map.':
           'සිතියමේ මෙම ලිපිනය සොයා ගැනීමට නොහැකි විය',
       'Couldn\'t get your location. Please try again.':
           'ඔබේ ස්ථානය ලබා ගැනීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.',
@@ -792,9 +781,9 @@ const Map<String, String> siStrings = <String, String>{
           'මගේ ව්‍යාපාරික විස්තර යාවත්කාලීන කරන්නේ කෙසේද?',
       'How do I verify my account?': 'මගේ ගිණුම සත්‍යාපනය කරන්නේ කෙසේද?',
       'How do I withdraw money?': 'මුදල් ආපසු ගන්නේ කෙසේද?',
-      'How do i accept a new order?': 'නව ඇණවුමක් පිළිගන්නේ කෙසේද?',
-      'How do i get verified?': 'මම සත්‍යාපනය කරන්නේ කෙසේද?',
-      'How do i update my stock?': 'මගේ තොගය යාවත්කාලීන කරන්නේ කෙසේද?',
+      'How do I accept a new order?': 'නව ඇණවුමක් පිළිගන්නේ කෙසේද?',
+      'How do I get verified?': 'මම සත්‍යාපනය කරන්නේ කෙසේද?',
+      'How do I update my stock?': 'මගේ තොගය යාවත්කාලීන කරන්නේ කෙසේද?',
       'ICICI Bank': 'ICICI බැංකුව',
       'If an order has passed its delivery window, report it so we can': 'ඇණවුමක් එහි බෙදාහැරීමේ කාල සීමාව පසු කර ඇත්නම්, අපට හැකි වන පරිදි එය වාර්තා කරන්න',
       'If everything looks correct, contact support so we can check': 'සියල්ල නිවැරදි ලෙස පෙනේ නම්, අපට පරීක්ෂා කළ හැකි වන පරිදි සහාය අමතන්න',
@@ -896,8 +885,8 @@ const Map<String, String> siStrings = <String, String>{
           'කරුණාකර දුරකථන OTP පිවිසුම සම්පූර්ණ කර නැවත උත්සාහ කරන්න.',
       'Please ensure fresh quality and proper':
           'කරුණාකර නැවුම් ගුණාත්මකභාවය සහ නිසි බව සහතික කරන්න',
-      'Please ensure fresh quality and proper\npacking. Call me before ready for pickup.': 'නැවුම් නිෂ්පාදන නිසි ලෙස ඇසුරුම් කරන්න.\nඇණවුම රැගෙන යාමට සූදානම් කිරීමට පෙර මට අමතන්න.',
-      'Please pack the leaves separately.\nReach before 11 AM.':
+      'Please ensure fresh quality and proper\npacking. Call me before you come for pickup.': 'නැවුම් නිෂ්පාදන නිසි ලෙස ඇසුරුම් කරන්න.\nඇණවුම රැගෙන යාමට සූදානම් කිරීමට පෙර මට අමතන්න.',
+      'Please pack the leaves separately.\nArrive before 11 AM.':
           'කරුණාකර කොළ වෙනම ඇසුරුම් කරන්න.\nපෙරවරු 11ට පෙර පැමිණෙන්න.',
       'Please sign in again before uploading documents.':
           'ලේඛන උඩුගත කිරීමට පෙර නැවත පිවිසෙන්න.',
@@ -919,7 +908,7 @@ const Map<String, String> siStrings = <String, String>{
       'Ranjith R': 'රංජිත් R',
       'Ravi Menon': 'රවි මෙනන්',
       'Re-upload Document': 'ලේඛනය නැවත උඩුගත කරන්න',
-      'Re-upload rejected documents to continue verification':
+      'Re-upload rejected documents to continue verification.':
           'සත්‍යාපනය දිගටම කරගෙන යාමට ප්‍රතික්ෂේප කළ ලේඛන නැවත උඩුගත කරන්න',
       'Re-verification': 'නැවත සත්‍යාපනය',
       'Refresh KYC status': 'KYC තත්ත්වය නැවුම් කරන්න',
@@ -945,7 +934,7 @@ const Map<String, String> siStrings = <String, String>{
           'පිළිතුරු සොයන්න හෝ අපගේ කණ්ඩායම සමඟ කතා කරන්න.',
       'Search for Network': 'ජාලය සොයන්න',
       'Seller update': 'විකුණුම්කරු යාවත්කාලීන කිරීම',
-      'Serving both businesses and consumers with reliable organic.': 'විශ්වාසදායක ඕගනික් සමඟ ව්‍යාපාර සහ පාරිභෝගිකයින් යන දෙකටම සේවය කරයි.',
+      'Serving both businesses and consumers with reliable organic produce.': 'විශ්වාසදායක ඕගනික් සමඟ ව්‍යාපාර සහ පාරිභෝගිකයින් යන දෙකටම සේවය කරයි.',
       'Set your location to help us': 'අපට උදව් කිරීමට ඔබේ ස්ථානය සකසන්න',
       'Sierra Leone': 'සියෙරා ලියෝන්',
       'Sinhala': 'සිංහල',
@@ -973,13 +962,13 @@ const Map<String, String> siStrings = <String, String>{
       'Sweet corn was tender and the order was ready on time.':
           'බඩ ඉරිඟු මෘදු වූ අතර ඇණවුම වේලාවට සූදානම් විය.',
       'Tamil': 'දෙමළ',
-      'Tap Edit, update the available quantity and save your changes.': 'සංස්කරණය කරන්න තට්ටු කර, ලබා ගත හැකි ප්‍රමාණය යාවත්කාලීන කර ඔබේ වෙනස්කම් සුරකින්න.',
+      'Tap Edit product, update the available quantity and save your changes.': 'සංස්කරණය කරන්න තට්ටු කර, ලබා ගත හැකි ප්‍රමාණය යාවත්කාලීන කර ඔබේ වෙනස්කම් සුරකින්න.',
       'Tap Orders in the bottom bar to see your active and completed': 'ඔබේ සක්‍රීය සහ සම්පූර්ණ කරන ලද ඒවා බැලීමට පහළ තීරුවේ ඇණවුම් තට්ටු කරන්න',
       'Tap Products in the bottom bar, then tap the + button to start':
           'පහළ තීරුවේ නිෂ්පාදන තට්ටු කර, ආරම්භ කිරීමට + බොත්තම තට්ටු කරන්න',
       'Tap Report issue on the order and tell us what happened. Add a':
           'ඇණවුමේ ගැටලුව වාර්තා කරන්න ඔබා සිදුවූ දේ අපට කියන්න.',
-      'Tap Save. Your product goes live and buyers can start ordering.': 'සුරකින්න තට්ටු කරන්න. ඔබේ නිෂ්පාදනය සජීවී වන අතර ගැනුම්කරුවන්ට ඇණවුම් කිරීම ආරම්භ කළ හැකිය.',
+      'Tap Continue. Your product goes live and buyers can start ordering.': 'සුරකින්න තට්ටු කරන්න. ඔබේ නිෂ්පාදනය සජීවී වන අතර ගැනුම්කරුවන්ට ඇණවුම් කිරීම ආරම්භ කළ හැකිය.',
       'Tap Withdraw, enter the amount and choose your bank account.':
           'ආපසු ගන්න තට්ටු කර, මුදල ඇතුළත් කර ඔබේ බැංකු ගිණුම තෝරන්න.',
       'Tell us what went wrong': 'වැරදුනේ කුමක්දැයි අපට කියන්න',
@@ -1055,13 +1044,12 @@ const Map<String, String> siStrings = <String, String>{
           'ගැනුම්කරු ඔබේ\nස්ථානයට පැමිණෙන තෙක් රැඳී සිටිමින්',
       'Waiting for the delivery partner to arrive\nat your location':
           'බෙදාහැරීමේ හවුල්කරු ඔබේ\nස්ථානයට පැමිණෙන තෙක් රැඳී සිටිමින්',
-      'We connect TamilNadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'අපි තමිල්නාඩු විශිෂ්ටතම ඕගනික් ගොවීන් ව්‍යාපාර සහ\nලොව පුරා පාරිභෝගිකයින් සමඟ සම්බන්ධ කරමු.',
+      'We connect Tamil Nadu\'s finest organic farmers with businesses\nand consumers worldwide.': 'අපි තමිල්නාඩු විශිෂ්ටතම ඕගනික් ගොවීන් ව්‍යාපාර සහ\nලොව පුරා පාරිභෝගිකයින් සමඟ සම්බන්ධ කරමු.',
       'We follow sustainable farming practices to grow nutritious,':
           'පෝෂ්‍යදායී වගා කිරීම සඳහා අපි තිරසාර ගොවිතැන් ක්‍රම අනුගමනය කරමු,',
       'When the count reaches zero, the product is marked Out of stock':
           'ගණන ශුන්‍යයට ළඟා වූ විට, නිෂ්පාදනය තොග අවසන් ලෙස සලකුණු කර ඇත',
       'When will I get paid?': 'මට ගෙවීම් ලැබෙන්නේ කවදාද?',
-      'When will i get my money?': 'මට මගේ මුදල් ලැබෙන්නේ කවදාද?',
       'Why is my withdrawal pending?':
           'මගේ මුදල් ආපසු ගැනීම පොරොත්තුවෙන් ඇත්තේ ඇයි?',
       'Why was my verification rejected?':
@@ -1076,7 +1064,7 @@ const Map<String, String> siStrings = <String, String>{
       'You do not have permission to view this document.':
           'මෙම ලේඛනය බැලීමට ඔබට අවසර නැත.',
       'Your\n/// location': 'ඔබේ\n/// ස්ථානය',
-      'Your documents are being reviewed': 'ඔබේ ලේඛන සමාලෝචනය කරමින් පවතී',
+      'Your documents are being reviewed.': 'ඔබේ ලේඛන සමාලෝචනය කරමින් පවතී',
       'Your documents are encrypted and only used':
           'ඔබේ ලේඛන සංකේතනය කර ඇති අතර භාවිතා වන්නේ',
       'Your documents are encrypted and only used\nto verify your identity': 'ඔබේ ලේඛන සංකේතනය කර ඇති අතර ඔබේ අනන්‍යතාවය\nසත්‍යාපනය කිරීමට පමණක් භාවිතා වේ',
@@ -1182,24 +1170,24 @@ const Map<String, String> siStrings = <String, String>{
       'waiting for review.': 'සමාලෝචනය සඳහා පොරොත්තුවේ පවතී.',
 
       // --- Orders/Delivery help English placeholders ---
-      'You can follow every order from the moment it is packed until it reaches the buyer.': 'සෑම ඇණවුමක්ම ඇසුරුම් කළ මොහොතේ සිට ගැනුම්කරුට ලැබෙන තෙක් එහි තත්ත්වය නිරීක්ෂණය කළ හැකිය.',
+      'You can follow every order from the moment it is accepted until it is completed.': 'සෑම ඇණවුමක්ම ඇසුරුම් කළ මොහොතේ සිට ගැනුම්කරුට ලැබෙන තෙක් එහි තත්ත්වය නිරීක්ෂණය කළ හැකිය.',
       'Tap Orders in the bottom bar to see your active and completed orders.':
           'ක්‍රියාත්මක සහ සම්පූර්ණ කළ ඇණවුම් බැලීමට පහළ තීරුවේ «ඇණවුම්» ඔබන්න.',
       'Choose the order you want to follow. The latest status is shown on its card.': 'ඔබට නිරීක්ෂණය කිරීමට අවශ්‍ය ඇණවුම තෝරන්න. එහි නවතම තත්ත්වය ඇණවුමේ කාඩ්පතේ පෙන්වයි.',
-      'The status moves from Packed to Out for delivery and then Delivered. You get a notification at every step.': 'ඇණවුමේ තත්ත්වය «ඇසුරුම් කර ඇත» සිට «බෙදාහැරීමට පිටත් කර ඇත» දක්වාත්, ඉන්පසු «බෙදා දී ඇත» දක්වාත් වෙනස් වේ. සෑම පියවරකදීම ඔබට දැනුම්දීමක් ලැබේ.',
+      'The order status moves from Pending to Accepted, then Confirmed, and finally Completed. You get a notification at every step.': 'ඇණවුමේ තත්ත්වය «ඇසුරුම් කර ඇත» සිට «බෙදාහැරීමට පිටත් කර ඇත» දක්වාත්, ඉන්පසු «බෙදා දී ඇත» දක්වාත් වෙනස් වේ. සෑම පියවරකදීම ඔබට දැනුම්දීමක් ලැබේ.',
       'Orders can be cancelled only before they are picked up by the delivery partner.': 'ඇණවුම් අවලංගු කළ හැක්කේ බෙදාහැරීමේ හවුල්කරු ඒවා භාර ගැනීමට පෙර පමණි.',
-      'Open My Orders, select the order and tap Cancel. Choose a reason and confirm the cancellation.': '«මගේ ඇණවුම්» විවෘත කර අදාළ ඇණවුම තෝරා «අවලංගු කරන්න» ඔබන්න. හේතුවක් තෝරා අවලංගු කිරීම තහවුරු කරන්න.',
+      'Open My Orders, select the order and tap Reject order. Choose a reason and confirm the rejection.': '«මගේ ඇණවුම්» විවෘත කර අදාළ ඇණවුම තෝරා «අවලංගු කරන්න» ඔබන්න. හේතුවක් තෝරා අවලංගු කිරීම තහවුරු කරන්න.',
       'Cancellation is no longer available. Contact support and we will help you with a return or refund.': 'දැන් ඇණවුම අවලංගු කළ නොහැක. සහාය කණ්ඩායම අමතන්න. භාණ්ඩ ආපසු භාර දීමට හෝ මුදල් ආපසු ලබා ගැනීමට අපි ඔබට උදව් කරන්නෙමු.',
       'Approved refunds return to your wallet within 3 to 5 working days.': 'ආපසු ගෙවීම අනුමත වූ පසු වැඩ කරන දින 3 සිට 5 දක්වා කාලයක් තුළ එම මුදල ඔබේ පසුම්බියට බැර වේ.',
       'If an order has passed its delivery window, report it so we can check with the delivery partner.': 'ඇණවුම බෙදාහැරීමට නියමිත කාලය ඉක්මවා ඇත්නම් ඒ ගැන අපට දැනුම් දෙන්න. එවිට අපට බෙදාහැරීමේ හවුල්කරුගෙන් විමසිය හැකිය.',
       'Open My Orders and confirm the expected delivery time. Traffic or weather can cause short delays.': '«මගේ ඇණවුම්» විවෘත කර අපේක්ෂිත බෙදාහැරීමේ වේලාව පරීක්ෂා කරන්න. රථවාහන තදබදය හෝ කාලගුණය නිසා සුළු ප්‍රමාද ඇති විය හැකිය.',
-      'Tap Report issue on the order and tell us what happened. Add a photo if it helps.': 'ඇණවුමේ «ගැටලුව වාර්තා කරන්න» ඔබා සිදුවූ දේ අපට කියන්න. ප්‍රයෝජනවත් නම් ඡායාරූපයක්ද එක් කරන්න.',
+      'Open Help & Support from your Profile, tap Report a problem, and tell us what happened. Add a photo if it helps.': 'ඇණවුමේ «ගැටලුව වාර්තා කරන්න» ඔබා සිදුවූ දේ අපට කියන්න. ප්‍රයෝජනවත් නම් ඡායාරූපයක්ද එක් කරන්න.',
       'Our team contacts the delivery partner and updates you within 24 hours. Follow the case from the order details.': 'අපේ කණ්ඩායම බෙදාහැරීමේ හවුල්කරු හා සම්බන්ධ වී පැය 24ක් ඇතුළත ඔබට තොරතුරු දැනුම් දෙයි. ගැටලුවේ තත්ත්වය ඇණවුමේ විස්තර තුළින් නිරීක්ෂණය කළ හැකිය.',
 
       // --- Products/Stock help English placeholders ---
       'A product may be hidden if it is incomplete, out of stock or waiting for review.': 'නිෂ්පාදනයේ විස්තර අසම්පූර්ණ නම්, තොග අවසන් නම් හෝ සමාලෝචනය සඳහා පොරොත්තුවේ පවතී නම් එය නොපෙන්විය හැකිය.',
       'Add your product once and it stays available to buyers until you change it.': 'ඔබේ නිෂ්පාදනය එක් වරක් ලැයිස්තුවට එක් කරන්න. ඔබ එය වෙනස් කරන තුරු ගැනුම්කරුවන්ට එය ලබාගත හැකිය.',
-      'Enter the name, category, price, unit and available stock. Add a clear photo.': 'නම, කාණ්ඩය, මිල, ඒකකය සහ පවතින තොග ප්‍රමාණය ඇතුළත් කරන්න. පැහැදිලි ඡායාරූපයක් එක් කරන්න.',
+      'Enter the name, category, price, unit and available quantity. Add a clear photo.': 'නම, කාණ්ඩය, මිල, ඒකකය සහ පවතින තොග ප්‍රමාණය ඇතුළත් කරන්න. පැහැදිලි ඡායාරූපයක් එක් කරන්න.',
       'If everything looks correct, contact support so we can check the review status.': 'සියලු විස්තර නිවැරදි බව පෙනේ නම් සහාය කණ්ඩායම අමතන්න. එවිට අපට සමාලෝචනයේ තත්ත්වය පරීක්ෂා කළ හැකිය.',
       'Keep stock counts accurate so buyers do not order items you cannot deliver.': 'ඔබට සැපයිය නොහැකි නිෂ්පාදන ගැනුම්කරුවන් ඇණවුම් කිරීම වැළැක්වීමට තොග ප්‍රමාණ නිවැරදිව තබා ගන්න.',
       'Missing photos, price or category can keep a product hidden. Fill every required field.': 'ඡායාරූප, මිල හෝ කාණ්ඩය සඳහන් කර නැත්නම් නිෂ්පාදනය නොපෙන්විය හැකිය. අනිවාර්ය ක්ෂේත්‍ර සියල්ල පුරවන්න.',
@@ -1267,7 +1255,7 @@ const Map<String, String> siStrings = <String, String>{
       'Let\'s grow together.\nSell fresh. Reach further.':
           'එකව වර්ධනය වෙමු.\nනැවුම් ලෙස විකුණන්න. දුරට ළඟා වන්න.',
 
-      'Move the map if the pin isn’t exact, Buyers use this to find you.': 'සලකුණ නිවැරදි තැන නොමැති නම් සිතියම ගෙනයන්න. ගැනුම්කරුවන් ඔබේ ස්ථානය සොයා ගැනීමට මෙය භාවිත කරයි.',
+      'Move the map if the pin isn’t exact. Buyers use this to find you.': 'සලකුණ නිවැරදි තැන නොමැති නම් සිතියම ගෙනයන්න. ගැනුම්කරුවන් ඔබේ ස්ථානය සොයා ගැනීමට මෙය භාවිත කරයි.',
 
       'Tell us about your business': 'ඔබේ ව්‍යාපාරය ගැන අපට කියන්න',
 
@@ -1311,7 +1299,7 @@ const Map<String, String> siStrings = <String, String>{
 
       'Import & Export': 'ආනයනය සහ අපනයනය',
 
-      'Full-scale import and export operations for organic vegetables, fruits, spices, grains.': 'කාබනික එළවළු, පලතුරු, කුළුබඩු සහ ධාන්‍ය ආනයනය හා අපනයනය සඳහා පූර්ණ සේවා.',
+      'Full-scale import and export operations for organic vegetables, fruits, spices and grains.': 'කාබනික එළවළු, පලතුරු, කුළුබඩු සහ ධාන්‍ය ආනයනය හා අපනයනය සඳහා පූර්ණ සේවා.',
 
       'B2B & B2C Supply': 'ව්‍යාපාර සහ පාරිභෝගිකයන් සඳහා සැපයුම',
 
@@ -1331,7 +1319,7 @@ const Map<String, String> siStrings = <String, String>{
 
       'to your Table.': 'ඔබේ කෑම මේසයට.',
 
-      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested.\nto ensure maximum natural goodness.': 'පෝෂ්‍යදායී, රසායනික ද්‍රව්‍යවලින් තොර අස්වැන්නක් ලබාගැනීමට අපි තිරසර ගොවිතැන් ක්‍රම අනුගමනය කරමු.\nඅපේ අස්වැන්න ප්‍රවේශමෙන් නෙළා ගන්නේ\nඑහි ස්වාභාවික ගුණය උපරිම ලෙස රැක ගැනීමටයි.',
+      'We follow sustainable farming practices to grow nutritious,\nchemical-free produce. Our produce is carefully harvested\nto ensure maximum natural goodness.': 'පෝෂ්‍යදායී, රසායනික ද්‍රව්‍යවලින් තොර අස්වැන්නක් ලබාගැනීමට අපි තිරසර ගොවිතැන් ක්‍රම අනුගමනය කරමු.\nඅපේ අස්වැන්න ප්‍රවේශමෙන් නෙළා ගන්නේ\nඑහි ස්වාභාවික ගුණය උපරිම ලෙස රැක ගැනීමටයි.',
 
       'quality you': 'ඔබට විශ්වාස කළ හැකි',
 
@@ -1353,4 +1341,14 @@ const Map<String, String> siStrings = <String, String>{
   'Enter a valid mobile number': 'වලංගු ජංගම අංකයක් ඇතුළත් කරන්න',
   'Enter a valid {digits}-digit mobile number.': 'වලංගු ඉලක්කම් {digits}ක ජංගම අංකයක් ඇතුළත් කරන්න.',
   'Your account doesn\'t exist. Please sign up first.': 'ඔබේ ගිණුම නොපවතී. කරුණාකර පළමුව ලියාපදිංචි වන්න.',
+      'Review': 'සමාලෝචන',
+      'review': 'සමාලෝචන',
+      'item': 'අයිතමය',
+      'active order': 'සක්‍රීය ඇණවුම්',
+      'order completed': 'ඇණවුම සම්පූර්ණයි',
+      'orders completed': 'ඇණවුම සම්පූර්ණයි',
+      '{amount} earned from {count} order':
+          '{amount} ඇණවුම් {count} කින් උපයා ඇත',
+      'phone': 'දුරකථනය',
+      'email': 'ඊමේල්',
 };

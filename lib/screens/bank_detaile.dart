@@ -534,7 +534,7 @@ class _BankDetaileScreenState extends State<BankDetaileScreen> {
                       fieldKey: const Key('bank-ifsc-field'),
                       controller: _ifsc,
                       focusNode: _ifscFocus,
-                      hintText: AppStrings.trOf(context, 'Enter 11-digit code'),
+                      hintText: AppStrings.trOf(context, 'Enter 11-character IFSC code'),
                       textCapitalization: TextCapitalization.characters,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [
@@ -887,7 +887,7 @@ class _SectionTitle extends StatelessWidget {
         (Localizations.localeOf(context).languageCode == 'si' ||
         Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
-      AppStrings.trOf(context, 'Fill Your Bank Details'),
+      AppStrings.trOf(context, 'Fill your bank details'),
       style: AppTextStyles.bankSectionTitle,
       maxLines: 1,
       overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,
@@ -1265,7 +1265,7 @@ class _LabelName extends StatelessWidget {
         (Localizations.localeOf(context).languageCode == 'si' ||
         Localizations.localeOf(context).languageCode == 'ta');
     final text = Text(
-      AppStrings.trOf(context, 'Account Holder Name'),
+      AppStrings.trOf(context, 'Account holder'),
       style: AppTextStyles.bankFieldLabel,
       maxLines: 1,
       overflow: isSi ? TextOverflow.visible : TextOverflow.ellipsis,

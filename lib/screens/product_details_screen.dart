@@ -230,7 +230,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       await (widget.productDeleter ?? _deleteRemote)(product.id);
       if (!mounted) return;
       ProductStore.instance.removeProduct(product.id);
-      AppNotice.show(context, AppStrings.trOf(context, 'Product deleted'));
+      AppNotice.show(context, AppStrings.trOf(context, 'Product deleted.'));
       Navigator.of(context).maybePop();
     } on ApiException catch (error) {
       if (mounted) _showError(error.message);
@@ -306,13 +306,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     final String category = product?.category ?? 'Vegetables';
     final String unit = product?.unit ?? 'kg';
-    final String unitLabel = product == null
-        ? 'Kilogram (kg)'
-        : 'Kilogram ($unit)';
+    final String unitLabel = switch (unit) {
+      'kg' => 'Kilogram (kg)',
+      'g' => 'Gram (g)',
+      'pc' => 'Piece (pc)',
+      'dozen' => 'Dozen',
+      'bundle' => 'Bundle',
+      'L' => 'Litre (L)',
+      'ml' => 'Millilitre (ml)',
+      _ => unit,
+    };
     final String name = product?.name ?? 'Fresh Tomatoes';
     final String priceLabel = product?.priceLabel ?? '₹48';
     final String subtitle = product == null
-        ? 'Vegetables, salem, Tamil Nadu'
+        ? 'Vegetables, Salem, Tamil Nadu'
         : '${product.category}, ${product.quantityLabel}';
 
     final String rawDescription = product?.description.trim() ?? '';
@@ -465,7 +472,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         const SizedBox(height: 16),
         _SectionCard(
-          title: AppStrings.trOf(context, 'How buyers get orders'),
+          title: AppStrings.trOf(context, 'How buyers get their orders'),
           child: Column(
             children: [
               _FulfilmentRow(
@@ -489,7 +496,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 title: AppStrings.trOf(context, 'Delivery'),
                 subtitle: AppStrings.trOf(
                   context,
-                  'You delivery to the buyer',
+                  'You deliver to the buyer',
                 ),
                 isOn: _deliveryEnabled,
                 onTap: _toggleDelivery,
@@ -548,7 +555,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ],
               ),
               child: Text(
-                AppStrings.trOf(context, 'Go back to order'),
+                AppStrings.trOf(context, 'Go back to orders'),
                 style: const TextStyle(
                   fontFamily: 'Roboto',
                   fontSize: 15,
@@ -747,7 +754,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Text(
-                    AppStrings.trOf(context, 'Product Details'),
+                    AppStrings.trOf(context, 'Product details'),
                     style: const TextStyle(
                       fontFamily: 'Roboto',
                       fontSize: 15,
@@ -779,7 +786,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppStrings.trOf(context, 'Product Details'),
+                            AppStrings.trOf(context, 'Product details'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1120,7 +1127,7 @@ class _TitleBlock extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(text: price, style: _T.price.copyWith(fontSize: 20)),
-                TextSpan(text: ' /$unit', style: _T.unit),
+                TextSpan(text: '/$unit', style: _T.unit),
               ],
             ),
           ),
