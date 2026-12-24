@@ -23,6 +23,13 @@ class CountryCode {
 
   /// Maximum national digits accepted for this dial code.
   int get maxDigits => length ?? (16 - dial.length);
+
+  /// Sri Lankan sellers often type the leading trunk 0 (07X XXX XXXX).
+  int get inputMaxDigits => iso == 'LK' ? maxDigits + 1 : maxDigits;
+
+  /// [digits] without the Sri Lankan trunk 0, ready to follow [dial].
+  String national(String digits) =>
+      iso == 'LK' && digits.startsWith('0') ? digits.substring(1) : digits;
 }
 
 /// All country codes, sorted by name.

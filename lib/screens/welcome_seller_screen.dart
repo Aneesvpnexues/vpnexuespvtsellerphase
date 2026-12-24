@@ -161,8 +161,8 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
       setState(() {
         _country = selected;
         final String digits = _signUpPhone.text.replaceAll(RegExp(r'\D'), '');
-        if (digits.length > selected.maxDigits) {
-          _signUpPhone.text = digits.substring(0, selected.maxDigits);
+        if (digits.length > selected.inputMaxDigits) {
+          _signUpPhone.text = digits.substring(0, selected.inputMaxDigits);
         }
         _phoneError = '';
       });
@@ -220,7 +220,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
   /// phone number about to be verified (`credential-already-in-use`).
   Future<void> _sendOtp() async {
     if (_sending) return;
-    final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
+    final String digits = _country.national(
+      _phoneBoxKey.currentState?.phoneDigits ?? '',
+    );
     if (digits.length != _country.maxDigits) {
       _showError(
         AppStrings.trOf(
@@ -311,7 +313,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
     AuthFlow.instance.autoVerified = null;
     if (!mounted) return;
     setState(() => _sending = false);
-    final String digits = _phoneBoxKey.currentState?.phoneDigits ?? '';
+    final String digits = _country.national(
+      _phoneBoxKey.currentState?.phoneDigits ?? '',
+    );
     final String display = '${_country.dial} $digits';
     Navigator.of(
       context,
@@ -331,7 +335,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
   Future<void> _createAccount() async {
     if (_creating) return;
     final String name = _signUpName.text.trim();
-    final String digits = _signUpPhone.text.replaceAll(RegExp(r'\D'), '');
+    final String digits = _country.national(
+      _signUpPhone.text.replaceAll(RegExp(r'\D'), ''),
+    );
     setState(() {
       _nameError = name.isEmpty
           ? AppStrings.trOf(context, 'Enter your name')
@@ -661,7 +667,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                   ),
                   keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: _country.maxDigits,
+                  maxLength: _country.inputMaxDigits,
                   errorText: _phoneError,
                   onInputChanged: _clearPhoneError,
                   textInputAction: TextInputAction.done,
@@ -730,7 +736,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
                 top: 684,
                 child: _PhoneBox(
                   key: _phoneBoxKey,
-                  maxLength: _country.maxDigits,
+                  maxLength: _country.inputMaxDigits,
                 ),
               ),
               Positioned(
