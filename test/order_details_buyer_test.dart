@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/screens/order_details_screen.dart';
@@ -95,14 +96,20 @@ void main() {
     expect(find.text('Annapoorna Mess'), findsNothing);
   });
 
-  testWidgets('an unknown order never borrows another buyer', (
+  testWidgets('an unknown order shows the not-found state', (
     WidgetTester tester,
   ) async {
     await pumpDetails(tester, '#ON7999');
 
+    expect(find.text('Order not found'), findsOneWidget);
+    expect(
+      find.text('This order is not available for this seller.'),
+      findsOneWidget,
+    );
     expect(find.text('Akash Stores'), findsNothing);
-    expect(find.text('+91 12345 67890'), findsNothing);
-    expect(find.text('Not available'), findsNWidgets(3));
+    expect(find.text('Not available'), findsNothing);
+    expect(find.byKey(const Key('buyer-call-button')), findsNothing);
+    expect(find.byKey(const Key('buyer-message-button')), findsNothing);
   });
 
   testWidgets('Call opens a tel link and Message an sms link for the buyer', (
@@ -126,6 +133,122 @@ void main() {
     expect(launched.last.scheme, 'sms');
     expect(launched.last.path, '+919003122448');
     expect(BuyerContactLauncher.lastError.value, isNull);
+  });
+
+  testWidgets('Call and Message hit the full pill at a phone viewport', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final List<Uri> launched = <Uri>[];
+    BuyerContactLauncher.debugLauncher = (Uri uri) async {
+      launched.add(uri);
+      return true;
+    };
+
+    await tester.pumpWidget(
+      const MaterialApp(home: OrderDetailsScreen(orderId: '#ON7001')),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder call = find.byKey(const Key('buyer-call-button'));
+    await tester.ensureVisible(call);
+    await tester.pumpAndSettle();
+    final Rect callRect = tester.getRect(call);
+    await tester.tapAt(callRect.topLeft + const Offset(4, 4));
+    await tester.pumpAndSettle();
+
+    final Finder message = find.byKey(const Key('buyer-message-button'));
+    await tester.ensureVisible(message);
+    await tester.pumpAndSettle();
+    final Rect messageRect = tester.getRect(message);
+    await tester.tapAt(messageRect.bottomRight - const Offset(4, 4));
+    await tester.pumpAndSettle();
+
+    expect(launched.map((Uri uri) => uri.toString()), <String>[
+      'tel:+919003122448',
+      'sms:+919003122448',
+    ]);
+  });
+
+  testWidgets('failed Call and Message hand-offs are shown to the seller', (
+    WidgetTester tester,
+  ) async {
+    final List<Uri> attempted = <Uri>[];
+    BuyerContactLauncher.debugLauncher = (Uri uri) async {
+      attempted.add(uri);
+      return false;
+    };
+
+    await pumpDetails(tester, '#ON7001');
+    await tester.tap(find.byKey(const Key('buyer-call-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not open the phone app.'), findsOneWidget);
+    expect(
+      BuyerContactLauncher.lastError.value,
+      'Could not open the phone app.',
+    );
+
+    await tester.tap(find.byKey(const Key('buyer-message-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not open the messaging app.'), findsOneWidget);
+    expect(
+      BuyerContactLauncher.lastError.value,
+      'Could not open the messaging app.',
+    );
+    expect(attempted.map((Uri uri) => uri.toString()), <String>[
+      'tel:+919003122448',
+      'sms:+919003122448',
+    ]);
+  });
+
+  testWidgets('a launcher exception is shown without an uncaught error', (
+    WidgetTester tester,
+  ) async {
+    BuyerContactLauncher.debugLauncher = (Uri uri) async =>
+        throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+
+    await pumpDetails(tester, '#ON7001');
+    await tester.tap(find.byKey(const Key('buyer-call-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not open the phone app.'), findsOneWidget);
+    expect(
+      BuyerContactLauncher.lastError.value,
+      'Could not open the phone app.',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a missing buyer phone is reported without launching', (
+    WidgetTester tester,
+  ) async {
+    final List<Uri> attempted = <Uri>[];
+    BuyerContactLauncher.debugLauncher = (Uri uri) async {
+      attempted.add(uri);
+      return true;
+    };
+
+    await OrderStore.instance.setOrders(<Order>[
+      makeOrder(
+        '#ON7003',
+        buyerName: 'No Phone Store',
+        buyerLocation: 'Salem, Tamil Nadu',
+        buyerPhone: '',
+      ),
+    ]);
+    await pumpDetails(tester, '#ON7003');
+
+    await tester.tap(find.byKey(const Key('buyer-call-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buyer phone number is unavailable.'), findsOneWidget);
+    expect(attempted, isEmpty);
   });
 
   test('missing or malformed buyer phones are rejected before launching', () {

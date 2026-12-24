@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -58,8 +57,7 @@ class NotificationService {
 
   static NotificationService get instance => debugOverride ?? _real;
 
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   int _nextId = 0;
 
@@ -73,12 +71,6 @@ class NotificationService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
-    if (kIsWeb) {
-      // Web push needs a VAPID key plus firebase-messaging-sw.js; until that
-      // is configured, skip it so Chrome runs never log a messaging failure.
-      debugPrint('[notification] skipped on web');
-      return;
-    }
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(
@@ -87,8 +79,7 @@ class NotificationService {
       );
       final AndroidFlutterLocalNotificationsPlugin? android = _plugin
           .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+              AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(
         const AndroidNotificationChannel(
           kNotificationChannelId,
@@ -149,9 +140,7 @@ class NotificationService {
   }
 
   void _onForegroundMessage(RemoteMessage message) {
-    final NotificationPayload? payload = NotificationPayload.fromMessage(
-      message,
-    );
+    final NotificationPayload? payload = NotificationPayload.fromMessage(message);
     if (payload == null) return;
     unawaited(show(payload));
   }
@@ -160,9 +149,7 @@ class NotificationService {
   /// the background; this only draws data-only messages ourselves.
   Future<void> showInBackground(RemoteMessage message) async {
     if (message.notification != null) return;
-    final NotificationPayload? payload = NotificationPayload.fromMessage(
-      message,
-    );
+    final NotificationPayload? payload = NotificationPayload.fromMessage(message);
     if (payload == null) return;
     await show(payload);
   }

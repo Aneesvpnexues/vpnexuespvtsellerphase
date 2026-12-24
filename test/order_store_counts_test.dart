@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/data/notification_store.dart';
 import 'package:seller_app/data/order_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +45,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await OrderStore.instance.clear();
+    await NotificationStore.instance.reset();
   });
 
   test(
@@ -97,6 +99,51 @@ void main() {
     expect(OrderStore.instance.newOrdersCount, 1);
     expect(OrderStore.instance.newOrderIds, <String>['#ON3000']);
   });
+
+  test(
+    'notifications and dashboard counts ignore orders hidden by My Orders',
+    () async {
+      final Order empty = makeOrder('#ON-EMPTY', OrderStatus.pending).copyWith(
+        items: const <OrderItem>[],
+      );
+      await OrderStore.instance.setOrders(<Order>[
+        makeOrder('#ON-A', OrderStatus.pending),
+        makeOrder('#ON-B', OrderStatus.pending),
+        empty,
+        makeOrder('#ON-C', OrderStatus.delivered),
+      ]);
+      // Even if a stale feed still publishes the empty order, it must not
+      // inflate the "3 new orders" notification over the 2 visible pending rows.
+      OrderStore.instance.setFeed(<OrderSummary>[
+        const OrderSummary(orderId: '#ON-A', status: OrderStatus.pending),
+        const OrderSummary(orderId: '#ON-B', status: OrderStatus.pending),
+        const OrderSummary(orderId: '#ON-EMPTY', status: OrderStatus.pending),
+        const OrderSummary(orderId: '#ON-C', status: OrderStatus.delivered),
+      ]);
+
+      expect(OrderStore.instance.newOrdersCount, 2);
+      expect(OrderStore.instance.newOrderIds.toSet(), <String>{'#ON-A', '#ON-B'});
+      expect(OrderStore.instance.dashboardCounts.total, 3);
+      expect(OrderStore.instance.dashboardCounts.progress, 2);
+      expect(OrderStore.instance.dashboardCounts.complete, 1);
+      final AppNotification notice = NotificationStore.instance.notifications
+          .firstWhere((AppNotification n) => n.kind == NotificationKind.newOrders);
+      expect(notice.orderCount, 2);
+
+      // Once the empty order's items arrive, it becomes visible everywhere.
+      OrderStore.instance.upsertOrderDetails(
+        makeOrder('#ON-EMPTY', OrderStatus.pending),
+      );
+      expect(OrderStore.instance.newOrdersCount, 3);
+      expect(OrderStore.instance.dashboardCounts.progress, 3);
+      expect(
+        NotificationStore.instance.notifications
+            .firstWhere((AppNotification n) => n.kind == NotificationKind.newOrders)
+            .orderCount,
+        3,
+      );
+    },
+  );
 
   test('orderForId returns the exact order and its buyer fields', () async {
     await OrderStore.instance.setOrders(<Order>[

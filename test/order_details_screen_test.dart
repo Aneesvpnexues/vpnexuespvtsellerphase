@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/data/demo_orders.dart';
+import 'package:seller_app/data/order_store.dart';
 import 'package:seller_app/screens/my_orders_screen.dart';
 import 'package:seller_app/widgets/page_header.dart';
 
@@ -11,7 +13,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> openDetails(WidgetTester tester, String orderId) async {
-    await tester.tap(find.text(orderId));
+    await tester.tap(find.textContaining(orderId).first);
     await tester.pumpAndSettle();
   }
 
@@ -27,6 +29,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    // Refresh no longer seeds the demo catalog automatically (that made the
+    // list flip between real orders and `#NX…` rows); tests opt in
+    // explicitly via sample mode, which refresh then leaves untouched.
+    OrderStore.instance.enterSampleMode(DemoOrders.catalog);
+    addTearDown(OrderStore.instance.exitSampleMode);
+
     await tester.pumpWidget(const MaterialApp(home: MyOrdersScreen()));
     await tester.pumpAndSettle();
 
@@ -39,7 +47,7 @@ void main() {
       '#NX4578',
     ]) {
       expect(
-        find.text(id),
+        find.textContaining(id),
         findsOneWidget,
         reason: 'order id $id must appear exactly once in the list',
       );

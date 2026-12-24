@@ -63,12 +63,111 @@ class DemoOrders {
   static final DateTime _annapoornaDate = _todayAt(14 * 60 + 25);
   static final DateTime _dailyPollachiDate = _todayAt(16 * 60 + 50);
   static final DateTime _dailyKarurDate = _todayAt(19 * 60 + 10);
+  static final DateTime _demoDeliveredTodayDate = _todayAt(9 * 60 + 30);
+  static final DateTime _demoDeliveredWeekOldDate =
+      DateTime.now().subtract(const Duration(days: 7));
+  static final DateTime _demoDeliveredThreeMonthsOldDate =
+      DateTime.now().subtract(const Duration(days: 90));
+  static final DateTime _demoDeliveredOneYearOldDate =
+      DateTime.now().subtract(const Duration(days: 365));
 
   /// Expected pickup is a calendar date, so all demo orders use midnight on
   /// the same local day rather than a clock time.
   static final DateTime _pickupDate = _todayAt(0);
 
   static final List<Order> catalog = <Order>[
+    // Demo/test delivered order (today) for BUG-019 period earnings consistency.
+    Order(
+      id: 4590,
+      orderId: '#NX4590',
+      buyerId: 'demo-buyer-test-today',
+      sellerId: '',
+      totalAmount: 500,
+      deliveryCharges: 0,
+      status: OrderStatus.delivered,
+      pickupType: PickupType.buyerPickup,
+      expectedPickupDate: _pickupDate,
+      buyerNote: 'Demo delivered order for earnings test.',
+      createdAt: _demoDeliveredTodayDate,
+      updatedAt: _demoDeliveredTodayDate,
+      deliveredAt: _demoDeliveredTodayDate,
+      buyerName: 'Test Buyer',
+      buyerLocation: 'Demo, Tamil Nadu',
+      buyerPhone: '+91 90000 00000',
+      buyerType: 'Shop',
+      items: const <OrderItem>[
+        OrderItem(id: 90, orderId: 4590, productId: 1, quantity: 10, unit: 'kg', rate: 50, totalPrice: 500, productName: 'Fresh Tomatoes', imageUrl: tomatoes),
+      ],
+    ),
+    // Demo/test delivered order (1 week old) for period-filter testing.
+    Order(
+      id: 4591,
+      orderId: '#NX4591',
+      buyerId: 'demo-buyer-week-old',
+      sellerId: '',
+      totalAmount: 700,
+      deliveryCharges: 0,
+      status: OrderStatus.delivered,
+      pickupType: PickupType.buyerPickup,
+      expectedPickupDate: _pickupDate,
+      buyerNote: 'Demo delivered order (1 week old) for earnings test.',
+      createdAt: _demoDeliveredWeekOldDate,
+      updatedAt: _demoDeliveredWeekOldDate,
+      deliveredAt: _demoDeliveredWeekOldDate,
+      buyerName: 'Week Old Buyer',
+      buyerLocation: 'Demo, Tamil Nadu',
+      buyerPhone: '+91 90000 00001',
+      buyerType: 'Shop',
+      items: const <OrderItem>[
+        OrderItem(id: 91, orderId: 4591, productId: 1, quantity: 10, unit: 'kg', rate: 70, totalPrice: 700, productName: 'Fresh Tomatoes', imageUrl: tomatoes),
+      ],
+    ),
+    // Demo/test delivered order (3 months old) for period-filter testing.
+    Order(
+      id: 4592,
+      orderId: '#NX4592',
+      buyerId: 'demo-buyer-three-months-old',
+      sellerId: '',
+      totalAmount: 3000,
+      deliveryCharges: 0,
+      status: OrderStatus.delivered,
+      pickupType: PickupType.buyerPickup,
+      expectedPickupDate: _pickupDate,
+      buyerNote: 'Demo delivered order (3 months old) for earnings test.',
+      createdAt: _demoDeliveredThreeMonthsOldDate,
+      updatedAt: _demoDeliveredThreeMonthsOldDate,
+      deliveredAt: _demoDeliveredThreeMonthsOldDate,
+      buyerName: 'Three Month Buyer',
+      buyerLocation: 'Demo, Tamil Nadu',
+      buyerPhone: '+91 90000 00002',
+      buyerType: 'Shop',
+      items: const <OrderItem>[
+        OrderItem(id: 92, orderId: 4592, productId: 1, quantity: 60, unit: 'kg', rate: 50, totalPrice: 3000, productName: 'Fresh Tomatoes', imageUrl: tomatoes),
+      ],
+    ),
+    // Demo/test delivered order (1 year old) for period-filter testing.
+    Order(
+      id: 4593,
+      orderId: '#NX4593',
+      buyerId: 'demo-buyer-one-year-old',
+      sellerId: '',
+      totalAmount: 12000,
+      deliveryCharges: 0,
+      status: OrderStatus.delivered,
+      pickupType: PickupType.buyerPickup,
+      expectedPickupDate: _pickupDate,
+      buyerNote: 'Demo delivered order (1 year old) for earnings test.',
+      createdAt: _demoDeliveredOneYearOldDate,
+      updatedAt: _demoDeliveredOneYearOldDate,
+      deliveredAt: _demoDeliveredOneYearOldDate,
+      buyerName: 'One Year Buyer',
+      buyerLocation: 'Demo, Tamil Nadu',
+      buyerPhone: '+91 90000 00003',
+      buyerType: 'Shop',
+      items: const <OrderItem>[
+        OrderItem(id: 93, orderId: 4593, productId: 1, quantity: 200, unit: 'kg', rate: 60, totalPrice: 12000, productName: 'Fresh Tomatoes', imageUrl: tomatoes),
+      ],
+    ),
     Order(
       id: 4582,
       orderId: '#NX4582',

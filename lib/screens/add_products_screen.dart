@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +19,7 @@ import 'my_orders_screen.dart';
 import 'profile_screen.dart';
 import 'report_problem_screen.dart';
 
+import '../widgets/app_notice.dart';
 export '../data/product_store.dart' show ProductPhoto;
 
 typedef ProductPhotoPicker = Future<ProductPhoto?> Function();
@@ -65,7 +66,7 @@ class AddProductsScreen extends StatefulWidget {
   /// bottom navigation bar (which covers the last
   /// [BottomNavBar.defaultBarHeight] design-px of the viewport) and provides
   /// extra room for the keyboard.
-  static const double designHeight = 1680;
+  static const double designHeight = 1740;
 
   @override
   State<AddProductsScreen> createState() => _AddProductsScreenState();
@@ -86,14 +87,17 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   final FocusNode _descriptionFocus = FocusNode();
 
   final List<ProductPhoto> _photos = [];
+  final List<String> _existingImageUrls = <String>[];
   int _currentPage = 0;
   bool _isPicking = false;
   bool _isPhotoAnimating = false;
   bool _isSaving = false;
   final PageController _photoController = PageController(viewportFraction: 0.6);
 
-  /// Delivery preference toggles, synced with SellerProfileStore.
-  bool _buyerPickup = true;
+  int get _totalPhotoCount => _existingImageUrls.length + _photos.length;
+
+  /// Delivery preference toggles for this product.
+  bool _buyerPickup = false;
   bool _delivery = false;
 
   static const _categories = ['Vegetables', 'Fruits', 'Grains & pulses'];
@@ -102,11 +106,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   @override
   void initState() {
     super.initState();
-    // Initialize delivery toggles from the shared store so the product form
-    // reflects the seller's global preference.
-    final store = SellerProfileStore.instance;
-    _buyerPickup = store.buyerPickup;
-    _delivery = store.delivery;
+    // New products start with delivery options off; edit mode pre-fills below.
 
     // Edit mode opens with the existing listing's values. Applied before
     // the change listeners attach, so the prefill never fires setState
@@ -138,6 +138,9 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     _quantity = product.quantity;
     _selectedUnit = _units.contains(product.unit) ? product.unit : 'kg';
     _photos.addAll(product.photos);
+    _existingImageUrls.addAll(
+      product.imageUrls.where((String url) => url.trim().isNotEmpty),
+    );
     _buyerPickup = product.buyerPickupEnabled;
     _delivery = product.deliveryEnabled;
   }
@@ -149,7 +152,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   /// Calculates completion steps (1 to 5) based on filled sections.
   int get _completedSteps {
     int steps = 1; // Step 1: Base / Status & Category ready
-    if (_photos.isNotEmpty) steps++;
+    if (_totalPhotoCount > 0) steps++;
     if (_name.text.trim().isNotEmpty && _category >= 0) steps++;
     final parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
@@ -160,7 +163,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   String get _currentStepLabel {
-    if (_photos.isEmpty) return 'Product Photos';
+    if (_totalPhotoCount == 0) return 'Product Photos';
     if (_name.text.trim().isEmpty) return 'Basic Information';
     final parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
@@ -171,18 +174,16 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   int get _photoPageCount {
-    if (_photos.isEmpty) return 0;
-    return _photos.length < AddProductsScreen.maxPhotos
-        ? _photos.length + 1
-        : _photos.length;
+    if (_totalPhotoCount == 0) return 0;
+    return _totalPhotoCount < AddProductsScreen.maxPhotos
+        ? _totalPhotoCount + 1
+        : _totalPhotoCount;
   }
 
   Future<void> _addPhoto() async {
     if (_isPicking || _isPhotoAnimating) return;
-    if (_photos.length >= AddProductsScreen.maxPhotos) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'You can add up to 5 photos.'))),
-      );
+    if (_totalPhotoCount >= AddProductsScreen.maxPhotos) {
+      AppNotice.show(context, AppStrings.trOf(context, 'You can add up to 5 photos.'));
       return;
     }
 
@@ -198,32 +199,32 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
 
     setState(() => _isPicking = true);
 
-    ProductPhoto? photo;
+    final List<ProductPhoto> picked = <ProductPhoto>[];
     try {
       if (picker != null) {
-        photo = await picker();
+        final photo = await picker();
+        if (photo != null) picked.add(photo);
       } else {
-        photo = await _pickPhoto(chosenSource!);
+        picked.addAll(await _pickPhotos(chosenSource!));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.trOf(context, 'Could not open the photo picker.'))),
-        );
+        AppNotice.show(context, AppStrings.trOf(context, 'Could not open the photo picker.'));
       }
     }
 
     if (!mounted) return;
-    final added = photo != null && _photos.length < AddProductsScreen.maxPhotos;
-    final target = _photos.length;
+    final int available = AddProductsScreen.maxPhotos - _totalPhotoCount;
+    final List<ProductPhoto> toAdd = picked.take(available).toList();
+    final int target = _totalPhotoCount;
     setState(() {
       _isPicking = false;
-      if (added) {
-        _photos.add(photo!);
+      if (toAdd.isNotEmpty) {
+        _photos.addAll(toAdd);
         _currentPage = target;
       }
     });
-    if (added) {
+    if (toAdd.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_photoController.hasClients) return;
         if (_photoController.page?.round() == target) return;
@@ -246,19 +247,22 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Add Product Photo', style: AppTextStyles.sectionHeader),
+              Text(
+                AppStrings.trOf(context, 'Add Product Photo'),
+                style: AppTextStyles.sectionHeader,
+              ),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _SectionIcon(icon: Icons.photo_library_outlined),
-                title: const Text('Choose from Gallery'),
+                title: Text(AppStrings.trOf(context, 'Choose from Gallery')),
                 onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _SectionIcon(icon: Icons.camera_alt_outlined),
-                title: const Text('Take a Photo'),
+                title: Text(AppStrings.trOf(context, 'Take a Photo')),
                 onTap: () => Navigator.of(context).pop(ImageSource.camera),
               ),
             ],
@@ -278,6 +282,27 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     return ProductPhoto(bytes: await file.readAsBytes());
   }
 
+  Future<List<ProductPhoto>> _pickPhotos(ImageSource source) async {
+    if (source == ImageSource.gallery) {
+      final remaining = AddProductsScreen.maxPhotos - _totalPhotoCount;
+      if (remaining <= 0) return const <ProductPhoto>[];
+      final files = await ImagePicker().pickMultiImage(
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (files.isEmpty) return const <ProductPhoto>[];
+      final selected = files.take(remaining).toList();
+      final photos = <ProductPhoto>[];
+      for (final file in selected) {
+        photos.add(ProductPhoto(bytes: await file.readAsBytes()));
+      }
+      return photos;
+    }
+
+    final photo = await _pickPhoto(source);
+    return photo == null ? const <ProductPhoto>[] : <ProductPhoto>[photo];
+  }
+
   Future<void> _animateToPage(int target) async {
     if (_isPhotoAnimating || !_photoController.hasClients) return;
     _isPhotoAnimating = true;
@@ -293,15 +318,19 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   void _removeCurrentPhoto() {
-    if (_photos.isEmpty ||
-        _currentPage >= _photos.length ||
+    if (_totalPhotoCount == 0 ||
+        _currentPage >= _totalPhotoCount ||
         _isPhotoAnimating ||
         (_photoController.hasClients &&
             _photoController.position.isScrollingNotifier.value)) {
       return;
     }
     setState(() {
-      _photos.removeAt(_currentPage);
+      if (_currentPage < _existingImageUrls.length) {
+        _existingImageUrls.removeAt(_currentPage);
+      } else {
+        _photos.removeAt(_currentPage - _existingImageUrls.length);
+      }
       final pageCount = _photoPageCount;
       if (pageCount == 0) {
         _currentPage = 0;
@@ -309,7 +338,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         _currentPage = pageCount - 1;
       }
     });
-    if (_photos.isEmpty) return;
+    if (_totalPhotoCount == 0) return;
     final target = _currentPage;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_photoController.hasClients) return;
@@ -317,8 +346,34 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     });
   }
 
+  void _reorderPhotos(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (oldIndex < 0 || oldIndex >= _totalPhotoCount) return;
+    if (newIndex < 0 || newIndex >= _totalPhotoCount) return;
+    if (oldIndex == newIndex) return;
+    setState(() {
+      final List<Object> combined = <Object>[
+        ..._existingImageUrls,
+        ..._photos,
+      ];
+      final Object item = combined.removeAt(oldIndex);
+      combined.insert(newIndex, item);
+      _existingImageUrls
+        ..clear()
+        ..addAll(combined.whereType<String>());
+      _photos
+        ..clear()
+        ..addAll(combined.whereType<ProductPhoto>());
+      _currentPage = newIndex;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_photoController.hasClients) return;
+      _photoController.jumpToPage(newIndex);
+    });
+  }
+
   void _showPhoto(int offset) {
-    if (_photos.isEmpty || _isPhotoAnimating) return;
+    if (_totalPhotoCount == 0 || _isPhotoAnimating) return;
     final pageCount = _photoPageCount;
     if (pageCount <= 1) return;
     if (_photoController.hasClients &&
@@ -333,21 +388,23 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   }
 
   void _previewPhoto(int index) {
-    if (index < 0 || index >= _photos.length) return;
+    if (index < 0 || index >= _totalPhotoCount) return;
+    final bool isExisting = index < _existingImageUrls.length;
     showDialog<void>(
       context: context,
       barrierColor: const Color(0xA6000000),
-      builder: (context) => _PhotoPreviewDialog(photo: _photos[index]),
+      builder: (context) => _PhotoPreviewDialog(
+        photo: isExisting ? null : _photos[index - _existingImageUrls.length],
+        imageUrl: isExisting ? _existingImageUrls[index] : null,
+      ),
     );
   }
 
   Future<void> _editQuantityDialog() async {
     final int? result = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => _QuantityDialog(
-        initialQuantity: _quantity,
-        unit: _selectedUnit,
-      ),
+      builder: (dialogContext) =>
+          _QuantityDialog(initialQuantity: _quantity, unit: _selectedUnit),
     );
     if (result != null && result >= 0 && mounted) {
       setState(() => _quantity = result);
@@ -367,6 +424,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
       description: draft.description,
       status: draft.status,
       photos: List<ProductPhoto>.unmodifiable(_photos),
+      imageUrls: List<String>.unmodifiable(_existingImageUrls),
       buyerPickupEnabled: draft.buyerPickupEnabled,
       deliveryEnabled: draft.deliveryEnabled,
     );
@@ -377,15 +435,11 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     final String name = _name.text.trim();
     if (name.isEmpty) {
       _nameFocus.requestFocus();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Please enter a product name.'))),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Please enter a product name.'));
       return;
     }
     if (_category < 0 || _category >= _categories.length) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Please select a product category.'))),
-      );
+      AppNotice.show(context, AppStrings.trOf(context, 'Please select a product category.'));
       return;
     }
     final String rawPrice = _price.text
@@ -395,17 +449,17 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     final double? price = double.tryParse(rawPrice);
     if (price == null || !price.isFinite || price <= 0) {
       _priceFocus.requestFocus();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.trOf(context, 'Please enter a valid price greater than 0.'))),
-      );
+      AppNotice.show(context, AppStrings.trOf(
+              context,
+              'Please enter a valid price greater than 0.',
+            ));
       return;
     }
     if (_quantity <= 0 && _status == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-           content: Text(AppStrings.trOf(context, 'Quantity must be greater than 0 for Active products.')),
-         ),
-      );
+      AppNotice.show(context, AppStrings.trOf(
+              context,
+              'Quantity must be greater than 0 for Active products.',
+            ));
       return;
     }
 
@@ -439,7 +493,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
       } else {
         // Photos upload to Cloudinary (via the product-image Edge Function)
         // and the row goes to the `sellers_products` table, keyed by this
-        // seller's Firebase UID — that is what makes the listing reappear on
+        // seller's Firebase UID â€” that is what makes the listing reappear on
         // any other device.
         // When the backend is unreachable the repository keeps the product
         // on the device instead, which `saved.isLocal` reports below.
@@ -450,25 +504,24 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         );
       }
       if (!mounted) return;
+      if (!mounted) return;
       final bool deviceOnly = saved?.isLocal ?? false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            deviceOnly
-                ? AppStrings.trOf(
-                    context,
-                    'Saved on this device only — not yet synced to your '
-                        'Supabase account. Check your connection and add '
-                        'it again.',
-                  )
-                : AppStrings.trOf(
-                    context,
-                    _isEditing
-                        ? 'Product updated successfully!'
-                        : 'Product added successfully!',
-                  ),
-          ),
-        ),
+      AppNotice.show(
+        context,
+        deviceOnly
+            ? AppStrings.trOf(
+                context,
+                'Saved on this device only - not yet synced to your '
+                'Supabase account. Check your connection and add '
+                'it again.',
+              )
+            : AppStrings.trOf(
+                context,
+                _isEditing
+                    ? 'Product updated successfully!'
+                    : 'Product added successfully!',
+              ),
+        type: deviceOnly ? AppNoticeType.error : AppNoticeType.success,
       );
       Navigator.of(context).maybePop();
     } catch (e) {
@@ -477,9 +530,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         final String message = e is ApiException
             ? e.message
             : 'Failed to save product. Please try again.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AppNotice.show(context, message);
       }
     }
   }
@@ -517,12 +568,32 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                   (constraints.maxWidth / AddProductsScreen.designWidth)
                       .clamp(0.0, Artboard.defaultMaxScale)
                       .toDouble();
+              final String langCode = Localizations.localeOf(context)
+                  .languageCode;
+              final bool isTa = langCode == 'ta';
+              final bool isMl = langCode == 'ml' || langCode == 'si';
+              final double taShift = isTa ? 30.0 : 0.0;
+              final double mlShift = isMl ? 44.0 : 0.0;
+              final double categoryWrapExtra = isTa ? 96.0 : (isMl ? 56.0 : 0.0);
+              final double siExtra = langCode == 'si' ? 46.0 : 0.0;
               return Stack(
                 children: [
                   Positioned.fill(
                     child: Artboard(
                       designWidth: AddProductsScreen.designWidth,
-                      designHeight: AddProductsScreen.designHeight,
+                      designHeight:
+                          AddProductsScreen.designHeight +
+                          taShift * 2 +
+                          24 +
+                          (isTa ? 24 : 0) +
+                          (isTa ? 72 : 0) +
+                          mlShift +
+                          (isMl ? 24 : 0) +
+                          (isMl ? 72 : 0) +
+                          categoryWrapExtra +
+                          siExtra +
+                          420,
+                         
                       scrollable: true,
                       child: Stack(
                         children: [
@@ -541,7 +612,10 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                               top: 24,
                               child: Semantics(
                                 button: true,
-                                label: 'Report a problem',
+                                label: AppStrings.trOf(
+                                  context,
+                                  'Report a problem',
+                                ),
                                 child: GestureDetector(
                                   key: const Key('add-products-report'),
                                   behavior: HitTestBehavior.opaque,
@@ -584,6 +658,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                             top: 148,
                             child: _PhotosCard(
                               photos: _photos,
+                              existingImageUrls: _existingImageUrls,
                               controller: _photoController,
                               currentPage: _currentPage,
                               isPicking: _isPicking,
@@ -597,214 +672,245 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   setState(() => _currentPage = index);
                                 }
                               },
+                              onReorder: _reorderPhotos,
                             ),
                           ),
                           // 2. Basic information card.
                           Positioned(
                             left: 24,
-                            top: 407,
+                            top: 428 + taShift + mlShift + (_totalPhotoCount > 0 ? 58.0 : 0.0),
                             child: SizedBox(
                               width: 364,
-                              height: 225,
-                              child: Stack(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Positioned.fill(
-                                    child: _CardBackground(),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 20,
-                                    child: _SectionIcon(icon: Icons.subject),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      'Basic Information',
-                                      style: AppTextStyles.sectionHeader,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 50,
-                                    child: Text(
-                                      'Tell us about your product',
-                                      style: AppTextStyles.dashboardSubtitle,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 88,
-                                    child: Text(
-                                      'Product Name',
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 109,
-                                    child: _InputField(
-                                      icon: Icons.sell_outlined,
-                                      hint: 'e.g. Fresh Tomatoes',
-                                      controller: _name,
-                                      focusNode: _nameFocus,
-                                      textInputAction: TextInputAction.next,
-                                      onSubmitted: (_) =>
-                                          _priceFocus.requestFocus(),
-                                      fieldKey: const ValueKey('product-name'),
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 160,
-                                    child: Text(
-                                      'Category',
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 183,
-                                    child: Row(
-                                      children: [
-                                        for (var i = 0;
-                                            i < _categories.length;
-                                            i++) ...[
-                                          if (i > 0) const SizedBox(width: 10),
-                                          _Chip(
-                                            label: _categories[i],
-                                            selected: _category == i,
-                                            onTap: () =>
-                                                setState(() => _category = i),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // 3. Pricing & quantity card.
-                          Positioned(
-                            left: 24,
-                            top: 638,
-                            child: SizedBox(
-                              width: 364,
-                              height: 244,
-                              child: Stack(
-                                children: [
-                                  const Positioned.fill(
-                                    child: _CardBackground(),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 20,
-                                    child: _SectionIcon(
-                                      icon: Icons.currency_rupee,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      'Pricing & Quantity',
-                                      style: AppTextStyles.sectionHeader,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 50,
-                                    child: Text(
-                                      'Set your price and available quantity',
-                                      style: AppTextStyles.dashboardSubtitle,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 90,
-                                    child: Text(
-                                      'Price per unit',
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    right: 69,
-                                    top: 92,
-                                    child: Text(
-                                      'Unit',
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 114,
-                                    child: _InputField(
-                                      icon: Icons.currency_rupee,
-                                      hint: 'e.g. 48',
-                                      width: 242,
-                                      controller: _price,
-                                      focusNode: _priceFocus,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                        decimal: true,
+                                  Stack(
+                                    children: [
+                                      const Positioned.fill(
+                                        child: _CardBackground(),
                                       ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.allow(
-                                          RegExp(r'^\d*\.?\d{0,2}'),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                const _SectionIcon(icon: Icons.subject),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        AppStrings.trOf(
+                                                          context,
+                                                          'Basic Information',
+                                                        ),
+                                                        style: AppTextStyles.sectionHeader,
+                                                      ),
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        AppStrings.trOf(
+                                                          context,
+                                                          'Tell us about your product',
+                                                        ),
+                                                        style: AppTextStyles.dashboardSubtitle
+                                                            .copyWith(height: 1.3),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            SizedBox(height: 18 + taShift),
+                                            Text(
+                                              AppStrings.trOf(context, 'Product Name'),
+                                              style: AppTextStyles.fieldLabelSoft,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            _InputField(
+                                              icon: Icons.sell_outlined,
+                                              hint: AppStrings.trOf(
+                                                context,
+                                                'e.g. Fresh Tomatoes',
+                                              ),
+                                              controller: _name,
+                                              focusNode: _nameFocus,
+                                              textInputAction: TextInputAction.next,
+                                              onSubmitted: (_) =>
+                                                  _priceFocus.requestFocus(),
+                                              fieldKey: const ValueKey('product-name'),
+                                            ),
+                                            SizedBox(height: 16 + taShift),
+                                            Text(
+                                              AppStrings.trOf(context, 'Category'),
+                                              style: AppTextStyles.fieldLabelSoft,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                for (
+                                                  var i = 0;
+                                                  i < _categories.length;
+                                                  i++
+                                                )
+                                                  _Chip(
+                                                    label: AppStrings.trOf(
+                                                      context,
+                                                      _categories[i],
+                                                    ),
+                                                    selected: _category == i,
+                                                    onTap: () =>
+                                                        setState(() => _category = i),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                                   // 3. Pricing & quantity card.
+                                  SizedBox(
+                                    width: 364,
+                                    child: Stack(
+                                      children: [
+                                        const Positioned.fill(child: _CardBackground()),
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const _SectionIcon(icon: Icons.currency_rupee),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        FittedBox(
+                                                          fit: BoxFit.scaleDown,
+                                                          alignment: Alignment.centerLeft,
+                                                          child: Text(
+                                                            AppStrings.trOf(context, 'Pricing & Quantity'),
+                                                            maxLines: 1,
+                                                            softWrap: false,
+                                                            style: AppTextStyles.sectionHeader,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 6),
+                                                        Text(
+                                                          AppStrings.trOf(
+                                                            context,
+                                                            'Set your price and available quantity',
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              SizedBox(height: 16 + (langCode == 'si' ? 20 : 0)),
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.end,
+                                                children: [
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          AppStrings.trOf(context, 'Price per unit'),
+                                                          style: AppTextStyles.fieldLabelSoft,
+                                                        ),
+                                                        const SizedBox(height: 8),
+                                                        _InputField(
+                                                          icon: Icons.currency_rupee,
+                                                          hint: AppStrings.trOf(context, 'e.g. 48'),
+                                                          width: 242,
+                                                          controller: _price,
+                                                          focusNode: _priceFocus,
+                                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                                          inputFormatters: [
+                                                            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                                                          ],
+                                                          textInputAction: TextInputAction.next,
+                                                          onSubmitted: (_) => _descriptionFocus.requestFocus(),
+                                                          fieldKey: const ValueKey('product-price'),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  SizedBox(
+                                                    width: 83,
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        FittedBox(
+                                                          fit: BoxFit.scaleDown,
+                                                          child: Text(
+                                                            AppStrings.trOf(context, 'Unit'),
+                                                            style: AppTextStyles.fieldLabelSoft,
+                                                            textAlign: TextAlign.center,
+                                                            maxLines: 1,
+                                                            softWrap: false,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 8),
+                                                        _UnitSelector(
+                                                          selectedUnit: _selectedUnit,
+                                                          units: _units,
+                                                          onSelected: (unit) {
+                                                            setState(() => _selectedUnit = unit);
+                                                          },
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 16),
+                                              Text(
+                                                AppStrings.trOf(context, 'Available Quantity'),
+                                                style: AppTextStyles.fieldLabelSoft,
+                                              ),
+                                              const SizedBox(height: 8),
+                                              _QtyStepper(
+                                                quantity: _quantity,
+                                                unit: _selectedUnit,
+                                                onTapValue: _editQuantityDialog,
+                                                onDecrement: () => setState(() { if (_quantity > 0) _quantity--; }),
+                                                onIncrement: () => setState(() => _quantity++),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
-                                      textInputAction: TextInputAction.next,
-                                      onSubmitted: (_) =>
-                                          _descriptionFocus.requestFocus(),
-                                      fieldKey: const ValueKey('product-price'),
                                     ),
                                   ),
-                                  Positioned(
-                                    right: 13,
-                                    top: 114,
-                                    child: _UnitSelector(
-                                      selectedUnit: _selectedUnit,
-                                      units: _units,
-                                      onSelected: (unit) {
-                                        setState(() => _selectedUnit = unit);
-                                      },
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 174,
-                                    child: Text(
-                                      'Available Quantity',
-                                      style: AppTextStyles.fieldLabelSoft,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    top: 195,
-                                    child: _QtyStepper(
-                                      quantity: _quantity,
-                                      unit: _selectedUnit,
-                                      onTapValue: _editQuantityDialog,
-                                      onDecrement: () => setState(() {
-                                        if (_quantity > 0) _quantity--;
-                                      }),
-                                      onIncrement: () =>
-                                          setState(() => _quantity++),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // 4. Description card.
-                          Positioned(
-                            left: 24,
-                            top: 896,
-                            child: SizedBox(
-                              width: 364,
-                              height: 234,
-                              child: Stack(
+                                  const SizedBox(height: 16),
+                                  // 4. Description card.
+                                  SizedBox(
+                                    width: 364,
+                                    height: 234 + (isTa ? 24 : 0) + (isMl ? 24 : 0),
+                                    child: Stack(
                                 children: [
                                   const Positioned.fill(
                                     child: _CardBackground(),
@@ -816,28 +922,45 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       icon: Icons.description_outlined,
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
+                                    right: 16,
                                     top: 24,
-                                    child: Text(
-                                      'Product Description',
-                                      style: AppTextStyles.sectionHeader,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppStrings.trOf(
+                                          context,
+                                          'Product Description',
+                                        ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: AppTextStyles.sectionHeader,
+                                      ),
                                     ),
                                   ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Help buyers know more about your product.',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(
+                                        context,
+                                        'Help buyers know more about your product.',
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.dashboardSubtitle
+                                          .copyWith(height: 1.3),
                                     ),
                                   ),
                                   Positioned(
                                     left: 16,
-                                    top: 88,
+                                    top: 96 + ((isTa || isMl) ? 24 : 0),
                                     child: Container(
                                       width: 332,
-                                      height: 103,
+                                      height: 98,
                                       padding: const EdgeInsets.fromLTRB(
                                         14,
                                         12,
@@ -869,16 +992,17 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                           required currentLength,
                                           required isFocused,
                                           required maxLength,
-                                        }) =>
-                                            null,
+                                        }) => null,
                                         style: AppTextStyles.inputInkSoft,
                                         cursorColor: AppColors.inputCaret,
-                                        decoration: const InputDecoration(
+                                        decoration: InputDecoration(
                                           isDense: true,
                                           border: InputBorder.none,
                                           contentPadding: EdgeInsets.zero,
-                                          hintText:
-                                              'Add details about freshness and origin...',
+                                          hintText: AppStrings.trOf(
+                                            context,
+                                            'Add details about freshness and origin...',
+                                          ),
                                           hintStyle:
                                               AppTextStyles.inputHintSoft,
                                         ),
@@ -887,28 +1011,27 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                   ),
                                   Positioned(
                                     right: 16,
-                                    top: 198,
-                                    child: ValueListenableBuilder<
-                                        TextEditingValue>(
-                                      valueListenable: _description,
-                                      builder: (context, value, _) => Text(
-                                        '${value.text.length}/500',
-                                        style: AppTextStyles.descCounter,
-                                      ),
-                                    ),
+                                    top: 202 + ((isTa || isMl) ? 24 : 0),
+                                    child:
+                                        ValueListenableBuilder<
+                                          TextEditingValue
+                                        >(
+                                          valueListenable: _description,
+                                          builder: (context, value, _) => Text(
+                                            '${value.text.length}/500',
+                                            style: AppTextStyles.descCounter,
+                                          ),
+                                        ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                          // 5. Status card (Fixed vertical overlap: starts at 1144 instead of 1122).
-                          Positioned(
-                            left: 24,
-                            top: 1144,
-                            child: SizedBox(
-                              width: 364,
-                              height: 136,
-                              child: Stack(
+                                  const SizedBox(height: 16),
+                                  // 5. Status card.
+                                  SizedBox(
+                                    width: 364,
+                                    height: 152 + (isTa ? 72 : 0) + (isMl ? 72 : 0),
+                                    child: Stack(
                                 children: [
                                   const Positioned.fill(
                                     child: _CardBackground(),
@@ -920,156 +1043,271 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                       icon: Icons.visibility_outlined,
                                     ),
                                   ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      'Product Status',
-                                      style: AppTextStyles.sectionHeader,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 50,
-                                    child: Text(
-                                      'Control whether buyers can see this product.',
-                                      style: AppTextStyles.dashboardSubtitle,
-                                    ),
-                                  ),
                                   Positioned(
-                                    left: 16,
-                                    top: 88,
-                                    child: SizedBox(
-                                      width: 332,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            _StatusChip(
-                                              label: 'Active',
-                                              dotColor:
-                                                  AppColors.progressFillSoft,
-                                              selected: _status == 0,
-                                              onTap: () =>
-                                                  setState(() => _status = 0),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            _StatusChip(
-                                              label: 'Out of stock',
-                                              dotColor:
-                                                  AppColors.statusOutOfDot,
-                                              selected: _status == 1,
-                                              onTap: () =>
-                                                  setState(() => _status = 1),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            _StatusChip(
-                                              label: 'Draft',
-                                              dotColor: AppColors.darkGreenInk,
-                                              selected: _status == 2,
-                                              onTap: () =>
-                                                  setState(() => _status = 2),
-                                            ),
-                                          ],
+                                    left: 72,
+                                    right: 16,
+                                    top: 24,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppStrings.trOf(
+                                          context,
+                                          'Product Status',
                                         ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: AppTextStyles.sectionHeader,
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // Delivery Options card.
-                          Positioned(
-                            left: 24,
-                            top: 1296,
-                            child: SizedBox(
-                              width: 364,
-                              height: 200,
-                              child: Stack(
-                                children: [
-                                  const Positioned.fill(
-                                    child: _CardBackground(),
-                                  ),
-                                  const Positioned(
-                                    left: 16,
-                                    top: 20,
-                                    child: _SectionIcon(
-                                      icon: Icons.shopping_cart,
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 72,
-                                    top: 24,
-                                    child: Text(
-                                      'How buyers get orders',
-                                      style: AppTextStyles.sectionHeader,
-                                    ),
-                                  ),
-                                  const Positioned(
+                                  Positioned(
                                     left: 72,
                                     top: 50,
+                                    right: 16,
                                     child: Text(
-                                      'Choose how you want to sell.',
-                                      style: AppTextStyles.dashboardSubtitle,
+                                      AppStrings.trOf(
+                                        context,
+                                        'Control whether buyers can see this product.',
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.dashboardSubtitle
+                                          .copyWith(height: 1.3),
                                     ),
                                   ),
                                   Positioned(
                                     left: 16,
                                     right: 16,
-                                    top: 90,
-                                    child: _DeliveryToggle(
-                                      title: 'Buyer Pickup',
-                                      subtitle: 'Buyers collect from your location',
+                                    top: 100 + ((isTa || isMl) ? 24 : 0),
+                                    child: (isTa || isMl)
+                                        ? Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children: [
+                                              _StatusChip(
+                                                label: AppStrings.trOf(
+                                                  context,
+                                                  'Active',
+                                                ),
+                                                dotColor:
+                                                    AppColors.progressFillSoft,
+                                                selected: _status == 0,
+                                                onTap: () =>
+                                                    setState(() => _status = 0),
+                                              ),
+                                              _StatusChip(
+                                                label: AppStrings.trOf(
+                                                  context,
+                                                  'Out of stock',
+                                                ),
+                                                dotColor:
+                                                    AppColors.statusOutOfDot,
+                                                selected: _status == 1,
+                                                onTap: () =>
+                                                    setState(() => _status = 1),
+                                              ),
+                                              _StatusChip(
+                                                label: AppStrings.trOf(
+                                                  context,
+                                                  'Draft',
+                                                ),
+                                                dotColor:
+                                                    AppColors.darkGreenInk,
+                                                selected: _status == 2,
+                                                onTap: () =>
+                                                    setState(() => _status = 2),
+                                              ),
+                                            ],
+                                          )
+                                        : SizedBox(
+                                            width: 332,
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  _StatusChip(
+                                                    label: AppStrings.trOf(
+                                                      context,
+                                                      'Active',
+                                                    ),
+                                                    dotColor: AppColors
+                                                        .progressFillSoft,
+                                                    selected: _status == 0,
+                                                    onTap: () => setState(
+                                                      () => _status = 0,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  _StatusChip(
+                                                    label: AppStrings.trOf(
+                                                      context,
+                                                      'Out of stock',
+                                                    ),
+                                                    dotColor: AppColors
+                                                        .statusOutOfDot,
+                                                    selected: _status == 1,
+                                                    onTap: () => setState(
+                                                      () => _status = 1,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  _StatusChip(
+                                                    label: AppStrings.trOf(
+                                                      context,
+                                                      'Draft',
+                                                    ),
+                                                    dotColor:
+                                                        AppColors.darkGreenInk,
+                                                    selected: _status == 2,
+                                                    onTap: () => setState(
+                                                      () => _status = 2,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                                  const SizedBox(height: 16),
+                                  // Delivery Options card.
+                                  SizedBox(
+                                    width: 364,
+                                    child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardWhite,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x0F000000),
+                                      blurRadius: 10,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  20,
+                                  16,
+                                  20,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const _SectionIcon(
+                                          icon: Icons.shopping_cart,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                AppStrings.trOf(
+                                                  context,
+                                                  'How buyers get orders',
+                                                ),
+                                                style:
+                                                    AppTextStyles.sectionHeader,
+                                                softWrap: true,
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                AppStrings.trOf(
+                                                  context,
+                                                  'Choose how you want to sell.',
+                                                ),
+                                                style: AppTextStyles
+                                                    .dashboardSubtitle
+                                                    .copyWith(height: 1.3),
+                                                softWrap: true,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _DeliveryToggle(
+                                      title: AppStrings.trOf(
+                                        context,
+                                        'Buyer Pickup',
+                                      ),
+                                      subtitle: AppStrings.trOf(
+                                        context,
+                                        'Buyers collect from your location',
+                                      ),
                                       value: _buyerPickup,
                                       onChanged: (value) {
                                         setState(() => _buyerPickup = value);
-                                        SellerProfileStore.instance.setDeliveryOptions(
-                                          buyerPickup: value,
-                                          delivery: _delivery,
-                                        );
+                                        SellerProfileStore.instance
+                                            .setDeliveryOptions(
+                                              buyerPickup: value,
+                                              delivery: _delivery,
+                                            );
                                       },
                                     ),
-                                  ),
-                                  Positioned(
-                                    left: 16,
-                                    right: 16,
-                                    top: 148,
-                                    child: _DeliveryToggle(
-                                      title: 'Delivery',
-                                      subtitle: 'You deliver to the buyer',
+                                    const SizedBox(height: 12),
+                                    _DeliveryToggle(
+                                      title: AppStrings.trOf(
+                                        context,
+                                        'Delivery',
+                                      ),
+                                      subtitle: AppStrings.trOf(
+                                        context,
+                                        'You deliver to the buyer',
+                                      ),
                                       value: _delivery,
                                       onChanged: (value) {
                                         setState(() => _delivery = value);
-                                        SellerProfileStore.instance.setDeliveryOptions(
-                                          buyerPickup: _buyerPickup,
-                                          delivery: value,
-                                        );
+                                        SellerProfileStore.instance
+                                            .setDeliveryOptions(
+                                              buyerPickup: _buyerPickup,
+                                              delivery: value,
+                                            );
                                       },
                                     ),
-                                  ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                                  const SizedBox(height: 120),
                                 ],
                               ),
                             ),
                           ),
-                          // Continue Button
-                          Positioned(
-                            left: 24,
-                            top: 1520,
-                            child: SizedBox(
-                              width: 364,
-                              height: 54,
-                              child: _ContinueButton(
-                              onTap: _saveProduct,
-                              label: _isEditing
-                                  ? AppStrings.trOf(context, 'Save')
-                                  : AppStrings.trOf(context, 'Continue'),
-                            ),
-                            ),
-                          ),
                         ],
+                      ),
+                    ),
+                  ),
+                  // Pinned Continue/Save button (always visible, outside scroll content).
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: isKeyboardOpen
+                        ? 16
+                        : (BottomNavBar.defaultBarHeight * scale) + 12,
+                    child: SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: 54,
+                        child: _ContinueButton(
+                          onTap: _saveProduct,
+                          label: _isEditing
+                              ? AppStrings.trOf(context, 'Save')
+                              : AppStrings.trOf(context, 'Continue'),
+                        ),
                       ),
                     ),
                   ),
@@ -1168,10 +1406,7 @@ class _UnitSelector extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                selectedUnit,
-                style: AppTextStyles.chipActiveLabel,
-              ),
+              Text(selectedUnit, style: AppTextStyles.chipActiveLabel),
               const SizedBox(width: 4),
               const Icon(
                 Icons.keyboard_arrow_down,
@@ -1217,11 +1452,7 @@ class _DeliveryToggle extends StatelessWidget {
             ),
           ),
           child: value
-              ? const Icon(
-                  Icons.check,
-                  size: 12,
-                  color: Colors.white,
-                )
+              ? const Icon(Icons.check, size: 12, color: Colors.white)
               : null,
         ),
         const SizedBox(width: 12),
@@ -1231,6 +1462,9 @@ class _DeliveryToggle extends StatelessWidget {
             children: [
               Text(
                 title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                softWrap: true,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1240,17 +1474,17 @@ class _DeliveryToggle extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey,
-                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                softWrap: true,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ],
           ),
         ),
         Switch(
           value: value,
-          activeColor: AppColors.darkGreenInk,
+          activeThumbColor: AppColors.darkGreenInk,
           onChanged: onChanged,
         ),
       ],
@@ -1290,20 +1524,14 @@ class _ContinueButton extends StatelessWidget {
             ),
           ],
         ),
-            child: Text(
-              label,
-              style: AppTextStyles.button,
-            ),
+        child: Text(label, style: AppTextStyles.button),
       ),
     );
   }
 }
 
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({
-    required this.step,
-    required this.label,
-  });
+  const _ProgressCard({required this.step, required this.label});
 
   final int step;
   final String label;
@@ -1365,9 +1593,18 @@ class _ProgressCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Step $step', style: AppTextStyles.stepSoftStrong),
+                Text(
+                  AppStrings.trOf(
+                    context,
+                    'Step {step} of {total}',
+                  ).replaceAll('{step}', '$step').replaceAll('{total}', '5'),
+                  style: AppTextStyles.stepSoftStrong,
+                ),
                 const SizedBox(width: 4),
-                Text('of 5 • $label', style: AppTextStyles.stepSoftLabel),
+                Text(
+                  '- ${AppStrings.trOf(context, label)}',
+                  style: AppTextStyles.stepSoftLabel,
+                ),
               ],
             ),
           ),
@@ -1380,6 +1617,7 @@ class _ProgressCard extends StatelessWidget {
 class _PhotosCard extends StatelessWidget {
   const _PhotosCard({
     required this.photos,
+    required this.existingImageUrls,
     required this.controller,
     required this.currentPage,
     required this.isPicking,
@@ -1389,9 +1627,11 @@ class _PhotosCard extends StatelessWidget {
     required this.onNext,
     required this.onPrevious,
     required this.onPageChanged,
+    required this.onReorder,
   });
 
   final List<ProductPhoto> photos;
+  final List<String> existingImageUrls;
   final PageController controller;
   final int currentPage;
   final bool isPicking;
@@ -1401,80 +1641,154 @@ class _PhotosCard extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final ValueChanged<int> onPageChanged;
+  final void Function(int oldIndex, int newIndex) onReorder;
 
   @override
   Widget build(BuildContext context) {
-    final hasPhotos = photos.isNotEmpty;
-    final pageCount = photos.length < AddProductsScreen.maxPhotos
-        ? photos.length + 1
-        : photos.length;
+    final String lang = Localizations.localeOf(context).languageCode;
+    final bool isTa = lang == 'ta';
+    final bool useTallHeader = isTa || lang == 'ml' || lang == 'si';
+    final int total = existingImageUrls.length + photos.length;
+    final hasPhotos = total > 0;
+    final pageCount = total < AddProductsScreen.maxPhotos
+        ? total + 1
+        : total;
     final activeDot = currentPage < AddProductsScreen.maxPhotos
         ? currentPage
         : AddProductsScreen.maxPhotos - 1;
+    final double taExtra = useTallHeader ? 30.0 : 0.0;
+    final double reorderExtra = hasPhotos ? 58.0 : 0.0;
     return Container(
       width: 364,
-      height: 232,
+      height: 264 + taExtra + reorderExtra,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 10,
+            color: Color(0x0A000000),
+            blurRadius: 12,
             offset: Offset(0, 4),
           ),
         ],
       ),
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          const Positioned(
+          Positioned(
             left: 16,
             top: 20,
-            child: _SectionIcon(icon: Icons.image_outlined),
+            child: _SectionIcon(icon: Icons.photo_library_outlined),
           ),
-          const Positioned(
-            left: 72,
-            top: 22,
-            child: Text(
-              'Product Photos',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                height: 1.0,
-                color: AppColors.darkGreenInk,
+          if (useTallHeader)
+            Positioned(
+              left: 72,
+              right: 16,
+              top: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          AppStrings.trOf(context, 'Product Photos'),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF151515),
+                            height: 1.2,
+                          ),
+                          softWrap: true,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        key: const ValueKey('photo-counter'),
+                        height: 28,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.photoBadge,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${photos.length}/${AddProductsScreen.maxPhotos}',
+                          style: AppTextStyles.photoBadge,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    AppStrings.trOf(
+                      context,
+                      'Add clear photos of your product',
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.dashboardSubtitle.copyWith(
+                      height: 1.3,
+                    ),
+                    softWrap: true,
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            Positioned(
+              left: 72,
+              right: 84,
+              top: 20,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  AppStrings.trOf(context, 'Product Photos'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF151515),
+                    height: 1.2,
+                  ),
+                ),
               ),
             ),
-          ),
-          const Positioned(
-            left: 72,
-            top: 50,
-            child: Text(
-              'Add clear photos of your product',
-              style: AppTextStyles.dashboardSubtitle,
-            ),
-          ),
-          Positioned(
-            right: 16,
-            top: 20,
-            child: Container(
-              key: const ValueKey('photo-counter'),
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.photoBadge,
-                borderRadius: BorderRadius.circular(12),
-              ),
+            Positioned(
+              left: 72,
+              right: 16,
+              top: 52,
               child: Text(
-                '${photos.length}/${AddProductsScreen.maxPhotos}',
-                style: AppTextStyles.photoBadge,
+                AppStrings.trOf(context, 'Add clear photos of your product'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
               ),
             ),
-          ),
+            Positioned(
+              right: 16,
+              top: 20,
+              child: Container(
+                key: const ValueKey('photo-counter'),
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.photoBadge,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${photos.length}/${AddProductsScreen.maxPhotos}',
+                  style: AppTextStyles.photoBadge,
+                ),
+              ),
+            ),
+          ],
           Positioned(
             left: 0,
-            top: 71,
+            top: 92 + taExtra,
             child: SizedBox(
               width: 364,
               height: 127,
@@ -1544,9 +1858,29 @@ class _PhotosCard extends StatelessWidget {
                         itemCount: pageCount,
                         onPageChanged: onPageChanged,
                         itemBuilder: (context, index) {
-                          if (index == photos.length) {
+                          final int total = existingImageUrls.length + photos.length;
+                          if (index == total) {
                             return Center(child: _AddPhotoTile(onTap: onAdd));
                           }
+                          final bool isExisting = index < existingImageUrls.length;
+                          final Widget image = isExisting
+                              ? Image.network(
+                                  existingImageUrls[index],
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                    color: const Color(0xFFE6EFE1),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.image_not_supported_outlined,
+                                      color: Color(0xFF6E8C5D),
+                                    ),
+                                  ),
+                                )
+                              : Image.memory(
+                                  photos[index - existingImageUrls.length].bytes,
+                                  fit: BoxFit.cover,
+                                );
                           return Center(
                             child: SizedBox(
                               key: ValueKey('product-photo-$index'),
@@ -1560,10 +1894,7 @@ class _PhotosCard extends StatelessWidget {
                                       behavior: HitTestBehavior.opaque,
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(16),
-                                        child: Image.memory(
-                                          photos[index].bytes,
-                                          fit: BoxFit.cover,
-                                        ),
+                                        child: image,
                                       ),
                                     ),
                                   ),
@@ -1627,7 +1958,7 @@ class _PhotosCard extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 214,
+            top: 236 + taExtra,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(AddProductsScreen.maxPhotos, (i) {
@@ -1646,6 +1977,84 @@ class _PhotosCard extends StatelessWidget {
               }),
             ),
           ),
+          if (hasPhotos)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 246 + taExtra,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Hold and drag to reorder photos',
+                    style: AppTextStyles.profileMenuSub.copyWith(fontSize: 10),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 38,
+                    child: ReorderableListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      buildDefaultDragHandles: false,
+                      padding: EdgeInsets.zero,
+                      physics: const BouncingScrollPhysics(),
+                      onReorder: onReorder,
+                      itemCount: total,
+                      proxyDecorator: (child, index, animation) {
+                        return Material(
+                          color: Colors.transparent,
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(8),
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final bool isExisting = index < existingImageUrls.length;
+                        final Widget thumb = isExisting
+                            ? Image.network(
+                                existingImageUrls[index],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                  color: const Color(0xFFE6EFE1),
+                                  alignment: Alignment.center,
+                                  child: const Icon(Icons.image, size: 16),
+                                ),
+                              )
+                            : Image.memory(
+                                photos[index - existingImageUrls.length].bytes,
+                                fit: BoxFit.cover,
+                              );
+                        return ReorderableDelayedDragStartListener(
+                          key: ValueKey('photo-thumb-$index-${isExisting ? existingImageUrls[index] : photos[index - existingImageUrls.length].hashCode}'),
+                          index: index,
+                          child: GestureDetector(
+                            onTap: () => onPreview(index),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              margin: const EdgeInsets.only(right: 8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: index == currentPage
+                                      ? AppColors.darkGreenInk
+                                      : AppColors.fieldBorder,
+                                  width: index == currentPage ? 2 : 1,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: thumb,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -1677,9 +2086,10 @@ class _PhotoRemoveButton extends StatelessWidget {
 }
 
 class _PhotoPreviewDialog extends StatelessWidget {
-  const _PhotoPreviewDialog({required this.photo});
+  const _PhotoPreviewDialog({this.photo, this.imageUrl});
 
-  final ProductPhoto photo;
+  final ProductPhoto? photo;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -1700,11 +2110,23 @@ class _PhotoPreviewDialog extends StatelessWidget {
                 ColoredBox(
                   color: AppColors.darkGreenInk,
                   child: InteractiveViewer(
-                    child: Image.memory(
-                      photo.bytes,
-                      key: const ValueKey('photo-preview-image'),
-                      fit: BoxFit.contain,
-                    ),
+                    child: (imageUrl != null && imageUrl!.trim().isNotEmpty)
+                        ? Image.network(
+                            imageUrl!.trim(),
+                            key: const ValueKey('photo-preview-image'),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
+                          )
+                        : Image.memory(
+                            photo?.bytes ?? Uint8List(0),
+                            key: const ValueKey('photo-preview-image'),
+                            fit: BoxFit.contain,
+                          ),
                   ),
                 ),
                 Positioned(
@@ -1786,20 +2208,32 @@ class _AddPhotoTile extends StatelessWidget {
             strokeWidth: 1.5,
             radius: 16,
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.add_a_photo_outlined,
-                  size: 26, color: AppColors.darkGreenInk),
-              const SizedBox(height: 8),
-              Text(
-                'Add photo',
-                style: AppTextStyles.chipActiveLabel.copyWith(
-                  fontSize: 14,
-                  color: AppColors.darkGreenInk,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 26,
+                      color: AppColors.darkGreenInk,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      AppStrings.trOf(context, 'Add photo'),
+                      maxLines: 1,
+                      style: AppTextStyles.chipActiveLabel.copyWith(
+                        fontSize: 14,
+                        color: AppColors.darkGreenInk,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1932,8 +2366,7 @@ class _Chip extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? AppColors.chipActive : AppColors.surface,
@@ -1988,8 +2421,8 @@ class _QuantityDialogState extends State<_QuantityDialog> {
       key: const Key('qty-dialog'),
       backgroundColor: AppColors.cardWhite,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
-        'Enter Available Quantity',
+      title: Text(
+        AppStrings.trOf(context, 'Enter Available Quantity'),
         style: AppTextStyles.sectionHeader,
       ),
       content: TextField(
@@ -2000,17 +2433,15 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
           suffixText: widget.unit,
-          hintText: 'e.g. 50',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          hintText: AppStrings.trOf(context, 'e.g. 50'),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       actions: [
         TextButton(
           key: const Key('qty-dialog-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppStrings.trOf(context, 'Cancel')),
         ),
         ElevatedButton(
           key: const Key('qty-dialog-set'),
@@ -2025,7 +2456,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
             FocusScope.of(context).unfocus();
             Navigator.of(context).pop(parsed);
           },
-          child: const Text('Set'),
+          child: Text(AppStrings.trOf(context, 'Set')),
         ),
       ],
     );
@@ -2077,13 +2508,14 @@ class _QtyStepperState extends State<_QtyStepper> {
   Widget build(BuildContext context) {
     return Container(
       width: 332,
-      height: 41,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 15),
       decoration: BoxDecoration(
         color: AppColors.darkGreenInk,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(50),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           GestureDetector(
             key: const Key('qty-minus'),
@@ -2093,8 +2525,8 @@ class _QtyStepperState extends State<_QtyStepper> {
             onLongPressCancel: _stopRepeating,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.fabLime,
@@ -2102,7 +2534,7 @@ class _QtyStepperState extends State<_QtyStepper> {
               ),
               child: const Icon(
                 Icons.remove,
-                size: 16,
+                size: 18,
                 color: AppColors.darkGreenInk,
               ),
             ),
@@ -2128,8 +2560,8 @@ class _QtyStepperState extends State<_QtyStepper> {
             onLongPressCancel: _stopRepeating,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: AppColors.fabLime,
@@ -2137,7 +2569,7 @@ class _QtyStepperState extends State<_QtyStepper> {
               ),
               child: const Icon(
                 Icons.add,
-                size: 16,
+                size: 18,
                 color: AppColors.darkGreenInk,
               ),
             ),
@@ -2186,13 +2618,17 @@ class _StatusChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: selected
-                  ? AppTextStyles.chipActiveLabel
-                  : AppTextStyles.chipLabel.copyWith(
-                      color: AppColors.tabUnselectedText,
-                    ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: selected
+                    ? AppTextStyles.chipActiveLabel
+                    : AppTextStyles.chipLabel.copyWith(
+                        color: AppColors.tabUnselectedText,
+                      ),
+              ),
             ),
           ],
         ),

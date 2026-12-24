@@ -50,7 +50,7 @@ class OrderDetailsScreen extends StatelessWidget {
   /// The order behind [orderId]: whatever the store loaded, the sample
   /// catalog while the store is still empty (standalone previews), or a
   /// minimal shell so the page still renders for an unknown id.
-  Order _resolveOrder() {
+  Order? _resolveOrder() {
     final OrderStore store = OrderStore.instance;
     final Order? stored = store.orderById(orderId);
     if (stored != null) return stored;
@@ -59,16 +59,7 @@ class OrderDetailsScreen extends StatelessWidget {
         if (demo.orderId == orderId) return demo;
       }
     }
-    return Order(
-      id: 0,
-      orderId: orderId,
-      buyerId: '',
-      sellerId: '',
-      totalAmount: 0,
-      deliveryCharges: 0,
-      status: initialStatus,
-      pickupType: PickupType.buyerPickup,
-    );
+    return null;
   }
 
   Future<void> _confirmReject(BuildContext context) async {
@@ -78,8 +69,12 @@ class OrderDetailsScreen extends StatelessWidget {
       builder: (BuildContext dialogContext) => const _RejectConfirmDialog(),
     );
     if (reject == true && context.mounted) {
-      // TEMPORARY: local status only — swap for the backend write later.
-      OrderStore.instance.markOrder(orderId, OrderStatus.rejected);
+      unawaited(
+        SellerOrderRepository.instance.updateStatus(
+          orderId,
+          OrderStatus.rejected,
+        ),
+      );
       Navigator.of(context).pop();
     }
   }
@@ -163,7 +158,45 @@ class OrderDetailsScreen extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (BuildContext context, _) {
-        final Order order = _resolveOrder();
+        final Order? order = _resolveOrder();
+        if (order == null) {
+          return Scaffold(
+            backgroundColor: AppColors.homeBg,
+            body: SafeArea(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 42,
+                      color: AppColors.tabGray,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Order not found',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'This order is not available for this seller.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: AppColors.tabGray),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text('Back to orders'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
         final OrderStatus status = OrderStore.instance.statusOf(
           orderId,
           fallback: order.status,
@@ -206,7 +239,10 @@ class OrderDetailsScreen extends StatelessWidget {
                   Positioned(
                     left: 22,
                     top: 117,
-                    child: _SegmentTabs(pickupType: order.pickupType),
+                    child: _SegmentTabs(
+                      pickupType: order.pickupType,
+                      readOnly: status != OrderStatus.pending,
+                    ),
                   ),
                   Positioned(
                     left: 25,
@@ -214,6 +250,7 @@ class OrderDetailsScreen extends StatelessWidget {
                     child: _OrderHero(
                       orderId: orderId,
                       status: status,
+                      pickupType: order.pickupType,
                       date: heroDate,
                     ),
                   ),
@@ -787,14 +824,61 @@ class _Label extends StatelessWidget {
 }
 
 class _SegmentTabs extends StatelessWidget {
-  const _SegmentTabs({required this.pickupType});
+  const _SegmentTabs({required this.pickupType, this.readOnly = false});
 
   /// The order's own fulfilment mode: which half of the toggle is active.
   final PickupType pickupType;
 
+  /// When true (accepted and later stages), displays the locked fulfilment
+  /// method as read-only text instead of a two-sided switch (BUG-054).
+  final bool readOnly;
+
   @override
   Widget build(BuildContext context) {
     final bool pickup = pickupType == PickupType.buyerPickup;
+    if (readOnly) {
+      final String modeLabel = AppStrings.trOf(
+        context,
+        pickup ? 'Buyer Pickup' : 'Delivery',
+      );
+      return Container(
+        key: const ValueKey<String>('order-fulfilment-readonly'),
+        width: 368,
+        height: 45,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.all(Radius.circular(28)),
+          border: Border.all(color: const Color(0x14000000)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              pickup ? Icons.storefront_rounded : Icons.local_shipping_outlined,
+              size: 18,
+              color: AppColors.orderDark,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                modeLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.orderSegmentIdle.copyWith(
+                  color: AppColors.orderDark,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.lock_outline_rounded,
+              size: 15,
+              color: AppColors.tabGray,
+            ),
+          ],
+        ),
+      );
+    }
     return SizedBox(
       width: 368,
       height: 45,
@@ -855,10 +939,16 @@ String _heroTitle(OrderStatus status) => switch (status) {
   OrderStatus.cancelled => 'Order Cancelled',
 };
 
-String _heroCaption(OrderStatus status) => switch (status) {
+String _heroCaption(OrderStatus status, PickupType pickupType) => switch (status) {
   OrderStatus.pending => 'Waiting for your response',
-  OrderStatus.accepted => 'Waiting for the delivery partner to collect',
-  OrderStatus.confirmed => 'Handover confirmed with the delivery partner',
+  OrderStatus.accepted =>
+    pickupType == PickupType.delivery
+        ? 'Waiting for the delivery partner to collect'
+        : 'Waiting for the buyer to arrive',
+  OrderStatus.confirmed =>
+    pickupType == PickupType.delivery
+        ? 'Handover confirmed with the delivery partner'
+        : 'Pickup code verified with the buyer',
   OrderStatus.delivered => 'Order completed and collected',
   OrderStatus.rejected => 'You declined this order',
   OrderStatus.cancelled => 'This order was cancelled',
@@ -887,11 +977,13 @@ class _OrderHero extends StatelessWidget {
   const _OrderHero({
     required this.orderId,
     required this.status,
+    required this.pickupType,
     this.date,
   });
 
   final String orderId;
   final OrderStatus status;
+  final PickupType pickupType;
 
   /// When the order was placed; falls back to a blank line when unknown.
   final DateTime? date;
@@ -982,7 +1074,7 @@ class _OrderHero extends StatelessWidget {
             left: 16,
             top: 67,
             child: _Label(
-              AppStrings.trOf(context, _heroCaption(status)),
+              AppStrings.trOf(context, _heroCaption(status, pickupType)),
               AppTextStyles.orderHeroCaption,
               width: 240,
               height: 13,
@@ -1276,11 +1368,14 @@ class _BuyerCard extends StatelessWidget {
     final Uri uri = call
         ? Uri(scheme: 'tel', path: phone)
         : Uri(scheme: 'sms', path: phone);
+    final String failMessage = uri.scheme == 'tel'
+        ? 'Could not open the phone app.'
+        : 'Could not open the messaging app.';
     try {
       final bool launched = await BuyerContactLauncher.open(uri);
-      if (!launched) _showError('Could not open this right now.');
+      if (!launched) _showError(failMessage);
     } catch (_) {
-      _showError('Could not open this right now.');
+      _showError(failMessage);
     }
   }
 
@@ -1982,7 +2077,7 @@ class _DeliveryCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            left: 17,
+            left: 16,
             top: 17,
             child: Container(
               alignment: Alignment.center,
@@ -2000,12 +2095,13 @@ class _DeliveryCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 56,
+            left: 70,
             top: 19,
             child: _Label(
               AppStrings.trOf(context, 'Delivery Details'),
               AppTextStyles.orderCardTitle,
-              width: 128,
+              key: const Key('delivery-details-title'),
+              width: 180,
             ),
           ),
           Positioned(
@@ -2021,9 +2117,10 @@ class _DeliveryCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned(
-                    left: 16,
+                    left: 8,
                     top: 13,
                     child: Container(
+                      key: const Key('delivery-mode-icon'),
                       alignment: Alignment.center,
                       width: 38,
                       height: 38,
@@ -2039,7 +2136,7 @@ class _DeliveryCard extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    left: 63,
+                    left: 54,
                     top: 5,
                     child: _Label(
                       AppStrings.trOf(
@@ -2047,14 +2144,15 @@ class _DeliveryCard extends StatelessWidget {
                         isDelivery ? 'Home Delivery' : 'Buyer Pickup',
                       ),
                       AppTextStyles.orderSubTitle,
-                      width: 140,
+                      key: const Key('delivery-mode-title'),
+                      width: 180,
                     ),
                   ),
                   Positioned(
-                    left: 63,
+                    left: 54,
                     top: 26,
                     child: SizedBox(
-                      width: 221,
+                      width: 240,
                       height: 30,
                       child: Text(
                         AppStrings.trOf(
@@ -2063,14 +2161,16 @@ class _DeliveryCard extends StatelessWidget {
                               ? 'Delivery partner will drop the order at\nyour delivery address'
                               : 'Buyer will pick up the order  from your\nlocation',
                         ),
+                        key: const Key('delivery-details-description'),
                         style: AppTextStyles.orderSubText,
                       ),
                     ),
                   ),
                   Positioned(
-                    left: 16,
+                    left: 8,
                     top: 71,
                     child: Container(
+                      key: const Key('delivery-pickup-date-icon'),
                       alignment: Alignment.center,
                       width: 38,
                       height: 38,
@@ -2086,21 +2186,23 @@ class _DeliveryCard extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    left: 63,
+                    left: 54,
                     top: 69,
                     child: _Label(
                       AppStrings.trOf(context, 'Expected Pickup Date'),
                       AppTextStyles.orderSubText,
-                      width: 160,
+                      key: const Key('delivery-pickup-date-label'),
+                      width: 180,
                     ),
                   ),
                   Positioned(
-                    left: 63,
+                    left: 54,
                     top: 86,
                     child: _Label(
                       dateLabel,
                       AppTextStyles.orderDate,
-                      width: 140,
+                      key: const Key('delivery-pickup-date-value'),
+                      width: 180,
                     ),
                   ),
                 ],

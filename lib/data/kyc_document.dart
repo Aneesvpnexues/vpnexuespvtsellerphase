@@ -4,7 +4,7 @@
 /// `KycDocumentResponse` carries `docType`, `filename`, `status` and
 /// `createdAt`; it deliberately carries no Aadhaar number. This model keeps
 /// only an optional four-digit suffix when a backend explicitly supplies one.
-enum KycDocumentSlot { aadhaar, pan, business }
+enum KycDocumentSlot { aadhaar, pan, business, nic, tin }
 
 extension KycDocumentSlotX on KycDocumentSlot {
   /// Value expected by `POST /api/onboarding/kyc/documents`.
@@ -12,7 +12,21 @@ extension KycDocumentSlotX on KycDocumentSlot {
     KycDocumentSlot.aadhaar => 'AADHAAR',
     KycDocumentSlot.pan => 'PAN',
     KycDocumentSlot.business => 'BUSINESS_REGISTRATION',
+    KycDocumentSlot.nic => 'NIC',
+    KycDocumentSlot.tin => 'TIN',
   };
+
+  static bool isValidNicNumber(String value) {
+    final String v = value.trim().toUpperCase();
+    return RegExp(r'^\d{9}[VX]$').hasMatch(v) || RegExp(r'^\d{12}$').hasMatch(v);
+  }
+
+  /// Sri Lanka TIN: commonly 9 digits, 9 digits + V/X, or 12 digits.
+  static bool isValidSriLankaTin(String value) {
+    final String v = value.trim().toUpperCase();
+    return RegExp(r'^\d{9}[VX]?$').hasMatch(v) ||
+        RegExp(r'^\d{12}$').hasMatch(v);
+  }
 
   static KycDocumentSlot? fromApiValue(Object? value) {
     final String text = (value ?? '').toString().trim().toUpperCase();
@@ -23,8 +37,27 @@ extension KycDocumentSlotX on KycDocumentSlot {
       'BUSINESS' ||
       'FARM' ||
       'FARM_PROOF' => KycDocumentSlot.business,
+      'NIC' || 'NATIONAL_ID' || 'NATIONAL_IDENTITY_CARD' => KycDocumentSlot.nic,
+      'TIN' || 'TIN_CERTIFICATE' || 'TAXPAYER_IDENTIFICATION_NUMBER' => KycDocumentSlot.tin,
       _ => null,
     };
+  }
+
+  static List<KycDocumentSlot> requiredForCountry(String? countryCode) {
+    final String code = (countryCode ?? '').trim().toUpperCase();
+    if (code == 'LK' || code == 'SL') {
+      return const <KycDocumentSlot>[
+        KycDocumentSlot.nic,
+        KycDocumentSlot.tin,
+        KycDocumentSlot.business,
+      ];
+    }
+    // Default: India (+91)
+    return const <KycDocumentSlot>[
+      KycDocumentSlot.aadhaar,
+      KycDocumentSlot.pan,
+      KycDocumentSlot.business,
+    ];
   }
 }
 
@@ -166,11 +199,25 @@ class KycDocumentInfo {
         'business_file_name',
         'business_registration',
       ],
+      KycDocumentSlot.nic => const <String>[
+        'nic_file_name',
+        'nic_card',
+        'aadhaar_file_name',
+        'aadhaar_card',
+      ],
+      KycDocumentSlot.tin => const <String>[
+        'tin_file_name',
+        'tin_card',
+        'pan_file_name',
+        'pan_card',
+      ],
     };
     final List<String> pathKeys = switch (slot) {
       KycDocumentSlot.aadhaar => const <String>['aadhaar_storage_path'],
       KycDocumentSlot.pan => const <String>['pan_storage_path'],
       KycDocumentSlot.business => const <String>['business_storage_path'],
+      KycDocumentSlot.nic => const <String>['nic_storage_path', 'aadhaar_storage_path'],
+      KycDocumentSlot.tin => const <String>['tin_storage_path', 'pan_storage_path'],
     };
 
     String? filename;
@@ -186,7 +233,26 @@ class KycDocumentInfo {
       }
     }
     if (filename == null) {
-      return KycDocumentInfo(slot: slot, state: KycDocumentState.notSubmitted);
+      final bool hasDoc = pathKeys.any(
+            (String k) => (row[k] ?? '').toString().trim().isNotEmpty,
+          ) ||
+          nameKeys.any((String k) {
+            final String v = (row[k] ?? '').toString().trim();
+            return v.startsWith('https://') || v.startsWith('http://');
+          });
+      if (!hasDoc) {
+        return KycDocumentInfo(
+          slot: slot,
+          state: KycDocumentState.notSubmitted,
+        );
+      }
+      filename = switch (slot) {
+        KycDocumentSlot.aadhaar => 'Aadhaar',
+        KycDocumentSlot.pan => 'PAN',
+        KycDocumentSlot.business => 'Business document',
+        KycDocumentSlot.nic => 'NIC',
+        KycDocumentSlot.tin => 'TIN',
+      };
     }
 
     String? storagePath;
@@ -206,18 +272,24 @@ class KycDocumentInfo {
     }
     // Fallback: older rows stored a kyc-documents object URL in the
     // document column rather than a dedicated `*_storage_path`.
+    // Also supports direct Cloudinary/https URLs stored as the document URL.
     if (storagePath == null) {
       final List<String> fallbackKeys = switch (slot) {
         KycDocumentSlot.aadhaar => const <String>['aadhaar_card'],
         KycDocumentSlot.pan => const <String>['pan_card'],
         KycDocumentSlot.business => const <String>['business_registration'],
+        KycDocumentSlot.nic => const <String>['nic_card', 'aadhaar_card'],
+        KycDocumentSlot.tin => const <String>['tin_card', 'pan_card'],
       };
       for (final String key in fallbackKeys) {
-        final String? extracted = _extractKycObjectPath(
-          (row[key] ?? '').toString(),
-        );
+        final String raw = (row[key] ?? '').toString().trim();
+        final String? extracted = _extractKycObjectPath(raw);
         if (extracted != null) {
           storagePath = extracted;
+          break;
+        }
+        if (raw.startsWith('https://') || raw.startsWith('http://')) {
+          storagePath = raw;
           break;
         }
       }

@@ -1,26 +1,26 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-
 import 'data/api_config.dart';
 import 'data/app_storage.dart';
+import 'data/kyc_store.dart';
 import 'data/notification_preferences_store.dart';
 import 'data/product_store.dart';
 import 'data/secure_session_store.dart';
 import 'data/seller_profile_store.dart';
 import 'data/session_store.dart';
 import 'data/user_store.dart';
-import 'firebase_options.dart';
 import 'l10n/app_languages.dart';
 import 'l10n/app_strings.dart';
 import 'l10n/locale_service.dart';
 import 'services/cold_start_router.dart';
 import 'services/geo_service.dart';
 import 'services/network_service.dart';
+import 'widgets/app_notice.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -33,10 +33,10 @@ Future<void> main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
     ),
   );
-  await seedDemoProducts();
+
   runApp(const SellerApp());
   // After the first frame the notification permission dialog (Android 13+)
   // and the FCM token request can show over real UI instead of a blank
@@ -47,7 +47,7 @@ Future<void> main() async {
   // The session restore runs in the same phase: the destination was already
   // chosen before the first frame (see [ColdStartRouter.resolve]), so this
   // only brings that seller's rows back, refreshes the token and re-merges
-  // the onboarding flags from Supabase — it never navigates, except when the
+  // the onboarding flags from Supabase â€” it never navigates, except when the
   // server proves the session itself is dead.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     NotificationService.instance.init();
@@ -57,17 +57,12 @@ Future<void> main() async {
   });
 }
 
-/// Firebase reads its options from `android/app/google-services.json` and
-/// `GoogleService-Info.plist` on the native platforms. The web build has no
-/// bundled config file, so it must be given the project's public web options
-/// explicitly — otherwise Firebase Auth is never initialized and every phone
-/// check fails with a misleading "Check your connection" message. Platforms
-/// without any config (desktop) still skip Firebase instead of crashing.
+/// Firebase reads its options from `android/app/google-services.json`, so
+/// no generated `firebase_options.dart` is needed on Android. Desktop/web
+/// runs have no such config and simply skip Firebase instead of crashing.
 Future<void> _initFirebase() async {
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    await Firebase.initializeApp();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error) {
     debugPrint('Firebase unavailable, skipping init: $error');
@@ -78,7 +73,7 @@ Future<void> _initFirebase() async {
 /// one-time splash flag, the restored session (whether it was opened by login
 /// or sign-up), every registered sign-up account, the saved onboarding
 /// progress, the notification switches and the products saved on this device
-/// are all readable synchronously from the very first build — which is what
+/// are all readable synchronously from the very first build â€” which is what
 /// lets [ColdStartRouter.resolve] pick the opening screen without a spinner in
 /// between.
 ///
@@ -100,22 +95,23 @@ Future<void> _hydrateStorage() async {
     try {
       sessionStorage = await openSessionStorage(storage);
     } catch (error) {
-      debugPrint(
-        'Secure session storage unavailable, using preferences: $error',
-      );
+      debugPrint('Secure session storage unavailable, using preferences: $error');
     }
 
     await SessionStore.instance.attachStorage(sessionStorage);
     await UserStore.instance.attachStorage(storage);
     await SellerProfileStore.instance.attachStorage(storage);
+    try {
+      await KycStore.instance.attachStorage(storage);
+    } catch (error) {
+      debugPrint('KYC store unavailable, using in-memory: $error');
+    }
     // Kept in its own guard: a malformed preferences record must not stop
     // the business stores below from hydrating.
     try {
       NotificationPreferencesStore.instance.attachStorage(storage);
     } catch (error) {
-      debugPrint(
-        'Notification preferences unavailable, using defaults: $error',
-      );
+      debugPrint('Notification preferences unavailable, using defaults: $error');
     }
     // Last, so a failure here never skips the stores above; product
     // hydration also guards its own decode.
@@ -147,17 +143,32 @@ class SellerApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          builder: (context, child) => AppStrings(
-            languageCode: locale.languageCode,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            // Tamil and Hindi glyphs are taller than Latin ones and very large
+            // system font settings otherwise break the fixed artboards. Clamp
+            // the user's text scale to a range every screen can lay out.
+            final MediaQueryData media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: media.textScaler.clamp(
+                  minScaleFactor: 0.9,
+                  maxScaleFactor: 1.2,
+                ),
+              ),
+              child: AppStrings(
+                languageCode: locale.languageCode,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           debugShowCheckedModeBanner: false,
           navigatorKey: rootNavigatorKey,
           scaffoldMessengerKey: NetworkService.instance.messengerKey,
+          navigatorObservers: [AppNotice.routeObserver],
           theme: ThemeData(fontFamily: 'Inter'),
           // Decided before this build runs, from the stores hydrated in
           // `main()`: the splash artwork only on a fresh install, Welcome
-          // when there is no session, and Home for a signed-in seller — a
+          // when there is no session, and Home for a signed-in seller â€” a
           // Login (OTP) session always opens Home, while a Sign Up session
           // resumes its unfinished onboarding step. A logged-in relaunch
           // therefore opens on Home with no splash and no Welcome in between.
@@ -167,3 +178,6 @@ class SellerApp extends StatelessWidget {
     );
   }
 }
+
+
+

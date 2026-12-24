@@ -1,14 +1,16 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 
 import 'supabase_product_api.dart';
 
 /// Time period the Profile balance card / stats show data for.
-enum WalletPeriod { week, month, year }
+enum WalletPeriod { today, week, month, year }
 
 extension WalletPeriodLabel on WalletPeriod {
   /// Pill / stat-card label.
   String get chipLabel {
     switch (this) {
+      case WalletPeriod.today:
+        return 'Today';
       case WalletPeriod.week:
         return 'This week';
       case WalletPeriod.month:
@@ -23,7 +25,7 @@ extension WalletPeriodLabel on WalletPeriod {
 ///
 /// All-time getters (withdrawal balance, total earned) never depend on
 /// [period]; period-scoped getters (periodEarned, periodOrders) follow the
-/// selected [WalletPeriod] — same filter idea as [SalesStore].
+/// selected [WalletPeriod] ΓÇö same filter idea as [SalesStore].
 class WalletStore extends ChangeNotifier {
   WalletStore();
 
@@ -47,7 +49,7 @@ class WalletStore extends ChangeNotifier {
 
   /// Fetches this seller's transactions from Supabase.
   ///
-  /// Never throws — on failure keeps whatever was already loaded so the
+  /// Never throws ΓÇö on failure keeps whatever was already loaded so the
   /// Profile screen stays usable offline.
   Future<void> refresh() async {
     if (_loading) return;
@@ -55,21 +57,7 @@ class WalletStore extends ChangeNotifier {
     try {
       final List<Map<String, dynamic>> rows =
           await SupabaseProductApi().fetchTransactions();
-      final Set<String> remoteOrderIds = rows
-          .where(_isCredit)
-          .map((Map<String, dynamic> t) => _orderId(t))
-          .where((String id) => id.isNotEmpty)
-          .toSet();
-      final List<Map<String, dynamic>> pendingLocal = _txns
-          .where((Map<String, dynamic> t) {
-            if (!_isCredit(t)) return false;
-            final String id = _orderId(t);
-            return id.isNotEmpty && !remoteOrderIds.contains(id);
-          })
-          .toList(growable: false);
-      _txns = pendingLocal.isEmpty
-          ? rows
-          : <Map<String, dynamic>>[...pendingLocal, ...rows];
+      _txns = rows;
       _loaded = true;
     } catch (_) {
       // Keep previous data; Profile shows zeros until a later refresh works.
@@ -77,36 +65,6 @@ class WalletStore extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
-  }
-
-  /// Returns true if a credit transaction already exists for [orderId].
-  bool hasCreditForOrder(String orderId) {
-    final String key = orderId.trim();
-    if (key.isEmpty) return false;
-    return _txns.any(
-      (Map<String, dynamic> t) => _isCredit(t) && _orderId(t) == key,
-    );
-  }
-
-  /// Records a sale credit locally so Home Sales Overview, Profile balance,
-  /// and WalletPage update immediately. Deduplicates by [orderId].
-  void recordOrderSale({
-    required String orderId,
-    required double amount,
-    DateTime? dateTime,
-  }) {
-    final String key = orderId.trim();
-    if (key.isEmpty || amount <= 0 || hasCreditForOrder(key)) return;
-    final Map<String, dynamic> entry = <String, dynamic>{
-      'type': 'credit',
-      'amount': amount,
-      'title': 'Order $key completed',
-      'order_id': key,
-      'created_at': (dateTime ?? DateTime.now()).toUtc().toIso8601String(),
-    };
-    _txns = <Map<String, dynamic>>[entry, ..._txns];
-    _loaded = true;
-    notifyListeners();
   }
 
   /// Clears the ledger on logout so the next seller never sees stale rows.
@@ -122,7 +80,17 @@ class WalletStore extends ChangeNotifier {
   // All-time (never period-scoped)
   // ---------------------------------------------------------------------------
 
-  /// Money currently withdrawable: lifetime credits − lifetime withdrawals.
+  /// If we have data for the current period, show it. Otherwise,
+  /// automatically fall back to the first period that has data.
+  WalletPeriod get bestPeriod {
+    if (earnedIn(_period) > 0) return _period;
+    for (final period in WalletPeriod.values) {
+      if (earnedIn(period) > 0) return period;
+    }
+    return _period;
+  }
+
+  /// Money currently withdrawable: lifetime credits ΓêÆ lifetime withdrawals.
   double get withdrawalBalance {
     double balance = 0;
     for (final Map<String, dynamic> txn in _txns) {
@@ -159,6 +127,24 @@ class WalletStore extends ChangeNotifier {
     return sum;
   }
 
+  /// Credited earnings inside an exact local-time window.
+  ///
+  /// Unlike [earnedIn], this accepts an explicit range so the dashboard can
+  /// compare the selected period with its immediately preceding period.
+  double earnedBetween(DateTime startInclusive, DateTime endExclusive) {
+    double sum = 0;
+    for (final Map<String, dynamic> txn in _txns) {
+      if (!_isCredit(txn)) continue;
+      final DateTime createdAt = _createdAt(txn).toLocal();
+      if (createdAt.isBefore(startInclusive) ||
+          !createdAt.isBefore(endExclusive)) {
+        continue;
+      }
+      sum += _amount(txn);
+    }
+    return sum;
+  }
+
   /// Number of credited orders for [period], independent of [period].
   int ordersIn(WalletPeriod period) => _txnsIn(period).where(_isCredit).length;
 
@@ -181,6 +167,27 @@ class WalletStore extends ChangeNotifier {
     }
   }
 
+  /// Period-scoped transaction list for the Wallet page's time filter.
+  ///
+  /// [filter]: 0 = all, 1 = credits, 2 = withdrawals. Newest first, matching
+  /// the ledger's server ordering.
+  List<Map<String, dynamic>> transactionsIn(
+    WalletPeriod period, {
+    int filter = 0,
+  }) {
+    final Iterable<Map<String, dynamic>> rows = _txnsIn(period);
+    switch (filter) {
+      case 1:
+        return rows.where(_isCredit).toList(growable: false);
+      case 2:
+        return rows
+            .where((Map<String, dynamic> t) => !_isCredit(t))
+            .toList(growable: false);
+      default:
+        return rows.toList(growable: false);
+    }
+  }
+
   /// Amount still expected from orders not yet credited to the ledger.
   /// The ledger only receives settled credits, so nothing is pending until
   /// an in-progress-order source exists. Callers hide the line at 0.
@@ -189,6 +196,14 @@ class WalletStore extends ChangeNotifier {
   List<Map<String, dynamic>> _txnsIn(WalletPeriod period) {
     final DateTime now = DateTime.now();
     switch (period) {
+      case WalletPeriod.today:
+        final DateTime dayStart = DateTime(now.year, now.month, now.day);
+        return _txns
+            .where(
+              (Map<String, dynamic> t) =>
+                  !_createdAt(t).toLocal().isBefore(dayStart),
+            )
+            .toList(growable: false);
       case WalletPeriod.week:
         final DateTime weekStart = DateTime(
           now.year,
@@ -196,28 +211,29 @@ class WalletStore extends ChangeNotifier {
           now.day - (now.weekday - 1),
         );
         return _txns
-            .where((Map<String, dynamic> t) => !_createdAt(t).isBefore(weekStart))
+            .where(
+              (Map<String, dynamic> t) =>
+                  !_createdAt(t).toLocal().isBefore(weekStart),
+            )
             .toList(growable: false);
       case WalletPeriod.month:
         return _txns
-            .where(
-              (Map<String, dynamic> t) =>
-                  _createdAt(t).year == now.year &&
-                  _createdAt(t).month == now.month,
-            )
+            .where((Map<String, dynamic> t) {
+              final DateTime local = _createdAt(t).toLocal();
+              return local.year == now.year && local.month == now.month;
+            })
             .toList(growable: false);
       case WalletPeriod.year:
         return _txns
-            .where((Map<String, dynamic> t) => _createdAt(t).year == now.year)
+            .where(
+              (Map<String, dynamic> t) => _createdAt(t).toLocal().year == now.year,
+            )
             .toList(growable: false);
     }
   }
 
   static bool _isCredit(Map<String, dynamic> txn) =>
       (txn['type'] ?? '').toString().trim() == 'credit';
-
-  static String _orderId(Map<String, dynamic> txn) =>
-      (txn['order_id'] ?? '').toString().trim();
 
   static double _amount(Map<String, dynamic> txn) {
     final Object? raw = txn['amount'];

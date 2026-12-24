@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/api_error.dart' as api_error;
 import '../data/kyc_document.dart';
 import '../data/seller_profile_store.dart';
+import '../data/session_store.dart';
 import '../data/supabase_kyc_storage.dart';
 import '../data/supabase_product_api.dart';
 import 'auth_flow.dart';
@@ -39,6 +40,9 @@ Map<String, String> kycFilenamePayload(KycDocumentSlot slot, String filename) {
     KycDocumentSlot.aadhaar => <String, String>{'aadhaarFileName': safe},
     KycDocumentSlot.pan => <String, String>{'panFileName': safe},
     KycDocumentSlot.business => <String, String>{'businessFileName': safe},
+    // Sri Lanka slots map to existing DB columns for compatibility.
+    KycDocumentSlot.nic => <String, String>{'aadhaarFileName': safe},
+    KycDocumentSlot.tin => <String, String>{'panFileName': safe},
   };
 }
 
@@ -81,10 +85,13 @@ class SupabaseKycRepository implements KycRepository {
 
   /// The Firebase UID after OTP login. Before that, Step 04 may have written
   /// the row under the pre-OTP registration id — accept both so a seller
-  /// restored from local storage still sees their documents.
+  /// restored from local storage still sees their documents. A debug test
+  /// session also accepts the owner resolved from the matched seller profile,
+  /// which is where an earlier genuine login stored the row.
   List<String> get _identityCandidates {
     final Set<String> ids = <String>{
       AuthFlow.instance.firebaseUid ?? '',
+      SessionStore.instance.serverDataOwnerId,
       _profile.userId,
       _profile.registrationId,
     };
@@ -94,15 +101,6 @@ class SupabaseKycRepository implements KycRepository {
         .toList(growable: false);
   }
 
-  String get _ownerId {
-    for (final String id in _identityCandidates) {
-      // Prefer the stable Firebase UID when both identities are available.
-      if (id.length == 28) return id;
-    }
-    if (_identityCandidates.isNotEmpty) return _identityCandidates.first;
-    throw ApiException(401, 'Please sign in again before uploading documents.');
-  }
-
   @override
   Future<List<KycDocumentInfo>> loadDocuments() async {
     final List<String> ids = _identityCandidates;
@@ -110,13 +108,46 @@ class SupabaseKycRepository implements KycRepository {
     final Map<String, dynamic>? row = await _api.getVerificationForUsers(ids);
     if (row == null) return const <KycDocumentInfo>[];
 
-    return KycDocumentSlot.values
+    final List<KycDocumentInfo> documents = KycDocumentSlot.values
         .map(
           (KycDocumentSlot slot) =>
               KycDocumentInfo.fromVerificationRow(row, slot),
         )
         .where((KycDocumentInfo document) => document.isSubmitted)
         .toList(growable: false);
+
+    // Legacy rows can carry a filename without a `*_storage_path`. Recover the
+    // object from this owner's bucket folder so View still opens the file.
+    final List<KycDocumentInfo> resolved = <KycDocumentInfo>[];
+    for (final KycDocumentInfo document in documents) {
+      if ((document.id ?? '').trim().isNotEmpty) {
+        resolved.add(document);
+        continue;
+      }
+      String? recovered;
+      for (final String owner in ids) {
+        recovered = await _storage.findObject(
+          ownerId: owner,
+          prefix: '${document.slot.name}_',
+        );
+        if (recovered != null && recovered.isNotEmpty) break;
+      }
+      resolved.add(
+        recovered == null || recovered.isEmpty
+            ? document
+            : KycDocumentInfo(
+                slot: document.slot,
+                state: document.state,
+                id: recovered,
+                filename: document.filename,
+                sizeBytes: document.sizeBytes,
+                createdAt: document.createdAt,
+                last4: document.last4,
+                rejectionReason: document.rejectionReason,
+              ),
+      );
+    }
+    return resolved;
   }
 
   @override
@@ -126,22 +157,20 @@ class SupabaseKycRepository implements KycRepository {
     required String filename,
     String? contentType,
   }) async {
-    // Server-side guard, not just a hidden UI button: an already submitted
-    // document must never be replaced while it is under review.
+    // Guard: allow replace for rejected or under-review docs (user may need to
+    // fix a missing/broken storage file). Verified docs stay locked.
     final List<KycDocumentInfo> existing = await loadDocuments();
     for (final KycDocumentInfo document in existing) {
       if (document.slot == slot &&
-          document.state != KycDocumentState.rejected) {
+          document.state == KycDocumentState.verified) {
         throw ApiException(
           409,
-          'This document is already uploaded and under review. '
-          'It cannot be uploaded again.',
+          'This document is already verified and cannot be uploaded again.',
         );
       }
     }
 
-    final String path = await _storage.upload(
-      ownerId: _ownerId,
+    final String url = await _storage.uploadToCloudinary(
       slot: slot,
       filename: filename,
       bytes: bytes,
@@ -154,16 +183,21 @@ class SupabaseKycRepository implements KycRepository {
       aadhaarFileName: payload['aadhaarFileName'],
       panFileName: payload['panFileName'],
       businessFileName: payload['businessFileName'],
-      aadhaarStoragePath: slot == KycDocumentSlot.aadhaar ? path : null,
-      panStoragePath: slot == KycDocumentSlot.pan ? path : null,
-      businessStoragePath: slot == KycDocumentSlot.business ? path : null,
+      aadhaarUrl:
+          (slot == KycDocumentSlot.aadhaar || slot == KycDocumentSlot.nic)
+          ? url
+          : null,
+      panUrl: (slot == KycDocumentSlot.pan || slot == KycDocumentSlot.tin)
+          ? url
+          : null,
+      businessUrl: slot == KycDocumentSlot.business ? url : null,
       kycStatus: 'submitted',
     );
 
     return KycDocumentInfo(
       slot: slot,
       state: KycDocumentState.pendingVerification,
-      id: path,
+      id: url,
       filename: safeName,
       sizeBytes: bytes.length,
       createdAt: DateTime.now().toUtc(),
@@ -174,6 +208,10 @@ class SupabaseKycRepository implements KycRepository {
   Future<String?> viewUrl(String documentId) async {
     final String id = documentId.trim();
     if (id.isEmpty) return null;
+    // Cloudinary/public URL (new KYC flow): open directly.
+    if (id.startsWith('https://') || id.startsWith('http://')) {
+      return id;
+    }
     // Secure path first (BUG-020 hardening, additive): the
     // `kyc-document-view` Edge Function authenticates the caller, checks the
     // document belongs to them, and signs with the service role. This never
@@ -194,7 +232,11 @@ class SupabaseKycRepository implements KycRepository {
       if (blocked) rethrow;
     }
     // Fallback: short-lived signed URL on the private bucket. Never public.
-    return _storage.signedUrl(id);
+    final String? signed = await _storage.signedUrl(id);
+    if (signed != null && signed.isNotEmpty) return signed;
+    throw api_error.ApiException(
+      'Document file is missing from storage. Please contact support or re-upload.',
+    );
   }
 }
 

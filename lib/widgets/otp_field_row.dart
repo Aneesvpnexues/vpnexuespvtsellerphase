@@ -13,19 +13,10 @@ import 'bottom_deco.dart';
 /// The box at the caret position keeps the active 2px green border from the
 /// design, the rest stay 1px grey.
 class OtpFieldRow extends StatefulWidget {
-  const OtpFieldRow({
-    super.key,
-    this.onChanged,
-    this.boxCount = defaultBoxCount,
-  });
+  const OtpFieldRow({super.key, this.onChanged});
 
-  /// Boxes rendered by the real Firebase OTP screen.
-  static const int defaultBoxCount = 6;
+  static const int boxCount = 6;
   static const double boxGap = 9;
-
-  /// Number of boxes to render. Six for the real Firebase OTP; the demo login
-  /// uses [DemoAuth.otpLength].
-  final int boxCount;
 
   /// Fires with the digits currently typed (including `''` after [clear]).
   final ValueChanged<String>? onChanged;
@@ -40,6 +31,18 @@ class OtpFieldRowState extends State<OtpFieldRow> {
 
   /// Empties the boxes — used after a rejected OTP so the seller can retype.
   void clear() => _controller.clear();
+
+  /// Fills the OTP boxes (used for known test numbers/dev flows).
+  void setText(String value) {
+    final String digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    final String next = digits.length > OtpFieldRow.boxCount
+        ? digits.substring(0, OtpFieldRow.boxCount)
+        : digits;
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
 
   @override
   void initState() {
@@ -70,7 +73,7 @@ class OtpFieldRowState extends State<OtpFieldRow> {
         children: [
           Row(
             children: [
-              for (var i = 0; i < widget.boxCount; i++) ...[
+              for (var i = 0; i < OtpFieldRow.boxCount; i++) ...[
                 if (i > 0) const SizedBox(width: OtpFieldRow.boxGap),
                 Expanded(
                   child: _OtpBox(
@@ -86,7 +89,7 @@ class OtpFieldRowState extends State<OtpFieldRow> {
               scrollPadding: const EdgeInsets.only(bottom: 180),
               controller: _controller,
               focusNode: _focusNode,
-              maxLength: widget.boxCount,
+              maxLength: OtpFieldRow.boxCount,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: const TextStyle(color: Colors.transparent, fontSize: 1),
@@ -125,11 +128,22 @@ class _OtpBox extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: character != null
-          ? Text(character!, style: AppTextStyles.otpDigit)
-          : active
-          ? const OtpCaret()
-          : null,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, animation) => ScaleTransition(
+          scale: animation,
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: character != null
+            ? Text(
+                character!,
+                key: ValueKey<String>('otp-digit-$character'),
+                style: AppTextStyles.otpDigit,
+              )
+            : active
+            ? const OtpCaret(key: ValueKey<String>('otp-caret'))
+            : const SizedBox.shrink(key: ValueKey<String>('otp-empty')),
+      ),
     );
   }
 }

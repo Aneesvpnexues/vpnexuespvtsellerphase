@@ -3,11 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'kyc_store.dart';
+import 'notification_preferences_store.dart';
 import 'order_store.dart';
+import 'product_store.dart';
 
 /// Kinds of notification this app can show. The list itself is derived from
 /// live app state; read flags are the only thing persisted on this device.
-enum NotificationKind { newOrders, storeVerified }
+enum NotificationKind { newOrders, storeVerified, lowStock }
 
 class AppNotification {
   const AppNotification({
@@ -29,8 +32,14 @@ class AppNotification {
   /// inheriting the old read flag.
   String get readKey =>
       kind == NotificationKind.newOrders && orderIds.isNotEmpty
-      ? '$id:${orderIds.join(',')}'
+      ? _keyFor(id, orderIds)
       : id;
+}
+
+/// Order-independent key for a notification covering a set of item ids.
+String _keyFor(String id, List<String> ids) {
+  final List<String> sorted = List<String>.of(ids)..sort();
+  return '$id:${sorted.join(',')}';
 }
 
 /// Single source of truth for the notification list and its unread badge.
@@ -43,12 +52,16 @@ class NotificationStore extends ChangeNotifier {
   NotificationStore._() {
     _ready = _load();
     OrderStore.instance.addListener(_onOrdersChanged);
+    KycStore.instance.addListener(_onOrdersChanged);
+    ProductStore.instance.addListener(_onOrdersChanged);
+    NotificationPreferencesStore.instance.stockAlerts.addListener(_onOrdersChanged);
   }
 
   static final NotificationStore instance = NotificationStore._();
 
   static const String newOrdersId = 'new_orders';
   static const String storeVerifiedId = 'store_verified';
+  static const String lowStockId = 'low_stock';
   static const String _storageKey = 'seller_notification_reads_v1';
 
   Set<String> _readIds = <String>{};
@@ -83,17 +96,36 @@ class NotificationStore extends ChangeNotifier {
           kind: NotificationKind.newOrders,
           orderCount: newIds.length,
           orderIds: newIds,
-          read: _readIds.contains('$newOrdersId:${newIds.join(',')}'),
+          read: _readIds.contains(_keyFor(newOrdersId, newIds)),
         ),
       );
     }
-    result.add(
-      AppNotification(
-        id: storeVerifiedId,
-        kind: NotificationKind.storeVerified,
-        read: _readIds.contains(storeVerifiedId),
-      ),
-    );
+    if (NotificationPreferencesStore.instance.stockAlerts.value) {
+      final List<String> lowStockIds = ProductStore.instance.products
+          .where((Product p) => p.isLowStock)
+          .map((Product p) => p.id)
+          .toList(growable: false);
+      if (lowStockIds.isNotEmpty) {
+        result.add(
+          AppNotification(
+            id: lowStockId,
+            kind: NotificationKind.lowStock,
+            orderCount: lowStockIds.length,
+            orderIds: lowStockIds,
+            read: _readIds.contains(_keyFor(lowStockId, lowStockIds)),
+          ),
+        );
+      }
+    }
+    if (KycStore.instance.isStoreVerified) {
+      result.add(
+        AppNotification(
+          id: storeVerifiedId,
+          kind: NotificationKind.storeVerified,
+          read: _readIds.contains(storeVerifiedId),
+        ),
+      );
+    }
     return result;
   }
 
@@ -115,6 +147,12 @@ class NotificationStore extends ChangeNotifier {
         .toSet();
     if (ids.every(_readIds.contains)) return;
     _readIds.addAll(ids);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> clear() async {
+    _readIds.clear();
     await _persist();
     notifyListeners();
   }

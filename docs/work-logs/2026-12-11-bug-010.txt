@@ -1,0 +1,474 @@
+TODAY'S WORK - 11 December 2026
+================================
+
+BUG-010 / BUG-011: Buyer Details Call and Message buttons do nothing
+--------------------------------------------------------------------
+
+STATUS
+------
+Root cause confirmed. Source fix is already present at HEAD and is now locked
+by regression tests. The dead static buyer card has been removed. A fresh
+release APK was built from HEAD and both hand-offs were verified on the
+Android emulator (see DEVICE VERIFICATION). The connected physical Redmi was
+in active use by its owner, so the final QA re-test on a physical phone is
+still recommended before closing the tickets.
+
+ROOT CAUSE
+----------
+The QA report was raised against an older demo APK, not current HEAD.
+
+The BUG-010 screenshot shows:
+  - Order #NX4582
+  - Date "12 Mar 2024, 10:30 AM"
+  - Heading "Order Accepte"
+
+Those values match commit cf88a02 (26 November 2026), which used
+OrderDetail.samples. In that build, _BuyerCard drew the Call and Message
+pills as plain Containers inside a Stack with no GestureDetector, InkWell,
+or onTap. Tapping a painted pill could not run any code.
+
+The functional fix landed in commit 955b505 (30 November 2026, "Show real
+order details and let sellers contact buyers"). Current HEAD (8545434)
+renders live order data and wires both buttons:
+
+  lib/screens/order_details_screen.dart
+    buyer-call-button    -> _contact(call: true)  -> tel:<buyerPhone>
+    buyer-message-button -> _contact(call: false) -> sms:<buyerPhone>
+
+  lib/screens/order_pickup_code_screen.dart
+    Same wiring for the pickup-code screen.
+
+  lib/services/buyer_contact_launcher.dart
+    normalizePhone() validates the number and open() launches the external
+    app. Failures return false or throw PlatformException.
+
+The old static card also survived as unused code in
+lib/widgets/order_buyer_card.dart; it has now been deleted.
+
+CHANGES COMMITTED
+-----------------
+999ff75  test: lock buyer call and message hand-off
+         - Added phone-viewport edge-tap coverage (360x800 logical).
+         - Added missing-phone coverage.
+         - Added launcher-failure SnackBar coverage (returns false, throws
+           PlatformException, no uncaught error).
+         - Updated the stale unknown-order test to expect "Order not found".
+         - Deleted the temporary reproduction test.
+
+526139a  chore: remove unused static buyer card
+         - Deleted lib/widgets/order_buyer_card.dart (214 lines). It had no
+           references and still contained the old non-interactive markup.
+
+8a8dfd5  docs: add BUG-010 buyer call implementation plan
+         - docs/superpowers/plans/2026-12-11-bug-010-buyer-call-button.md
+
+a4bd3de  docs: correct BUG-010 verification package id
+         - Corrected the adb launch command to com.example.seller_app.
+
+482a688  docs: add 2026-12-11 BUG-010 work log
+         - This file.
+
+8ea4f53  feat: port test order creation from roshanth to hajith
+         - Checked every local/remote branch tip for test-order creation:
+           only roshanth / origin/roshanth had an in-app "Test order"
+           button (_createTestOrder in my_orders_screen.dart).
+         - Ported that shortcut to hajith's My Orders screen: creates a
+           local #NXT delivery order (Test Customer, Anna Nagar,
+           +919876543210, Sample Tomatoes) and opens its details.
+         - SellerOrderRepository.refresh now preserves local #NXT orders
+           across backend refreshes instead of wiping them.
+         - Added test/test_order_creation_test.dart (also re-verifies the
+           tel:/sms: hand-offs for the created order).
+         - This shortcut produced the order used for the emulator
+           verification below, which is how BUG-011 was exercised.
+
+TESTS
+-----
+flutter test test/order_details_buyer_test.dart
+
+Result: 10 tests passed, including:
+  - Call opens a tel link and Message an sms link for the buyer
+  - Call and Message hit the full pill at a phone viewport
+  - failed Call and Message hand-offs are shown to the seller
+  - a launcher exception is shown without an uncaught error
+  - a missing buyer phone is reported without launching
+
+flutter analyze
+Result: no new issues (six pre-existing warnings/infos remain: clearAll
+visible-for-testing, and print calls in auth_flow.dart).
+
+flutter test test/test_order_creation_test.dart
+test/seller_order_repository_refresh_test.dart
+test/order_details_buyer_test.dart
+
+Result: all passed. (test/order_item_count_parity_test.dart has one
+pre-existing failure — empty order store — confirmed identical on the
+pre-change tree; unrelated to this work.)
+
+DEVICE VERIFICATION
+-------------------
+Build (demo release, includes 8ea4f53):
+  flutter build apk --release --dart-define=APP_DEMO_BUILD=true
+  -> build/app/outputs/flutter-apk/app-release.apk (67.6 MB)
+  APK verified to contain buyer-call-button / buyer-message-button and the
+  failure SnackBar strings; AndroidManifest tel/sms <queries> intact.
+
+Emulator (Pixel_4a, Android 17, Google Dialer + Google Messages):
+  1. Installed the new APK, logged in with 9876543210 / OTP 123123.
+  2. Orders -> "+ Test order" button -> created #NXT123485 and opened its
+     Order Details directly (live data, today's date — not the old sample).
+  3. BUG-011 Message tap: logcat shows
+       VIEW dat=sms:... -> com.google.android.apps.messaging
+     Messages opened the conversation screen:
+       "Texting with +91 98765 43210 (SMS/MMS)"
+     (Bugle's first-run provisioning made its window render slowly on the
+     emulator; the resumed activity and UI tree confirm the hand-off.)
+  4. BUG-010 Call tap: Google Dialer opened (topResumedActivity =
+     com.google.android.dialer MainActivity) with "+91 98765 43210"
+     prefilled. No call was placed.
+
+Physical Redmi 2201116SG (Android 13) was connected but in active use by
+its owner, so it was left untouched. Recommend one QA pass on a physical
+phone with the new APK before closing BUG-010/BUG-011.
+
+ACCEPTANCE
+----------
+BUG-010 and BUG-011 are fixed in current source and verified on the
+emulator: both buttons hand the selected order's buyer number to the
+dialer / SMS composer. Close after QA re-tests the attached APK (the
+previous report's screenshots show the old #NX4582 sample screen, which
+this build no longer produces).
+
+NOTES
+-----
+These pre-existing working-tree changes were left untouched and are not part
+of the BUG-010 commits:
+  lib/data/supabase_kyc_storage.dart
+  lib/screens/product_details_screen.dart
+  lib/screens/verify_detaile.dart
+  test/my_products_status_test.dart
+  nul
+  seller_home_dashboard (2).html
+
+BUG-012: Delivery Details elements not properly aligned (Buyer Pickup)
+--------------------------------------------------------------------
+STATUS
+------
+Fixed in source. Both Delivery Details cards now lay their heading,
+description, icons and Expected Pickup Date out in aligned rows instead of
+absolutely positioned text boxes, so every text block shares one left edge.
+
+ROOT CAUSE
+----------
+The QA screenshot is from a stale pre-fix APK (hardcoded
+'Expected Pickup Date: 24 Mar 2024' fallback and the 112px-wide clipped
+'Delivery Detail' heading; the fallback and the 260px heading width were
+already fixed on 3 December). At current HEAD a real minor misalignment
+remained in _DeliveryCard on both screens:
+
+  - Pickup screen: heading/description started at x=86, but the pickup
+    date label/value started at x=70 (16px out of line).
+  - Order Details: heading started at x=56, but the fulfilment mode,
+    description and date text started at x=80 (24px out of line).
+  - Every text was placed with absolute Positioned offsets and fixed
+    heights, which could clip longer Tamil/Sinhala strings.
+
+FIX
+---
+lib/screens/order_pickup_code_screen.dart (_DeliveryCard):
+  Replaced the Stack of Positioned boxes with Padding + Column. The bag
+  icon and the calendar now sit in the same 54px icon slot, so the title,
+  description, date label and date value all start at the same x. Rows are
+  centre-aligned, the dashed divider keeps its place, and texts use
+  maxLines/ellipsis instead of fixed clipped boxes. Card size, colours and
+  shadows are unchanged. Added keys: delivery-details-title,
+  delivery-details-description, delivery-details-icon,
+  delivery-pickup-date-label, delivery-pickup-date-value,
+  delivery-pickup-date-icon.
+
+lib/screens/order_details_screen.dart (_DeliveryCard):
+  Same cleanup mirrored: the Delivery Details and Buyer Note headings now
+  sit in a 54px icon slot followed by the heading, aligning them with the
+  fulfilment-mode, description, date and note text column inside the
+  panels. Added matching keys (delivery-mode-title/icon, buyer-note-*).
+
+TESTS
+-----
+New test/order_pickup_delivery_card_test.dart (5 tests):
+  - Pickup screen at 412x1098 and 360x800: title, description, date label
+    and date share one left edge (within 1px); bag and calendar icon
+    centres match; the live expected pickup date is shown; no overflow.
+  - Same alignment under Tamil (ta) and Sinhala (si) AppStrings scopes.
+  - Order Details screen: heading, Buyer Pickup title, description, date
+    label and date share one text column; mode/calendar icon centres match.
+
+Commands run:
+  flutter test test/order_pickup_delivery_card_test.dart
+  Result: all 5 passed (written first; failed before the fix).
+
+  flutter test test/order_pickup_delivery_card_test.dart
+  test/order_details_buyer_test.dart
+  test/order_details_screen_test.dart
+  test/order_pickup_sample_code_test.dart
+  test/test_order_creation_test.dart
+  Result: all passed except test/order_details_screen_test.dart, which
+  fails at its precondition (#NX4582 not in the My Orders list). Verified
+  identical on the pre-change tree (stashed the fix and re-ran), so it is
+  a pre-existing failure unrelated to BUG-012.
+
+  flutter analyze (the two screens + the new test)
+  Result: no issues found.
+
+BUILD
+-----
+  flutter build apk --release --dart-define=APP_DEMO_BUILD=true
+  -> build/app/outputs/flutter-apk/app-release.apk (67.6 MB), built with
+     the BUG-012 fix included.
+
+DEVICE VERIFICATION
+-------------------
+Emulator (Pixel_4a, Android 17) with the rebuilt APK installed:
+  1. Logged-in home -> View orders -> "+ Test order" created #NXT828409.
+  2. Order Details scrolled to Delivery Details: the heading, Home
+     Delivery title, description, Expected Pickup Date label/value and
+     Buyer Note heading/text now share one left text edge (screenshot
+     bug012_details_scrolled.png).
+  3. "Slide to accept order" opened the pickup-code screen (the screen in
+     the QA screenshot). Its Delivery Details card shows the bag icon,
+     heading and description in one column, the dashed divider, and the
+     calendar icon centred in the same slot with Expected Pickup Date and
+     its value aligned under the heading (screenshot bug012_pickup1.png).
+     The test order is a delivery order with no expected date ('—'); the
+     Buyer Pickup variant is covered by the widget tests above using the
+     #NX4582 sample with a live expected date.
+
+
+BUG-013 / BUG-014: Completed-order data and buyer shop-name display
+---------------------------------------------------------------------
+STATUS
+------
+Fixed and protected by regression tests. The completed-order screen keeps
+the selected Order object all the way through navigation; it does not select
+the old Akash Stores design sample. Buyer Details also uses the selected
+order's buyer name in the available card width, with an Expanded + FittedBox
+so a name such as "Annapoorna Mess" remains visible rather than being clipped.
+
+ROOT CAUSE
+----------
+The QA screenshot (Akash Stores / #NX4582 / 3 items / ₹2,840) exactly matches
+the null-order fallback constants that OrderConfirmationScreen used to carry
+(`_buyerLabel` 'Akash Stores', constructor orderId '#NX4582', item count 3,
+amount '₹2,840'). Both live completion call sites already pass the selected
+order, so the reported build predates the order-aware screen; the fallbacks
+themselves were still a real hazard: any missing order silently rendered
+another order's identity.
+
+HARDENING
+---------
+lib/screens/order_confirmation_screen.dart:
+  - Constructor orderId defaults to '' instead of '#NX4582'.
+  - With no order the screen is neutral: "Order collected.", no order
+    reference, wallet amount '—'. It never fabricates a buyer, id, count or
+    amount. A passed orderId still renders on its own.
+  - Wallet credit mirrors the repository guard:
+    items.isNotEmpty ? finalTotal : totalAmount + deliveryCharges, so a
+    backend row without embedded items is not credited the delivery charge
+    alone.
+  - Item count is only shown when the order's lines are loaded; otherwise
+    the "· N items" suffix is omitted.
+  - Segment tabs reflect order.pickupType instead of always activating
+    Buyer Pickup; geometry for Buyer Pickup is unchanged.
+  - "Back to orders" stamps the order's own id (previously it used the
+    constructor orderId, so an order-only navigation would mark the stale
+    default delivered).
+
+lib/widgets/app_navigation.dart:
+  - goToOrderConfirmation drops the '#NX4582' / 2840 / 3 defaults, records
+    the sale under the order's own id (falling back to the passed orderId),
+    prices bare rows from stored totals, and records nothing when neither
+    an order nor an orderId is known.
+
+lib/main_confirmation_preview.dart:
+  - The standalone Zeplin preview now passes an explicit Akash Stores
+    design order instead of relying on the removed fallbacks.
+
+VERIFICATION
+------------
+test/order_confirmation_screen_test.dart: 12 functional tests pass. New
+BUG-013 coverage:
+  - no order fabricates no buyer, reference, count or amount;
+  - order id without an order shows only that id;
+  - empty items credit the stored total plus delivery (₹1,050, not ₹50);
+  - segment tabs reflect a delivery order;
+  - back button delivers the order's own id (#ON7003, not the default);
+  - end-to-end: confirmed order slid to completion from Order Details
+    shows "Annapoorna Mess collected the order.", "Order #ON7003 ·
+    2 items", ₹300 and the Delivery segment;
+  - goToOrderConfirmation attributes the sale to the order id and credits
+    stored totals when lines are missing.
+
+The existing buyer-details regression test also opens Annapoorna Mess and
+asserts the complete buyer name, location and contact number are rendered for
+that order.
+
+The order_confirmation_259.png golden still reports the pre-existing 409
+pixel (0.11%) PageHeader back-icon delta, byte-identical to the baseline
+captured before these changes; the design-copy render is unchanged.
+
+DEVICE VERIFICATION
+-------------------
+Release APK rebuilt (flutter build apk --release
+--dart-define=APP_DEMO_BUILD=true, 67.3 MB) and run on the Pixel_4a
+emulator (Android 17). The demo login shows no sample/remote orders, so the
+confirmed-slide path was exercised with a temporary seeded entry point
+(removed afterwards; only OrderStore.enterSampleMode + OrderDetailsScreen):
+
+  1. Seeded confirmed DELIVERY order Annapoorna Mess / #ON7003 / 2 items /
+     ₹300.
+  2. Order Details showed the Delivery segment active and
+     "Slide to complete order".
+  3. Sliding completed the order and opened the confirmation screen
+     (screenshot bug013_confirmation.png) showing:
+       - Delivery segment active (not the old hardcoded Buyer Pickup)
+       - "Annapoorna Mess collected the order."
+       - "Order #ON7003 · 2 items"
+       - "Added to your wallet ₹300"
+     i.e. the selected order's own identity, not Akash Stores / #NX4582 /
+     3 items / ₹2,840.
+  4. "Back to orders" returned to My Orders, where the same order now lists
+     as Delivered with ₹300 / 2 items (screenshot bug013_back.png), proving
+     the button stamped the order's own id.
+
+KNOWN PRE-EXISTING TEST RESULTS (unchanged by this work)
+--------------------------------------------------------
+  - order_confirmation_259.png golden: 409 px (0.11%) PageHeader back-icon
+    delta, identical before and after.
+  - test/order_delivered_at_test.dart "the full delivery flow keeps the
+    captured timestamp" fails at HEAD: non-sample markDelivered awaits a
+    SharedPreferences write that cannot complete in the fake-async test
+    zone, so the confirmation route never opens. Confirmed identical
+    before these changes. The new end-to-end test uses sample mode for the
+    same reason.
+  - test/order_item_count_parity_test.dart and
+    test/order_details_screen_test.dart keep their documented
+    empty-store/#NX4582 list preconditions.
+  - The full suite has 18 unrelated failures (cold-start router, demo-data
+    leakage, etc.) that reproduce independently of these files.
+
+
+BUG-015: Home and Profile total-order counts disagreed
+------------------------------------------------------
+STATUS
+------
+Fixed. Home and Profile now use the same OrderStore period filter.
+
+ROOT CAUSE
+----------
+Home used dashboardCountsForPeriod(selectedPeriod), while the Profile Orders
+tile always used dashboardCounts (all time). The two values could therefore
+describe different reporting periods.
+
+FIX
+---
+lib/widgets/profile_shell.dart:
+  - The profile balance-period chip is now interactive for every locale and
+    displays the shared WalletStore period instead of a hard-coded "This year".
+  - Balance revenue, completed-order caption and Orders statistic now all use
+    dashboardCountsForPeriod(store.period) / deliveredSalesForPeriod(store.period).
+  - The Profile Orders stat listens to OrderStore and WalletStore so it updates
+    immediately when the period changes.
+
+test/profile_tabs_test.dart verifies that two orders in the month become one
+when the shared period changes to Today.
+
+
+BUG-016 / BUG-017: Sales Overview breakdown and comparison period
+------------------------------------------------------------------
+STATUS
+------
+Fixed. The Sales Overview now represents every counted order status and uses
+the correct comparison-period copy and data range.
+
+ROOT CAUSE
+----------
+The total order count already included cancelled/rejected orders, but the
+visible Complete + Progress breakdown omitted them. Also, Monthly and Yearly
+displayed a generic completed percentage instead of comparing sales against
+the corresponding previous month or year.
+
+FIX
+---
+lib/screens/seller_home_screen.dart:
+  - Uses all orders as the completion-ring denominator, so the percentage and
+    total use the same population.
+  - When cancelled/rejected orders exist, the Orders label exposes the missing
+    bucket (for example, "Orders · 1 Other") rather than hiding it.
+  - Monthly shows "vs last month" and Yearly shows "vs last year"; Weekly
+    retains "vs last week". The trend is based on current sales compared with
+    the matching elapsed portion of the prior period.
+
+lib/data/order_store.dart and lib/data/wallet_store.dart add range-based
+delivered/credited sales helpers, keeping the comparison backed by the same
+real order or wallet data as the selected card.
+
+test/seller_home_sales_test.dart verifies:
+  - the Monthly and Yearly labels;
+  - every status is accounted for; and
+  - terminal non-sales statuses are visibly represented instead of making the
+    total appear inconsistent.
+
+
+BUG-018: Settings notification choices were lost after leaving Settings
+-----------------------------------------------------------------------
+STATUS
+------
+Verified fixed in the current Hajith source. No duplicate implementation was
+added.
+
+IMPLEMENTATION CHECK
+--------------------
+NotificationPreferencesStore is restored from local storage at app startup
+(main.dart) and Settings writes each switch through that shared store. The
+new-orders and stock-alerts values survive route changes and relaunches.
+
+test/notification_preferences_store_test.dart: 5 tests pass, covering the
+default values, turning Stock Alerts on and off across relaunches, retention
+of New Orders alongside it, and recovery from corrupt stored data.
+
+
+BRANCH REVIEW
+-------------
+Fetched all remotes and reviewed the current local hajith branch. At fetch
+time Hajith was eight commits ahead of origin/hajith; the BUG-012 alignment
+commit (a00fae9) is now also at local HEAD. Hajith already contained the
+relevant rashi notification/buyer-contact/dashboard work in its history.
+The newer amila and roshanth tips were not merged wholesale: their divergent
+trees would replace or delete a large set of current order/backend files and
+would risk unrelated regressions. The fixes above are therefore deliberately
+small, additive changes on hajith only.
+
+
+FINAL VERIFICATION (this update)
+--------------------------------
+Focused Flutter regression suite:
+  test/seller_home_sales_test.dart
+  test/profile_tabs_test.dart
+  test/order_confirmation_screen_test.dart
+  test/notification_preferences_store_test.dart
+  test/order_details_buyer_test.dart
+  test/order_pickup_delivery_card_test.dart
+
+Result: 33 functional tests passed. The only remaining suite result is the
+order_confirmation_259.png golden comparison: 409 pixels (0.11%) differ,
+isolated to the PageHeader back-icon rendering. Re-running the golden with
+its original default harness produces the same delta. The confirmation
+data/layout code was not changed by this update; functional and geometry
+assertions for that screen pass. The golden baseline was intentionally left
+unchanged because the delta is outside BUG-010 through BUG-018 scope.
+
+Focused static analysis:
+  flutter analyze lib/data/order_store.dart lib/data/wallet_store.dart
+    lib/screens/seller_home_screen.dart lib/widgets/profile_shell.dart
+    test/seller_home_sales_test.dart test/profile_tabs_test.dart
+    test/order_confirmation_screen_test.dart
+Result: no issues found.

@@ -259,7 +259,7 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
       if (id == null || id.isEmpty) {
         throw const KycDocumentException(
           KycDocumentErrorKind.missing,
-          'This document is not available.',
+          'Document file is missing from storage. Please contact support or re-upload.',
         );
       }
       if (repository == null) {
@@ -268,12 +268,22 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
           'Could not open the document. Please try again.',
         );
       }
-      url = (await repository.viewUrl(id))?.trim();
+      try {
+        url = (await repository.viewUrl(id))?.trim();
+      } on api_error.ApiException catch (e) {
+        final msg = e.message.trim();
+        final lower = msg.toLowerCase();
+        final bool missing = lower.contains('missing') || lower.contains('not found');
+        throw KycDocumentException(
+          missing ? KycDocumentErrorKind.missing : KycDocumentErrorKind.inaccessible,
+          msg.isEmpty ? 'Could not open the document. Please try again.' : msg,
+        );
+      }
     }
     if (url == null || url.isEmpty) {
       throw const KycDocumentException(
         KycDocumentErrorKind.missing,
-        'This document is not available.',
+        'Document file is missing from storage. Please contact support or re-upload.',
       );
     }
 
@@ -288,15 +298,14 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
     } catch (_) {
       throw const KycDocumentException(
         KycDocumentErrorKind.inaccessible,
-        'Could not reach document storage. Check your connection and try '
-        'again.',
+        'Unable to load image. Please check your internet connection.',
       );
     }
 
     if (response.statusCode == 404) {
       throw const KycDocumentException(
         KycDocumentErrorKind.missing,
-        'This document is not available.',
+        'Document file is missing from storage. Please contact support or re-upload.',
       );
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
@@ -389,6 +398,7 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: Text(
           AppStrings.trOf(context, widget.title),
           style: AppTextStyles.title.copyWith(color: Colors.white),
@@ -434,8 +444,8 @@ class _KycDocumentViewerScreenState extends State<KycDocumentViewerScreen> {
       return _errorView(
         context,
         const KycDocumentException(
-          KycDocumentErrorKind.missing,
-          'This document is not available.',
+          KycDocumentErrorKind.inaccessible,
+          'Unable to load document. Please try again.',
         ),
       );
     }

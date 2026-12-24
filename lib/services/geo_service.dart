@@ -20,6 +20,20 @@ class GeoService extends ChangeNotifier {
   String? get countryCode => _countryCode;
   bool get resolved => _countryCode != null;
 
+  static String countryCodeFromPhone(String? phone) {
+    final String raw = (phone ?? '').trim();
+    final String digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.startsWith('+94') || digits.startsWith('94')) return 'LK';
+    if (digits.startsWith('+91') || digits.startsWith('91')) return 'IN';
+    // Fallback: keep India unless clearly Sri Lanka.
+    return 'IN';
+  }
+
+  void setCountryFromPhone(String? phone) {
+    final String code = countryCodeFromPhone(phone);
+    _setCountry(code);
+  }
+
   Future<void> hydrate() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? cached = prefs.getString(StorageKeys.geoCountryKey);
