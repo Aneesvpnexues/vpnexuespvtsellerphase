@@ -23,6 +23,8 @@ import '../widgets/app_notice.dart';
 export '../data/product_store.dart' show ProductPhoto;
 
 typedef ProductPhotoPicker = Future<ProductPhoto?> Function();
+typedef MultiProductPhotoPicker =
+    Future<List<ProductPhoto>> Function(int remaining);
 
 /// Saves a [ProductDraft] with its photos and returns the stored product.
 /// Used by tests to intercept the save without touching the real store.
@@ -40,11 +42,13 @@ class AddProductsScreen extends StatefulWidget {
   const AddProductsScreen({
     super.key,
     this.photoPicker,
+    this.multiPhotoPicker,
     this.productSaver,
     this.product,
   });
 
   final ProductPhotoPicker? photoPicker;
+  final MultiProductPhotoPicker? multiPhotoPicker;
   final ProductSaver? productSaver;
 
   /// The existing listing to edit. Null means the screen adds a new one.
@@ -62,11 +66,9 @@ class AddProductsScreen extends StatefulWidget {
   static const String tomatoAsset = 'assets/products/tomato.png';
   static const double designWidth = 412;
 
-  /// Extended height so the Continue button can scroll fully above the pinned
-  /// bottom navigation bar (which covers the last
-  /// [BottomNavBar.defaultBarHeight] design-px of the viewport) and provides
-  /// extra room for the keyboard.
-  static const double designHeight = 1740;
+  /// Extended height so the Delivery Options card clears the pinned
+  /// Continue button and [BottomNavBar] without leaving excess blank space.
+  static const double designHeight = 1610;
 
   @override
   State<AddProductsScreen> createState() => _AddProductsScreenState();
@@ -149,29 +151,30 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Calculates completion steps (1 to 5) based on filled sections.
-  int get _completedSteps {
-    int steps = 1; // Step 1: Base / Status & Category ready
-    if (_totalPhotoCount > 0) steps++;
-    if (_name.text.trim().isNotEmpty && _category >= 0) steps++;
-    final parsedPrice = double.tryParse(
+  /// Computes the active step number (1 to 5) and matching section label from
+  /// the first incomplete section so the number and label always agree.
+  ({int step, String label}) get _stepProgress {
+    if (_totalPhotoCount == 0) {
+      return (step: 1, label: 'Product Photos');
+    }
+    if (_name.text.trim().isEmpty || _category < 0) {
+      return (step: 2, label: 'Basic Information');
+    }
+    final double? parsedPrice = double.tryParse(
       _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
     );
-    if (parsedPrice != null && parsedPrice > 0 && _quantity > 0) steps++;
-    if (_description.text.trim().isNotEmpty) steps++;
-    return steps.clamp(1, 5);
+    if (parsedPrice == null || parsedPrice <= 0 || _quantity <= 0) {
+      return (step: 3, label: 'Pricing & Quantity');
+    }
+    if (_description.text.trim().isEmpty) {
+      return (step: 4, label: 'Product Description');
+    }
+    return (step: 5, label: 'Ready to Publish');
   }
 
-  String get _currentStepLabel {
-    if (_totalPhotoCount == 0) return 'Product Photos';
-    if (_name.text.trim().isEmpty) return 'Basic Information';
-    final parsedPrice = double.tryParse(
-      _price.text.replaceAll('\u20B9', '').replaceAll(',', '').trim(),
-    );
-    if (parsedPrice == null || parsedPrice <= 0) return 'Pricing & Quantity';
-    if (_description.text.trim().isEmpty) return 'Product Description';
-    return 'Ready to Publish';
-  }
+  int get _completedSteps => _stepProgress.step;
+
+  String get _currentStepLabel => _stepProgress.label;
 
   int get _photoPageCount {
     if (_totalPhotoCount == 0) return 0;
@@ -187,12 +190,13 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
       return;
     }
 
-    // If a custom photoPicker is injected (e.g. in tests), use it directly.
-    // Otherwise, let the seller choose between Camera or Gallery.
+    // If a custom photoPicker / multiPhotoPicker is injected (e.g. in tests),
+    // use it directly. Otherwise, let the seller choose Camera or Gallery.
     final ProductPhotoPicker? picker =
         widget.photoPicker ?? AddProductsScreen.debugPhotoPicker;
+    final MultiProductPhotoPicker? multiPicker = widget.multiPhotoPicker;
     ImageSource? chosenSource;
-    if (picker == null) {
+    if (picker == null && multiPicker == null) {
       chosenSource = await _showImageSourceSheet();
       if (chosenSource == null || !mounted) return;
     }
@@ -200,12 +204,19 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     setState(() => _isPicking = true);
 
     final List<ProductPhoto> picked = <ProductPhoto>[];
+    final int availableBeforePick = AddProductsScreen.maxPhotos - _totalPhotoCount;
+    bool exceededLimit = false;
     try {
-      if (picker != null) {
+      if (multiPicker != null) {
+        picked.addAll(await multiPicker(availableBeforePick));
+      } else if (picker != null) {
         final photo = await picker();
         if (photo != null) picked.add(photo);
       } else {
-        picked.addAll(await _pickPhotos(chosenSource!));
+        final ({List<ProductPhoto> photos, bool exceededLimit}) result =
+            await _pickPhotos(chosenSource!);
+        picked.addAll(result.photos);
+        exceededLimit = result.exceededLimit;
       }
     } catch (_) {
       if (mounted) {
@@ -215,6 +226,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
 
     if (!mounted) return;
     final int available = AddProductsScreen.maxPhotos - _totalPhotoCount;
+    exceededLimit = exceededLimit || picked.length > available;
     final List<ProductPhoto> toAdd = picked.take(available).toList();
     final int target = _totalPhotoCount;
     setState(() {
@@ -224,6 +236,12 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
         _currentPage = target;
       }
     });
+    if (exceededLimit) {
+      AppNotice.show(
+        context,
+        AppStrings.trOf(context, 'You can add up to 5 photos.'),
+      );
+    }
     if (toAdd.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_photoController.hasClients) return;
@@ -282,25 +300,47 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
     return ProductPhoto(bytes: await file.readAsBytes());
   }
 
-  Future<List<ProductPhoto>> _pickPhotos(ImageSource source) async {
+  Future<({List<ProductPhoto> photos, bool exceededLimit})> _pickPhotos(
+    ImageSource source,
+  ) async {
     if (source == ImageSource.gallery) {
-      final remaining = AddProductsScreen.maxPhotos - _totalPhotoCount;
-      if (remaining <= 0) return const <ProductPhoto>[];
-      final files = await ImagePicker().pickMultiImage(
+      final int remaining = AddProductsScreen.maxPhotos - _totalPhotoCount;
+      if (remaining <= 0) {
+        return (photos: const <ProductPhoto>[], exceededLimit: true);
+      }
+      // Android/iOS multi-image pickers reject `limit < 2`, so use the single
+      // picker when only 1 slot remains and pass `limit: remaining` otherwise.
+      if (remaining == 1) {
+        final ProductPhoto? photo = await _pickPhoto(ImageSource.gallery);
+        return (
+          photos: photo == null
+              ? const <ProductPhoto>[]
+              : <ProductPhoto>[photo],
+          exceededLimit: false,
+        );
+      }
+      final List<XFile> files = await ImagePicker().pickMultiImage(
         maxWidth: 1600,
         imageQuality: 85,
+        limit: remaining,
       );
-      if (files.isEmpty) return const <ProductPhoto>[];
-      final selected = files.take(remaining).toList();
-      final photos = <ProductPhoto>[];
-      for (final file in selected) {
+      if (files.isEmpty) {
+        return (photos: const <ProductPhoto>[], exceededLimit: false);
+      }
+      final bool exceeded = files.length > remaining;
+      final List<XFile> selected = files.take(remaining).toList();
+      final List<ProductPhoto> photos = <ProductPhoto>[];
+      for (final XFile file in selected) {
         photos.add(ProductPhoto(bytes: await file.readAsBytes()));
       }
-      return photos;
+      return (photos: photos, exceededLimit: exceeded);
     }
 
     final photo = await _pickPhoto(source);
-    return photo == null ? const <ProductPhoto>[] : <ProductPhoto>[photo];
+    return (
+      photos: photo == null ? const <ProductPhoto>[] : <ProductPhoto>[photo],
+      exceededLimit: false,
+    );
   }
 
   Future<void> _animateToPage(int target) async {
@@ -432,6 +472,14 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
 
   Future<void> _saveProduct() async {
     if (_isSaving) return;
+    if (_totalPhotoCount == 0) {
+      AppNotice.show(
+        context,
+        AppStrings.trOf(context, 'Please add at least one product photo.'),
+        type: AppNoticeType.error,
+      );
+      return;
+    }
     final String name = _name.text.trim();
     if (name.isEmpty) {
       _nameFocus.requestFocus();
@@ -460,6 +508,14 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
               context,
               'Quantity must be greater than 0 for Active products.',
             ));
+      return;
+    }
+    if (_status == 0 && !_buyerPickup && !_delivery) {
+      AppNotice.show(
+        context,
+        AppStrings.trOf(context, 'Please enable at least one delivery method.'),
+        type: AppNoticeType.error,
+      );
       return;
     }
 
@@ -554,10 +610,12 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
   Widget build(BuildContext context) {
     final bool isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.translucent,
-      child: Scaffold(
+    return PopScope(
+      canPop: !_isSaving,
+      child: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: Scaffold(
         backgroundColor: AppColors.dashboardBg,
         resizeToAvoidBottomInset: true,
         body: SafeArea(
@@ -576,15 +634,14 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
               final double mlShift = isMl ? 44.0 : 0.0;
               final double categoryWrapExtra = isTa ? 96.0 : (isMl ? 56.0 : 0.0);
               final double siExtra = langCode == 'si' ? 46.0 : 0.0;
-              return Stack(
+              return Column(
                 children: [
-                  Positioned.fill(
+                  Expanded(
                     child: Artboard(
                       designWidth: AddProductsScreen.designWidth,
                       designHeight:
                           AddProductsScreen.designHeight +
                           taShift * 2 +
-                          24 +
                           (isTa ? 24 : 0) +
                           (isTa ? 72 : 0) +
                           mlShift +
@@ -592,7 +649,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                           (isMl ? 72 : 0) +
                           categoryWrapExtra +
                           siExtra +
-                          140,
+                          160,
                          
                       scrollable: true,
                       child: Stack(
@@ -1339,19 +1396,27 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                       ),
                     ),
                   ),
-                  // Pinned Continue/Save button (always visible, outside scroll content).
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: isKeyboardOpen
-                        ? 16
-                        : (BottomNavBar.defaultBarHeight * scale) + 12,
+                  // Continue/Save footer sits below the scrollable form and
+                  // clears the raised center "+" FAB on the bottom nav bar.
+                  Container(
+                    color: AppColors.dashboardBg,
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      10,
+                      16,
+                      isKeyboardOpen ? 12 : (22 * scale) + 12,
+                    ),
                     child: SafeArea(
                       top: false,
+                      bottom: isKeyboardOpen,
                       child: SizedBox(
                         height: 54,
                         child: _ContinueButton(
                           onTap: _saveProduct,
+                          isLoading: _isSaving,
+                          loadingLabel: _photos.isNotEmpty
+                              ? AppStrings.trOf(context, 'Uploading photos...')
+                              : AppStrings.trOf(context, 'Saving...'),
                           label: _isEditing
                               ? AppStrings.trOf(context, 'Save')
                               : AppStrings.trOf(context, 'Continue'),
@@ -1362,35 +1427,27 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                   // Hide the pinned BottomNavBar when the keyboard is open so
                   // it never blocks the active TextField or reduces typing area.
                   if (!isKeyboardOpen)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
+                    SizedBox(
+                      width: BottomNavBar.designWidth * scale,
+                      height: BottomNavBar.defaultBarHeight * scale,
+                      child: FittedBox(
+                        fit: BoxFit.fill,
                         child: SizedBox(
-                          width: BottomNavBar.designWidth * scale,
-                          height: BottomNavBar.defaultBarHeight * scale,
-                          child: FittedBox(
-                            fit: BoxFit.fill,
-                            child: SizedBox(
-                              width: BottomNavBar.designWidth,
-                              height: BottomNavBar.defaultBarHeight,
-                              child: BottomNavBar(
-                                selectedIndex: null,
-                                onHomeTap: () => goToHome(context),
-                                onProductsTap: () => goToProducts(context),
-                                onAddTap: () {},
-                                onOrdersTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const MyOrdersScreen(),
-                                  ),
-                                ),
-                                onProfileTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const ProfileScreen(),
-                                  ),
-                                ),
+                          width: BottomNavBar.designWidth,
+                          height: BottomNavBar.defaultBarHeight,
+                          child: BottomNavBar(
+                            selectedIndex: null,
+                            onHomeTap: () => goToHome(context),
+                            onProductsTap: () => goToProducts(context),
+                            onAddTap: () {},
+                            onOrdersTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MyOrdersScreen(),
+                              ),
+                            ),
+                            onProfileTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ProfileScreen(),
                               ),
                             ),
                           ),
@@ -1403,6 +1460,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -1484,95 +1542,114 @@ class _DeliveryToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          margin: const EdgeInsets.only(top: 4),
-          decoration: BoxDecoration(
-            color: value ? AppColors.darkGreenInk : Colors.white,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: value ? AppColors.darkGreenInk : Colors.grey.shade400,
-              width: 2,
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: true,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: true,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
             ),
-          ),
-          child: value
-              ? const Icon(Icons.check, size: 12, color: Colors.white)
-              : null,
+            const SizedBox(width: 12),
+            Switch(
+              value: value,
+              activeThumbColor: AppColors.darkGreenInk,
+              onChanged: onChanged,
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                softWrap: true,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                softWrap: true,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-        Switch(
-          value: value,
-          activeThumbColor: AppColors.darkGreenInk,
-          onChanged: onChanged,
-        ),
-      ],
+      ),
     );
   }
 }
 
 class _ContinueButton extends StatelessWidget {
-  const _ContinueButton({required this.onTap, required this.label});
+  const _ContinueButton({
+    required this.onTap,
+    required this.label,
+    this.isLoading = false,
+    this.loadingLabel = 'Saving...',
+  });
 
   final VoidCallback onTap;
 
   /// "Continue" while adding, "Save" while editing an existing listing.
   final String label;
+  final bool isLoading;
+  final String loadingLabel;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       key: const ValueKey('add-product-continue'),
-      onTap: onTap,
+      onTap: isLoading ? null : onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              AppColors.continueGradientStart,
-              AppColors.continueGradientEnd,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: isLoading ? 0.85 : 1.0,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                AppColors.continueGradientStart,
+                AppColors.continueGradientEnd,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.continueGlow,
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
             ],
           ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.continueGlow,
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
+          child: isLoading
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      key: ValueKey('add-product-continue-spinner'),
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(loadingLabel, style: AppTextStyles.button),
+                  ],
+                )
+              : Text(label, style: AppTextStyles.button),
         ),
-        child: Text(label, style: AppTextStyles.button),
       ),
     );
   }

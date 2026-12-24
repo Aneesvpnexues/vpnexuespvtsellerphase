@@ -630,7 +630,11 @@ class _ProductRow extends StatelessWidget {
     return GestureDetector(
       key: ValueKey('my-product-${product.id}'),
       behavior: HitTestBehavior.opaque,
-      onTap: () => goToProductDetails(context, product: product),
+      onTap: () => goToProductDetails(
+        context,
+        product: product,
+        backLabel: 'Go back to products',
+      ),
       child: Container(
         width: 368,
         height: MyProductsScreen.productCardHeight,

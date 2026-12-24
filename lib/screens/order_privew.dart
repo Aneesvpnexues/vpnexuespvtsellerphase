@@ -88,7 +88,12 @@ class OrderPrivewScreen extends StatelessWidget {
             Positioned(
               left: 22,
               top: 782,
-              child: _PreviewButton(onTap: () => goToProductDetails(context)),
+              child: _PreviewButton(
+                onTap: () => goToProductDetails(
+                  context,
+                  backLabel: 'Go back to preview',
+                ),
+              ),
             ),
             Positioned(
               left: 22,

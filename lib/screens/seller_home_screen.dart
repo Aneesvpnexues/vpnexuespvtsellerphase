@@ -1033,7 +1033,11 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
         child: GestureDetector(
           key: ValueKey('home-product-${widget.product.id}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => goToProductDetails(context, product: widget.product),
+          onTap: () => goToProductDetails(
+            context,
+            product: widget.product,
+            backLabel: 'Go back to home',
+          ),
           child: HoverPress.button(
             child: Container(
               width: 144,
