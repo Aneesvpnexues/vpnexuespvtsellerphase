@@ -30,10 +30,12 @@ class OrderPrivewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAFBF3),
-      body: Artboard(
-        designWidth: designWidth,
-        designHeight: designHeight,
-        child: Stack(
+      body: SafeArea(
+        bottom: false,
+        child: Artboard(
+          designWidth: designWidth,
+          designHeight: designHeight,
+          child: Stack(
           children: [
             Positioned(
               left: 0,
@@ -96,6 +98,7 @@ class OrderPrivewScreen extends StatelessWidget {
               child: _AddProductButton(onTap: () => goToAddProduct(context)),
             ),
           ],
+        ),
         ),
       ),
     );
