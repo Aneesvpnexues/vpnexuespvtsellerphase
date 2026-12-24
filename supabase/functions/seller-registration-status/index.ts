@@ -23,8 +23,10 @@ import {
   verifyFirebaseToken,
 } from "../_shared/firebase.ts";
 
-const PHONE_LIMIT_PER_HOUR = 5;
-const IP_LIMIT_PER_HOUR = 30;
+// Allow enough real OTP/account-check attempts per phone per hour.
+const PHONE_LIMIT_PER_HOUR = 30;
+// Higher IP cap so shared networks don't block normal login/signup retries.
+const IP_LIMIT_PER_HOUR = 60;
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,

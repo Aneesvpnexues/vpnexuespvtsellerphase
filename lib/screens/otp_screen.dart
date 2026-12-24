@@ -14,7 +14,6 @@ import '../data/wallet_store.dart';
 import '../services/app_environment.dart';
 import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
-import '../services/onboarding_flow.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -498,10 +497,9 @@ class _OtpScreenState extends State<OtpScreen> {
     // The debug test-auth bypass has no Firebase token and therefore no
     // identity the server could verify, so it skips this call entirely.
     // -------------------------------------------------------------------------
-    Map<String, dynamic>? link;
     if (!testBypass) {
       try {
-        link = await EdgeApi.instance.linkAccount();
+        await EdgeApi.instance.linkAccount();
       } on ApiException catch (error) {
         // Real error, surfaced: the seller still signs in, but the link will
         // be retried on the next login.
@@ -523,7 +521,6 @@ class _OtpScreenState extends State<OtpScreen> {
     // tries the exact E.164 value, then the last 10 digits (display format),
     // then the Firebase UID, then this device's pending registration id, and
     // bank/KYC are checked under every candidate id.
-    bool foundAnyRow = false;
     final String registrationId = SellerProfileStore.instance.registrationId;
     String resolvedTestOwnerId = '';
     if (mounted) {
@@ -735,10 +732,6 @@ class _OtpScreenState extends State<OtpScreen> {
         );
         store.setLocationComplete(locationComplete);
         store.setSellerTypeComplete(sellerTypeComplete);
-        foundAnyRow =
-            profile != null ||
-            bankDetails != null ||
-            verificationDetails != null;
       } catch (_) {
         // Supabase lookup failed — the flags saved on this device still
         // decide the route below.
@@ -754,17 +747,8 @@ class _OtpScreenState extends State<OtpScreen> {
     // of being dropped on Home with an empty profile. When nothing at all
     // could be read (offline, legacy account with no rows) the home page
     // still opens, exactly like an ordinary login.
-    final String linkKind = (link?['kind'] ?? '').toString().trim();
-    final bool isTestLogin = SessionStore.isDesignatedTestSellerPhone(widget.phone);
-    final bool resumeOnboarding =
-        foundAnyRow ||
-        linkKind == 'registration' ||
-        store.locationComplete ||
-        store.sellerTypeComplete;
-    if (resumeOnboarding && !isTestLogin) {
-      OnboardingFlow.resume(context, clearStack: true);
-      return;
-    }
+    // After login (OTP verified), always go straight to Home.
+    // (Signup flow is handled earlier via _finishRegistration().)
     _goHome();
   }
 
