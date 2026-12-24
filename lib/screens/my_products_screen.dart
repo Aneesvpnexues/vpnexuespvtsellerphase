@@ -234,7 +234,7 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                                             Positioned(
                                               left: 22,
                                               top: 40,
-                                              width: 372,
+                                              width: 368,
                                               child: _EmptyProductsState(
                                                 filtered: allProducts.isNotEmpty,
                                               ),
