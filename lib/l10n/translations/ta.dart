@@ -350,6 +350,7 @@ const Map<String, String> taStrings = <String, String>{
       'STEP 02': 'படி 02',
       'STEP 03': 'படி 03',
       'STEP 04': 'படி 04',
+      'STEP 05': 'படி 05',
       'Save': 'சேமிக்கவும்',
       'Save changes': 'மாற்றங்களைச் சேமிக்கவும்',
       'Search vegetables...': 'காய்கறிகளைத் தேடவும்...',

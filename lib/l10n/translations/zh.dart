@@ -324,6 +324,7 @@ const Map<String, String> zhStrings = <String, String>{
       'STEP 02': '步骤 02',
       'STEP 03': '步骤 03',
       'STEP 04': '步骤 04',
+      'STEP 05': '步骤 05',
       'Save': '保存',
       'Save changes': '保存更改',
       'Search vegetables...': '搜索蔬菜…',

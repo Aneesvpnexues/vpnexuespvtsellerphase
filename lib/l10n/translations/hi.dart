@@ -349,6 +349,7 @@ const Map<String, String> hiStrings = <String, String>{
       'STEP 02': 'चरण 02',
       'STEP 03': 'चरण 03',
       'STEP 04': 'चरण 04',
+      'STEP 05': 'चरण 05',
       'Save': 'सेव करें',
       'Save changes': 'बदलाव सेव करें',
       'Search vegetables...': 'सब्ज़ियाँ खोजें…',

@@ -342,6 +342,7 @@ const Map<String, String> mlStrings = <String, String>{
       'STEP 02': 'ഘട്ടം 02',
       'STEP 03': 'ഘട്ടം 03',
       'STEP 04': 'ഘട്ടം 04',
+      'STEP 05': 'ഘട്ടം 05',
       'Save': 'സൂക്ഷിക്കുക',
       'Save changes': 'മാറ്റങ്ങൾ സൂക്ഷിക്കുക',
       'Search vegetables...': 'പച്ചക്കറികൾ തിരയുക…',

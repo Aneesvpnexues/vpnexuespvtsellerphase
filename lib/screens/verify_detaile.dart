@@ -813,7 +813,7 @@ class _StepLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      AppStrings.trOf(context, 'STEP 03'),
+      AppStrings.trOf(context, 'STEP 04'),
       style: AppTextStyles.stepLabel,
     );
   }
@@ -826,13 +826,11 @@ class _ProgressTrack extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: const [
-        _Segment(width: 30, color: AppColors.progressInactive),
-        SizedBox(width: 7),
-        _Segment(width: 43, color: AppColors.verifyAccent),
+        _Segment(width: 30, color: AppColors.progressTrack),
         SizedBox(width: 6),
-        _Segment(width: 30, color: AppColors.progressInactive),
+        _Segment(width: 43, color: AppColors.progressActive),
         SizedBox(width: 6),
-        _Segment(width: 30, color: AppColors.progressInactive),
+        _Segment(width: 30, color: AppColors.progressTrack),
       ],
     );
   }

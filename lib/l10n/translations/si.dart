@@ -340,6 +340,7 @@ const Map<String, String> siStrings = <String, String>{
       'STEP 02': 'පියවර 02',
       'STEP 03': 'පියවර 03',
       'STEP 04': 'පියවර 04',
+      'STEP 05': 'පියවර 05',
       'Save': 'සුරකින්න',
       'Save changes': 'වෙනස්කම් සුරකින්න',
       'Search vegetables...': 'එළවළු සොයන්න...',
