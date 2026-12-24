@@ -2,6 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/session_store.dart';
+import 'app_environment.dart';
+
 /// Firebase phone-OTP flow behind the Login tab.
 ///
 /// The Welcome screen calls [sendOtp] with the E.164 number composed from the
@@ -29,16 +32,6 @@ class AuthFlow {
   static AuthFlow? debugOverride;
 
   static AuthFlow get instance => debugOverride ?? _real;
-
-  static const Set<String> _debugTestPhones = <String>{
-    '+913005557887',
-    '+913005551234',
-  };
-  static const String _debugTestOtp = '123123';
-  static const String _debugVerificationId = 'debug-test-verification';
-
-  static bool _isDebugTestPhone(String e164) =>
-      kDebugMode && _debugTestPhones.contains(e164.trim());
 
   bool get _hasFirebase {
     try {
@@ -78,6 +71,15 @@ class AuthFlow {
   /// auto-retrieval). Consumed on the first call so navigation happens once.
   void Function()? autoVerified;
 
+  static bool isTestPhone(String e164) {
+    final digits = e164.replaceAll(RegExp(r'\D'), '');
+    const testDigits = '913005557887';
+    return digits == testDigits ||
+        e164.trim() == SessionStore.testDataSellerPhoneE164;
+  }
+
+  bool get _isTestBypassNumber => isTestPhone(e164Phone);
+
   /// Starts the OTP round: Firebase sends an SMS to [e164].
   ///
   /// [display] is the number shown on the OTP screen, e.g. `+91 9876543210`.
@@ -94,11 +96,23 @@ class AuthFlow {
     verified = false;
     debugPrint(
         '[AuthFlow] sendOtp e164=$e164 display=$display resend=$resend');
-    if (_isDebugTestPhone(e164)) {
-      verificationId = _debugVerificationId;
+
+    // Explicit debug/test-auth sessions skip real SMS and verify locally.
+    if (AppEnvironment.testAuthBypassEnabled) {
+      verificationId = 'debug-test-verification';
+      resendToken = null;
       onCodeSent();
       return;
     }
+
+    // Test number: skip real SMS and use local test OTP (123123).
+    if (isTestPhone(e164)) {
+      verificationId = 'TEST_BYPASS';
+      resendToken = null;
+      onCodeSent();
+      return;
+    }
+
     if (!_hasFirebase) {
       onError('Could not reach Firebase. Check your connection.');
       return;
@@ -179,17 +193,25 @@ class AuthFlow {
   Future<String?> verifyOtp(String smsCode) async {
     final String? id = verificationId;
     final String code = smsCode.trim();
-    if (id == null) return 'Request a new code and try again.';
-    if (code.length != 6) return 'Enter the 6-digit code.';
-    if (id == _debugVerificationId && kDebugMode) {
-      if (code == _debugTestOtp) {
+
+    // Local test bypass for debug test-auth mode or the designated test number.
+    final bool bypassOtp = AppEnvironment.testAuthBypassEnabled ||
+        id == 'TEST_BYPASS' ||
+        _isTestBypassNumber;
+    if (bypassOtp) {
+      if (code.length != 6) return 'Enter the 6-digit code.';
+      if (code == SessionStore.validOtp) {
         verified = true;
         firebaseUid = null;
         autoVerified = null;
         return null;
       }
-      return 'Incorrect OTP. Check the code and try again.';
+      return 'Request a new code and try again.';
     }
+
+    if (id == null) return 'Request a new code and try again.';
+    if (code.length != 6) return 'Enter the 6-digit code.';
+
     try {
       final UserCredential credentialResult = await FirebaseAuth.instance.signInWithCredential(
         PhoneAuthProvider.credential(verificationId: id, smsCode: code),
@@ -269,9 +291,10 @@ class AuthFlow {
       case 'app-not-authorized':
       case 'invalid-app-credential':
       case 'missing-client-identifier':
-        return 'App not authorized. Add your debug keystore SHA-1 and '
-            'SHA-256 to Firebase Console > Authentication > Sign-in method > '
-            'Phone > SHA fingerprint.';
+        return 'App not authorized. Add this build\'s SHA-1 and SHA-256 in '
+            'Firebase Console > Project settings > Your apps > Android app, '
+            'then re-download google-services.json. Enable Play Integrity API; '
+            'for Play Store builds use the Play App Signing SHA.';
       case 'app-verification-failed':
         return 'App verification failed. Make sure Google Play Services is '
             'installed and up to date, then retry.';

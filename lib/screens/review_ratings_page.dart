@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/review_store.dart';
 import '../data/seller_profile_store.dart';
@@ -21,6 +24,76 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
   _ReviewSort _sort = _ReviewSort.newest;
   bool _showAll = false;
   final Map<String, String> _replies = <String, String>{};
+  String _repliesSellerId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReplies();
+    ReviewStore.instance.addListener(_handleStoreChanged);
+    SessionStore.instance.addListener(_handleStoreChanged);
+    SellerProfileStore.instance.addListener(_handleStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    ReviewStore.instance.removeListener(_handleStoreChanged);
+    SessionStore.instance.removeListener(_handleStoreChanged);
+    SellerProfileStore.instance.removeListener(_handleStoreChanged);
+    super.dispose();
+  }
+
+  void _handleStoreChanged() {
+    final String sellerId = ReviewStore.instance.sellerId;
+    if (sellerId != _repliesSellerId) {
+      _loadReplies();
+    }
+  }
+
+  String get _replyStorageKey =>
+      'seller_review_replies_v1_${ReviewStore.instance.sellerId}';
+
+  String _replyKey(_Review review) =>
+      '${review.name}\u0001${review.date}\u0001${review.rating}\u0001${review.comment}';
+
+  Future<void> _loadReplies() async {
+    final String sellerId = ReviewStore.instance.sellerId;
+    _repliesSellerId = sellerId;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? raw = prefs.getString(_replyStorageKey);
+      final Map<String, String> next = <String, String>{};
+      if (raw != null && raw.isNotEmpty) {
+        final Object? decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          for (final MapEntry<Object?, Object?> entry in decoded.entries) {
+            final String key = entry.key?.toString() ?? '';
+            final String value = entry.value?.toString() ?? '';
+            if (key.isNotEmpty && value.trim().isNotEmpty) {
+              next[key] = value;
+            }
+          }
+        }
+      }
+      if (!mounted || _repliesSellerId != sellerId) return;
+      setState(() {
+        _replies
+          ..clear()
+          ..addAll(next);
+      });
+    } catch (_) {
+      // Keep in-memory replies when local storage is unavailable.
+    }
+  }
+
+  Future<void> _persistReplies() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_replyStorageKey, jsonEncode(_replies));
+    } catch (_) {
+      // Reply remains visible in memory for the current session.
+    }
+  }
 
   List<_Review> _allReviews() {
     final List<ReviewEntry> entries = ReviewStore.instance.allReviews;
@@ -60,70 +133,108 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
   }
 
   Future<void> _openReplyDialog(_Review review) async {
+    final String replyKey = _replyKey(review);
     final TextEditingController controller = TextEditingController(
-      text: _replies[review.id] ?? '',
+      text: _replies[replyKey] ?? '',
     );
-    final String? result = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            '${AppStrings.trOf(context, 'Reply')} - ${review.name}',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+    String? result;
+    try {
+      result = await showDialog<String>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return AlertDialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-          ),
-          content: TextField(
-            controller: controller,
-            maxLines: 3,
-            autofocus: true,
-            decoration: InputDecoration(
-              hintText: AppStrings.trOf(context, 'Write your reply...'),
-              filled: true,
-              fillColor: AppColors.fieldFillSoft,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
+            title: Text(
+              '${AppStrings.trOf(context, 'Reply')} - ${review.name}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(AppStrings.trOf(context, 'Cancel')),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.darkGreenInk,
-                foregroundColor: AppColors.limeAccent,
+            content: TextField(
+              controller: controller,
+              maxLines: 3,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: AppStrings.trOf(context, 'Write your reply...'),
+                filled: true,
+                fillColor: AppColors.fieldFillSoft,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
-              child: Text(AppStrings.trOf(context, 'Send')),
             ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-    if (!mounted || result == null || result.isEmpty) return;
-    setState(() => _replies[review.id] = result);
-  }
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(AppStrings.trOf(context, 'Cancel')),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.darkGreenInk,
+                  foregroundColor: AppColors.limeAccent,
+                ),
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(controller.text.trim()),
+                child: Text(AppStrings.trOf(context, 'Send')),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      // Dispose after the dialog's exit animation completes; disposing
+      // immediately after pop can crash while the route is still animating.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.dispose();
+      });
+    }
 
-  void _reportReview(_Review review) {
+    if (!mounted || result == null || result.trim().isEmpty) return;
+    final String reply = result.trim();
+    setState(() => _replies[replyKey] = reply);
+    await _persistReplies();
+    if (!mounted) return;
+
+    final String name = review.name.trim().isEmpty
+        ? AppStrings.trOf(context, 'customer')
+        : review.name.trim();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            AppStrings.trOf(context, 'Review reported. Thank you for your feedback.'),
+            AppStrings.trOf(
+              context,
+              'Reply sent successfully to $name.',
+            ),
           ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _reportReview(_Review review) {
+    if (!mounted) return;
+    final String name = review.name.trim().isEmpty
+        ? AppStrings.trOf(context, 'this customer')
+        : review.name.trim();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.trOf(
+              context,
+              'Report submitted for $name\'s review. Thank you for your feedback.',
+            ),
+          ),
+          behavior: SnackBarBehavior.floating,
         ),
       );
   }
@@ -204,7 +315,7 @@ class _ReviewRatingsPageState extends State<ReviewRatingsPage> {
                             padding: const EdgeInsets.only(bottom: 14),
                             child: _ReviewCard(
                               review: review,
-                              replyText: _replies[review.id],
+                              replyText: _replies[_replyKey(review)],
                               onReply: () => _openReplyDialog(review),
                               onReport: () => _reportReview(review),
                             ),

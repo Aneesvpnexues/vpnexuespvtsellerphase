@@ -211,12 +211,7 @@ void main() {
       final Finder heroDate = find.byKey(const Key('order-hero-date'));
       expect(heroDate, findsOneWidget, reason: order.orderId);
       expect(
-        tester
-            .widget<Text>(find.descendant(
-              of: heroDate,
-              matching: find.byType(Text),
-            ))
-            .data,
+        tester.widget<Text>(heroDate).data,
         expected,
         reason: '${order.orderId}: details hero must match list "$expected"',
       );
@@ -254,12 +249,7 @@ void main() {
     await tester.tap(find.text('#NXPEND').first);
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<Text>(find.descendant(
-            of: find.byKey(const Key('order-hero-date')),
-            matching: find.byType(Text),
-          ))
-          .data,
+      tester.widget<Text>(find.byKey(const Key('order-hero-date'))).data,
       label,
     );
     // Status pill on Order Details is unchanged for pending orders.

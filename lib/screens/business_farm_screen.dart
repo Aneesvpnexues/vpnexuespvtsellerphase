@@ -839,9 +839,11 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                 child: Text(
                   AppStrings.trOf(context, 'What you grow'),
                   style: _tsLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -858,7 +860,7 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: _onCropsEditTapped,
                 behavior: HitTestBehavior.opaque,
@@ -1270,19 +1272,19 @@ class _BusinessFarmScreenState extends State<BusinessFarmScreen> {
                               borderRadius: BorderRadius.circular(26),
                             ),
                             child: Text(
-                              AppStrings.trOf(context, 'Save changes'),
+                              AppStrings.trOf(context, 'Save Changes'),
                               style: AppTextStyles.personalSave,
                             ),
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 28),
+                    ],
                   ),
-                  const SizedBox(height: 28),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

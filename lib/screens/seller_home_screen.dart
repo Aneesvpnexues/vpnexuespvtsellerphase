@@ -85,8 +85,20 @@ class _SellerHomeView extends StatelessWidget {
     return AnimatedBuilder(
       animation: ProductStore.instance,
       builder: (context, _) {
+        bool isHardcodedDemoProduct(Product product) {
+          const Set<String> demoNames = <String>{'Tomatoes', 'Spinach', 'Carrots'};
+          final bool localDemoId = RegExp(r'^P\d+$').hasMatch(product.id);
+          final bool noRemoteImages = product.imageUrls.isEmpty;
+          final bool noOwner = product.userId.trim().isEmpty;
+          return localDemoId &&
+              noRemoteImages &&
+              noOwner &&
+              demoNames.contains(product.name);
+        }
+
         final products = ProductStore.instance.products
-            .where((Product p) => p.status == ProductStatus.active)
+            .where((Product p) =>
+                p.status == ProductStatus.active && !isHardcodedDemoProduct(p))
             .toList();
 
         return Scaffold(
@@ -461,6 +473,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
   late AnimationController _floatController;
   late Animation<double> _floatAnimation;
   late AnimationController _pulseController;
+  Timer? _newOrderTimer;
   bool _hasNewOrder = false;
 
   @override
@@ -480,13 +493,14 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
     )..repeat();
 
     // Simulate new order arrival
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    _newOrderTimer = Timer(const Duration(milliseconds: 2200), () {
       if (mounted) setState(() => _hasNewOrder = true);
     });
   }
 
   @override
   void dispose() {
+    _newOrderTimer?.cancel();
     _floatController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -498,6 +512,7 @@ class _ActiveOrdersCardState extends State<_ActiveOrdersCard> with TickerProvide
       animation: OrderStore.instance,
       builder: (context, _) {
         final activeCount = OrderStore.instance.orders.where((Order o) {
+          if (!OrderStore.instance.isCountableOrder(o)) return false;
           final OrderStatus s = OrderStore.instance.statusOf(o.orderId, fallback: o.status);
           return OrderFilter.active.matches(s);
         }).length;
@@ -999,6 +1014,7 @@ class _ProductCard extends StatefulWidget {
 class _ProductCardState extends State<_ProductCard> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -1013,13 +1029,14 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
         curve: Curves.easeOutCubic,
       ),
     );
-    Future.delayed(Duration(milliseconds: widget.index * 60), () {
+    _delayTimer = Timer(Duration(milliseconds: widget.index * 60), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -1033,7 +1050,11 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
         child: GestureDetector(
           key: ValueKey('home-product-${widget.product.id}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => goToProductDetails(context, product: widget.product),
+          onTap: () => goToProductDetails(
+            context,
+            product: widget.product,
+            backLabel: 'Go back to home',
+          ),
           child: HoverPress.button(
             child: Container(
               width: 144,

@@ -188,12 +188,36 @@ void goToOrderPrivew(BuildContext context) {
   );
 }
 
+String _productDetailsBackLabel(BuildContext context) {
+  switch (ModalRoute.of(context)?.settings.name) {
+    case AppRoutes.products:
+      return 'Go back to products';
+    case AppRoutes.home:
+      return 'Go back to home';
+    case AppRoutes.orderDetails:
+    case AppRoutes.orders:
+      return 'Go back to order';
+    case AppRoutes.orderPrivew:
+      return 'Go back to preview';
+    default:
+      return 'Go back';
+  }
+}
+
 /// Opens the product details page (Zeplin 171) for [product].
-void goToProductDetails(BuildContext context, {Product? product}) {
+void goToProductDetails(
+  BuildContext context, {
+  Product? product,
+  String? backLabel,
+}) {
+  final String resolvedLabel = backLabel ?? _productDetailsBackLabel(context);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: AppRoutes.productDetails),
-      builder: (_) => ProductDetailsScreen(product: product),
+      builder: (_) => ProductDetailsScreen(
+        product: product,
+        backLabel: resolvedLabel,
+      ),
     ),
   );
 }

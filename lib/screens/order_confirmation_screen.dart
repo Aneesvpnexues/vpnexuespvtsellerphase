@@ -72,7 +72,11 @@ class OrderConfirmationScreen extends StatelessWidget {
 
   /// Buyer that collected the order, or null when unknown.
   String? get _buyerLabel {
-    return '+91 63830 86471';
+    final String? name = order?.buyerName?.trim();
+    if (name != null && name.isNotEmpty) return name;
+    final String buyerId = order?.buyerId.trim() ?? '';
+    if (buyerId.isNotEmpty) return buyerId;
+    return null;
   }
 
   @override

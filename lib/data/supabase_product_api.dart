@@ -137,15 +137,34 @@ class SupabaseProductApi {
         updateId: updateId,
       );
     } on ApiException catch (error) {
-      // The row was deleted since prefill ΓÇö insert a fresh one instead of
+      // The row was deleted since prefill — insert a fresh one instead of
       // dropping what the seller just typed.
       if (error.statusCode == 404 && (updateId ?? '').trim().isNotEmpty) {
-        return EdgeApi.instance.bankUpsert(
-          userId: _identityId,
+        try {
+          return await EdgeApi.instance.bankUpsert(
+            userId: _identityId,
+            holderName: holderName,
+            bankName: bankName,
+            accountNumber: accountNumber,
+            ifsc: ifsc,
+          );
+        } on ApiException {
+          // fall through to direct save below
+        }
+      }
+      final String msg = error.message.toLowerCase();
+      final bool authIssue = error.statusCode == 401 ||
+          error.statusCode == 403 ||
+          msg.contains('not authorized') ||
+          msg.contains('unauthorized') ||
+          msg.contains('jwt');
+      if (authIssue) {
+        return _saveBankRowDirect(
           holderName: holderName,
           bankName: bankName,
           accountNumber: accountNumber,
           ifsc: ifsc,
+          updateId: updateId,
         );
       }
       rethrow;
@@ -182,6 +201,96 @@ class SupabaseProductApi {
       AppEnvironment.isTestDatabaseUrl(_supabaseUrl) &&
       SessionStore.instance.serverDataOwnerId.trim().isNotEmpty;
 
+  Future<Map<String, dynamic>?> _saveBankRowDirect({
+    required String holderName,
+    required String bankName,
+    required String accountNumber,
+    required String ifsc,
+    String? updateId,
+  }) async {
+    _ensureConfigured();
+    final String account = accountNumber.trim();
+    final String last4 = account.length >= 4 ? account.substring(account.length - 4) : account;
+    final Map<String, dynamic> payload = <String, dynamic>{
+      'user_id': _identityId,
+      'account_houlder_name': holderName.trim(),
+      'bank_name': bankName.trim(),
+      'account_number': account,
+      'IFSC_code': ifsc.trim().toUpperCase(),
+      'holder_name': holderName.trim(),
+      'ifsc': ifsc.trim().toUpperCase(),
+      'account_number_last4': last4,
+    };
+    final String uid = (updateId ?? '').trim();
+    Future<http.Response> doPatch(Map<String, dynamic> body) {
+      final Uri updateUri =
+          Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details').replace(
+        queryParameters: <String, String>{
+          'id': 'eq.$uid',
+          'user_id': 'eq.$_identityId',
+          'select': '*',
+        },
+      );
+      return _client.patch(
+        updateUri,
+        headers: <String, String>{..._writeHeaders, 'Prefer': 'return=representation'},
+        body: jsonEncode(body),
+      );
+    }
+    Future<http.Response> doInsert(Map<String, dynamic> body) {
+      return _client.post(
+        Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details'),
+        headers: <String, String>{..._writeHeaders, 'Prefer': 'return=representation'},
+        body: jsonEncode(body),
+      );
+    }
+
+    Map<String, dynamic> body = Map<String, dynamic>.from(payload);
+    if (uid.isNotEmpty) {
+      http.Response update = await doPatch(body);
+      if (update.statusCode >= 200 && update.statusCode < 300) {
+        final Object? decoded = _decode(update.body);
+        if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+          return Map<String, dynamic>.from(decoded.first as Map);
+        }
+      } else if (update.statusCode == 400) {
+        body = <String, dynamic>{
+          'user_id': _identityId,
+          'account_houlder_name': holderName.trim(),
+          'bank_name': bankName.trim(),
+          'account_number': account,
+          'IFSC_code': ifsc.trim().toUpperCase(),
+        };
+        update = await doPatch(body);
+        if (update.statusCode >= 200 && update.statusCode < 300) {
+          final Object? decoded = _decode(update.body);
+          if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+            return Map<String, dynamic>.from(decoded.first as Map);
+          }
+        }
+      }
+    }
+
+    http.Response insert = await doInsert(body);
+    if (insert.statusCode == 400 && body.containsKey('holder_name')) {
+      body = <String, dynamic>{
+        'user_id': _identityId,
+        'account_houlder_name': holderName.trim(),
+        'bank_name': bankName.trim(),
+        'account_number': account,
+        'IFSC_code': ifsc.trim().toUpperCase(),
+      };
+      insert = await doInsert(body);
+    }
+    if (insert.statusCode < 200 || insert.statusCode >= 300) {
+      throw _serverError(insert, 'Could not save bank details.');
+    }
+    final Object? decoded = _decode(insert.body);
+    if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+      return Map<String, dynamic>.from(decoded.first as Map);
+    }
+    return null;
+  }
   Future<Map<String, dynamic>?> _saveDemoBankRow({
     required String holderName,
     required String bankName,
@@ -759,13 +868,27 @@ class SupabaseProductApi {
       return;
     }
 
+    // Restored Firebase UID from local session.
+    final String sessionUid = SessionStore.instance.uid.trim();
+    if (sessionUid.isNotEmpty) {
+      userId = sessionUid;
+      return;
+    }
+
+    // Local test session id (debug/test-number bypass without Firebase UID).
+    final String localUserId = SessionStore.instance.localUserId.trim();
+    if (localUserId.isNotEmpty) {
+      userId = localUserId;
+      return;
+    }
+
     // Debug test-auth sessions have no Firebase UID but still need a local
     // seller scope for onboarding writes. It remains a separate value so it
     // can never be written into `firebase_uid` (see [_isRegistrationId]).
     if (AppEnvironment.testAuthBypassEnabled) {
-      final String localUserId = SessionStore.instance.localUserId.trim();
-      if (localUserId.isNotEmpty) {
-        userId = localUserId;
+      final String regId = SellerProfileStore.instance.registrationId.trim();
+      if (regId.isNotEmpty) {
+        userId = regId;
         return;
       }
     }
@@ -1149,12 +1272,39 @@ class SupabaseProductApi {
       ?presented,
     };
     if (wanted.isEmpty) return const <Map<String, dynamic>>[];
-    return EdgeApi.instance.bankRead(
-      wanted.toList(growable: false),
-      userId: presented,
-    );
+    try {
+      return await EdgeApi.instance.bankRead(
+        wanted.toList(growable: false),
+        userId: presented,
+      );
+    } on ApiException catch (error) {
+      final String msg = error.message.toLowerCase();
+      final bool authIssue = error.statusCode == 401 ||
+          error.statusCode == 403 ||
+          msg.contains('not authorized') ||
+          msg.contains('unauthorized') ||
+          msg.contains('jwt');
+      if (!authIssue) rethrow;
+      final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
+      for (final String id in wanted) {
+        final Uri uri = Uri.parse('$_supabaseUrl/rest/v1/seller_bank_details').replace(
+          queryParameters: <String, String>{
+            'select': '*',
+            'user_id': 'eq.$id',
+            'order': 'id.desc',
+          },
+        );
+        final http.Response response = await _client.get(uri, headers: _readHeaders);
+        if (response.statusCode < 200 || response.statusCode >= 300) continue;
+        final Object? decoded = _decode(response.body);
+        if (decoded is! List) continue;
+        for (final Object? row in decoded) {
+          if (row is Map) out.add(Map<String, dynamic>.from(row));
+        }
+      }
+      return out;
+    }
   }
-
   /// The id this device's seller presents to the Edge Functions: the Firebase
   /// UID once logged in, otherwise the pending registration id recorded at
   /// signup. Null when neither is known (nothing may be read then).
@@ -1857,3 +2007,7 @@ class SupabaseProductApi {
     return value.replaceFirst(RegExp(r'/+$'), '');
   }
 }
+
+
+
+

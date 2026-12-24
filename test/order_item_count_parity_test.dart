@@ -19,6 +19,9 @@ void main() {
   testWidgets('every order shows the same item count in list and details', (
     WidgetTester tester,
   ) async {
+    OrderStore.instance.enterSampleMode(DemoOrders.catalog);
+    addTearDown(OrderStore.instance.exitSampleMode);
+
     // Tall viewport so the whole artboard (list and details) is on screen.
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;

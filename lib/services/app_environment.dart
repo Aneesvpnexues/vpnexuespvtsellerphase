@@ -4,12 +4,12 @@ import '../data/api_config.dart';
 
 /// Compile-time switches that change how the app authenticates.
 ///
-/// The test-authentication bypass lets a build exercise registration, login
-/// and seller screens without sending real SMS. Debug builds default to this
-/// local test environment; a release APK can opt in with
-/// `APP_DEMO_BUILD=true` but only while connected to the known test database.
-/// `APP_USE_FIREBASE_OTP=true` opts a debug build back into the real Firebase
-/// flow. Production release builds without the demo define never enter it.
+/// Debug and release builds both use the real Firebase phone-OTP flow by
+/// default. The test-authentication bypass lets a build exercise registration,
+/// login and seller screens without sending real SMS: a debug build opts in
+/// with `APP_TEST_AUTH_BYPASS=true`, and a release APK with `APP_DEMO_BUILD=true`
+/// while connected to the known test database. Production release builds without
+/// the demo define never enter it.
 class AppEnvironment {
   const AppEnvironment._();
 
@@ -30,8 +30,9 @@ class AppEnvironment {
   /// when set to true and connected to the test database.
   static const String demoBuildDefine = 'APP_DEMO_BUILD';
 
-  /// Opts a debug build into the real Firebase phone-OTP flow instead of the
-  /// default local test environment. Release builds already use Firebase.
+  /// Opts a debug build into the real Firebase phone-OTP flow. Retained for
+  /// builds that still pass it; it is no longer required because real OTP is
+  /// the default.
   static const String useFirebaseOtpDefine = 'APP_USE_FIREBASE_OTP';
 
   static const bool _testAuthBypassFlag = bool.fromEnvironment(
@@ -86,12 +87,10 @@ class AppEnvironment {
       url.contains('localhost') ||
       url.contains('127.0.0.1');
 
-  /// Normal debug APKs are test builds. A debug Firebase run must explicitly
-  /// pass `APP_USE_FIREBASE_OTP=true`; release builds can use test data only
-  /// when `APP_DEMO_BUILD=true` and connected to the test database.
-  static bool get _debugDefaultsToTestData =>
-      kDebugMode && !_useFirebaseOtpFlag;
-
+  /// Opts a build into the test-auth bypass, which suppresses the real SMS
+  /// send and accepts the fixed demo OTP. Debug builds opt in with
+  /// `APP_TEST_AUTH_BYPASS=true`; release builds need `APP_DEMO_BUILD=true`
+  /// and the test database.
   static bool get _explicitDemoActive =>
       _demoBuildFlag && !_useFirebaseOtpFlag && isTestDatabase;
 
@@ -99,23 +98,17 @@ class AppEnvironment {
   static bool get testAuthBypassEnabled =>
       (kDebugMode || _explicitDemoActive) &&
       (debugForceTestAuthBypass ??
-          (_testAuthBypassFlag ||
-              _debugDefaultsToTestData ||
-              _explicitDemoActive));
+          (_testAuthBypassFlag || _explicitDemoActive));
 
   /// Whether this build may try existing test orders and products.
   static bool get testOrderReadsEnabled =>
       testAuthBypassEnabled &&
       (debugForceTestOrderReads ??
-          (_testOrderReadsFlag ||
-              _debugDefaultsToTestData ||
-              _explicitDemoActive));
+          (_testOrderReadsFlag || _explicitDemoActive));
 
   /// Whether this build may modify test records.
   static bool get testDataWritesEnabled =>
       testOrderReadsEnabled &&
       (debugForceTestDataWrites ??
-          (_testDataWritesFlag ||
-              _debugDefaultsToTestData ||
-              _explicitDemoActive));
+          (_testDataWritesFlag || _explicitDemoActive));
 }

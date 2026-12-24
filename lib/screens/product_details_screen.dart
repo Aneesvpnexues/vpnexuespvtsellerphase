@@ -1,4 +1,4 @@
-﻿
+
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,12 +31,14 @@ class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({
     super.key,
     this.product,
+    this.backLabel,
     this.shareProduct,
     this.productUpdater,
     this.productDeleter,
   });
 
   final Product? product;
+  final String? backLabel;
   final ProductShare? shareProduct;
   final ProductUpdater? productUpdater;
   final ProductDeleter? productDeleter;
@@ -116,8 +118,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   void _toggleBuyerPickup() {
     final Product? product = _product;
     if (product == null) return;
+    final bool nextBuyerPickup = !_buyerPickupEnabled;
+    if (product.status == ProductStatus.active &&
+        !nextBuyerPickup &&
+        !_deliveryEnabled) {
+      _showError(
+        AppStrings.trOf(
+          context,
+          'At least one delivery method is required for an active listing.',
+        ),
+      );
+      return;
+    }
     _saveToggle(
-      product.copyWith(buyerPickupEnabled: !_buyerPickupEnabled),
+      product.copyWith(buyerPickupEnabled: nextBuyerPickup),
       product,
     );
   }
@@ -125,7 +139,19 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   void _toggleDelivery() {
     final Product? product = _product;
     if (product == null) return;
-    _saveToggle(product.copyWith(deliveryEnabled: !_deliveryEnabled), product);
+    final bool nextDelivery = !_deliveryEnabled;
+    if (product.status == ProductStatus.active &&
+        !_buyerPickupEnabled &&
+        !nextDelivery) {
+      _showError(
+        AppStrings.trOf(
+          context,
+          'At least one delivery method is required for an active listing.',
+        ),
+      );
+      return;
+    }
+    _saveToggle(product.copyWith(deliveryEnabled: nextDelivery), product);
   }
 
   Future<void> _saveToggle(Product next, Product previous) async {
@@ -489,7 +515,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 title: AppStrings.trOf(context, 'Delivery'),
                 subtitle: AppStrings.trOf(
                   context,
-                  'You delivery to the buyer',
+                  'You deliver to the buyer',
                 ),
                 isOn: _deliveryEnabled,
                 onTap: _toggleDelivery,
@@ -548,7 +574,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ],
               ),
               child: Text(
-                AppStrings.trOf(context, 'Go back to order'),
+                AppStrings.trOf(
+                  context,
+                  (widget.backLabel?.trim().isNotEmpty ?? false)
+                      ? widget.backLabel!.trim()
+                      : 'Go back',
+                ),
                 style: const TextStyle(
                   fontFamily: 'Roboto',
                   fontSize: 15,
