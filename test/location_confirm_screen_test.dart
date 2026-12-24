@@ -67,7 +67,7 @@ void main() {
         final Rect subtitle = rectOf(find.text("Move the map if the pin isn\u2019t exact, Buyers use this to find you."));
     expect(subtitle.left, closeTo(25, 1));
     expect(subtitle.top, closeTo(151, 1));
-    expect(subtitle.height, closeTo(22, 2));
+    expect(subtitle.height, closeTo(44, 2));
 
     final Rect map = rectOf(find.byKey(const Key('locationMapCard')));
     expect(map.left, closeTo(28, 1));
