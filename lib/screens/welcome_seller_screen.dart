@@ -64,7 +64,7 @@ class WelcomeSellerScreen extends StatefulWidget {
   static const String sendAsset = 'assets/welcome/send.png';
   static const double designWidth = 412;
   static const double designHeight = 917;
-  static const double trimTop = 0;
+  static const double trimTop = 40;
 
   @override
   State<WelcomeSellerScreen> createState() => _WelcomeSellerScreenState();
@@ -531,7 +531,9 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.welcomeBg,
-      body: DesignCanvas(
+      body: SafeArea(
+        bottom: false,
+        child: DesignCanvas(
         designWidth: WelcomeSellerScreen.designWidth,
         designHeight: WelcomeSellerScreen.designHeight,
         trimTop: WelcomeSellerScreen.trimTop,
@@ -744,6 +746,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
               child: _Footer(),
             ),
           ],
+        ),
         ),
       ),
     );
