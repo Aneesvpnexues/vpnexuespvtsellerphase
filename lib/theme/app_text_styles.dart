@@ -130,6 +130,7 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle welcomeTitle = TextStyle(
+    fontFamily: 'Inter',
     fontSize: 33,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
@@ -179,12 +180,14 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle footer = TextStyle(
+    fontFamily: 'Inter',
     fontSize: 11,
     fontWeight: FontWeight.w400,
     color: AppColors.footerGray,
   );
 
   static const TextStyle footerLink = TextStyle(
+    fontFamily: 'Inter',
     fontSize: 11,
     fontWeight: FontWeight.w700,
     color: AppColors.darkGreen,
