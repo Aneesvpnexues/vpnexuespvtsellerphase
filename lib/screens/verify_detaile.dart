@@ -129,7 +129,21 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   @override
   void initState() {
     super.initState();
+    // The profile completion card reads the onboarding flags from the store;
+    // without listening, a flag change would leave the percentage stale
+    // (BUG-015: it stayed at 60% after the documents were uploaded).
+    SellerProfileStore.instance.addListener(_onProfileChanged);
     _loadSavedDocuments();
+  }
+
+  @override
+  void dispose() {
+    SellerProfileStore.instance.removeListener(_onProfileChanged);
+    super.dispose();
+  }
+
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Reads the KYC row saved for this seller so STEP 04 shows the documents
@@ -532,14 +546,23 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
   }
 
   /// Real profile completion: the share of the five onboarding sections
-  /// (Location, Seller Type, Business, Verify, Bank) that are on record —
-  /// the design's placeholder "75%" is replaced by the actual state.
-  static int _completionPercent(SellerProfileStore store) {
+  /// (Location, Seller Type, Business, Verify, Bank) that are done — the
+  /// design's placeholder "75%" is replaced by the actual state.
+  ///
+  /// The Verify section counts as soon as the mandatory documents are in
+  /// place on this screen (picked/uploaded now, or already on record), not
+  /// only after the server write: Continue replaces this route with the Bank
+  /// step, so waiting for `verificationComplete` meant the card never showed
+  /// the uploaded step (BUG-015).
+  int _completionPercent() {
+    final SellerProfileStore store = SellerProfileStore.instance;
+    final bool verificationDone =
+        store.verificationComplete || _mandatoryDocumentsPresent;
     final int done = <bool>[
       store.locationComplete,
       store.sellerTypeComplete,
       store.profileComplete,
-      store.verificationComplete,
+      verificationDone,
       store.bankComplete,
     ].where((bool complete) => complete).length;
     return done * 20;
@@ -547,8 +570,7 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final SellerProfileStore store = SellerProfileStore.instance;
-    final int percent = _completionPercent(store);
+    final int percent = _completionPercent();
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: Stack(
@@ -918,6 +940,7 @@ class _PcPercent extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       AppStrings.trOf(context, '$percent%'),
+      key: const Key('profile-completion-percent'),
       style: AppTextStyles.pcPercent,
     );
   }
@@ -940,6 +963,7 @@ class _PcBar extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(
+          key: const Key('profile-completion-bar-fill'),
           width: (338 * percent / 100).clamp(0, 338).toDouble(),
           height: 8,
           decoration: BoxDecoration(
