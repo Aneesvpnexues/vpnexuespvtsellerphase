@@ -246,7 +246,7 @@ abstract final class AppColors {
   static const Color listSubtitle = Color(0xFF848484);
   static const Color chevronGray = Color(0xFF708074);
   static const Color navInactive = Color(0xFFABABAB);
-  static const Color navActive = Color(0xFFCDEB6B);
+  static const Color navActive = Color(0xFF0D3B20);
   static const Color fieldFillSoft = Color(0xFFF5F8EA);
   static const Color fieldBorderSoft = Color(0xFFE5E6D9);
   static const Color avatarGradientTop = Color(0xFF3A9544);

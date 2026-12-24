@@ -77,6 +77,7 @@ class BottomNavBar extends StatelessWidget {
             top: 14,
             child: _NavItem(
               icon: Icons.home_outlined,
+              activeIcon: Icons.home,
               label: AppStrings.trOf(context, 'Home'),
               active: selectedIndex == 0,
               onTap: onHomeTap,
@@ -87,6 +88,7 @@ class BottomNavBar extends StatelessWidget {
             top: 14,
             child: _NavItem(
               icon: Icons.inventory_2_outlined,
+              activeIcon: Icons.inventory_2,
               label: AppStrings.trOf(context, 'Products'),
               active: selectedIndex == 1,
               onTap: onProductsTap,
@@ -97,6 +99,7 @@ class BottomNavBar extends StatelessWidget {
             top: 14,
             child: _NavItem(
               icon: Icons.receipt_long_outlined,
+              activeIcon: Icons.receipt_long,
               label: AppStrings.trOf(context, 'Orders'),
               active: selectedIndex == 2,
               onTap: onOrdersTap,
@@ -107,6 +110,7 @@ class BottomNavBar extends StatelessWidget {
             top: 14,
             child: _NavItem(
               icon: Icons.person_outline,
+              activeIcon: Icons.person,
               label: AppStrings.trOf(context, 'Profile'),
               active: selectedIndex == 3,
               onTap: onProfileTap,
@@ -222,12 +226,14 @@ class PinnedBottomNav extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
+    this.activeIcon,
     required this.label,
     required this.active,
     required this.onTap,
   });
 
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
   final bool active;
   final VoidCallback? onTap;
@@ -235,6 +241,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? AppColors.navActive : AppColors.navInactive;
+    final iconData = active ? (activeIcon ?? icon) : icon;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -245,7 +252,7 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 26, color: color),
+              Icon(iconData, size: 26, color: color),
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -254,7 +261,10 @@ class _NavItem extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 1,
-                    style: AppTextStyles.navLabel.copyWith(color: color),
+                    style: AppTextStyles.navLabel.copyWith(
+                      color: color,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
