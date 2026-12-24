@@ -301,10 +301,13 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
     );
   }
 
+  /// The latest pin -> address lookup, so Confirm can wait for it.
+  Future<void>? _lookup;
+
   void _scheduleReverse() {
     _reverseDebounce?.cancel();
     _reverseDebounce = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) unawaited(_reverseCurrent());
+      if (mounted) _lookup = _reverseCurrent();
     });
   }
 
@@ -480,10 +483,26 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
   /// is never marked done on an unconfirmed save and no success is faked.
   Future<void> _confirm() async {
     if (_saving) return;
+    if (_locating) {
+      _showMessage('Still finding your location. Please wait a moment.');
+      return;
+    }
+    // A lookup still pending for the moved pin would otherwise finish after
+    // the old address was saved, and later screens would show a different one.
+    setState(() => _saving = true);
+    if (_reverseDebounce?.isActive ?? false) {
+      _reverseDebounce!.cancel();
+      _lookup = _reverseCurrent();
+    }
+    await _lookup;
+    if (!mounted) return;
+    _searchDebounce?.cancel();
+    _geocodeSeq++;
     final SellerProfileStore store = SellerProfileStore.instance;
     final String label = _labelController.text.trim();
     final String address = _addressController.text.trim();
     if (label.isEmpty && address.isEmpty) {
+      setState(() => _saving = false);
       _showMessage('Move the pin or enter an address to continue.');
       return;
     }
@@ -499,7 +518,6 @@ class _LocationConfirmScreenState extends State<LocationConfirmScreen> {
     store.setBusinessLocation(location: label, address: address);
 
     FocusScope.of(context).unfocus();
-    setState(() => _saving = true);
 
     // Best-effort `PUT /onboarding/location` for the legacy backend: it must
     // never gate navigation, so it runs alongside the Supabase write.
