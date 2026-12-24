@@ -167,6 +167,7 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
             ),
           ContinueButton(
             buttonKey: const Key('seller-type-continue'),
+            enabled: _selectedIndex != null,
             loading: _saving,
             onTap: _continue,
           ),
