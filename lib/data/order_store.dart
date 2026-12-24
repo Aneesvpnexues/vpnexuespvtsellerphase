@@ -380,7 +380,9 @@ bool isTestOrderId(String orderId) {
   final String id = orderId.trim().toUpperCase();
   return id.startsWith('#AN-TEST-') ||
       id.startsWith('#DEMO-') ||
-      id.startsWith('#NX');
+      id.startsWith('#NX') ||
+      id.startsWith('VPX-') ||
+      id.startsWith('#VPX-');
 }
 
 /// Whether [orderId] is an app-created local test order (`#NXT…`, the My
@@ -389,8 +391,10 @@ bool isTestOrderId(String orderId) {
 /// step for them (accept → pickup code → delivered) must stay local; sending
 /// them to a backend RPC/PATCH can only fail with "not found" (surfaced as
 /// "Order already completed." by the debug-pickup fallback).
-bool isLocalTestOrderId(String orderId) =>
-    orderId.trim().toUpperCase().startsWith('#NXT');
+bool isLocalTestOrderId(String orderId) {
+  final String id = orderId.trim().toUpperCase();
+  return id.startsWith('#NXT') || id.startsWith('VPX-') || id.startsWith('#VPX-');
+}
 
 class Order {
   const Order({
@@ -725,7 +729,7 @@ class OrderStore extends ChangeNotifier {
   double deliveredSalesForPeriod(WalletPeriod? period) {
     final Map<String, Order> byId = <String, Order>{};
     for (final Order order in orders) {
-      if (order.orderId.isEmpty) continue;
+      if (order.orderId.isEmpty || !isCountableOrder(order)) continue;
       byId[order.orderId] = order;
     }
     final DateTime now = DateTime.now();
@@ -755,7 +759,7 @@ class OrderStore extends ChangeNotifier {
   ) {
     final Map<String, Order> byId = <String, Order>{};
     for (final Order order in orders) {
-      if (order.orderId.isEmpty) continue;
+      if (order.orderId.isEmpty || !isCountableOrder(order)) continue;
       byId[order.orderId] = order;
     }
 
@@ -803,8 +807,9 @@ class OrderStore extends ChangeNotifier {
   OrderCounts dashboardCountsForPeriod(WalletPeriod? period) {
     final Map<String, OrderStatus> effective = <String, OrderStatus>{};
     final Map<String, DateTime?> createdAtById = <String, DateTime?>{};
+    final Set<String> hiddenIds = _emptyOrderIds();
     for (final OrderSummary entry in _feed) {
-      if (entry.orderId.isEmpty) continue;
+      if (entry.orderId.isEmpty || hiddenIds.contains(entry.orderId)) continue;
       effective.putIfAbsent(
         entry.orderId,
         () => _activeStatus[entry.orderId] ?? entry.status,
@@ -812,7 +817,7 @@ class OrderStore extends ChangeNotifier {
       createdAtById.putIfAbsent(entry.orderId, () => null);
     }
     for (final Order order in orders) {
-      if (order.orderId.isEmpty) continue;
+      if (order.orderId.isEmpty || !isCountableOrder(order)) continue;
       effective[order.orderId] = _activeStatus[order.orderId] ?? order.status;
       createdAtById[order.orderId] =
           displayTimestampFor(order) ?? order.createdAt ?? createdAtById[order.orderId];
@@ -908,6 +913,19 @@ class OrderStore extends ChangeNotifier {
   /// tab additionally groups Confirmed orders.
   int get activeOrdersCount => _countWithStatus(OrderStatus.accepted);
 
+  /// My Orders hides orders that carry no item lines. Every count, sales total
+  /// and notification derived from this store follows the same visibility
+  /// rule, so Home can never announce more "new orders" than the Pending tab
+  /// actually shows.
+  bool isCountableOrder(Order order) => order.hasItems;
+
+  /// Ids of loaded orders that My Orders hides because they have no items.
+  /// Feed-only entries for those ids are suppressed too.
+  Set<String> _emptyOrderIds() => <String>{
+    for (final Order order in _activeOrders)
+      if (order.orderId.isNotEmpty && !isCountableOrder(order)) order.orderId,
+  };
+
   /// "New orders" are the pending orders waiting for the seller's decision.
   int get newOrdersCount => _countWithStatus(OrderStatus.pending);
 
@@ -918,12 +936,15 @@ class OrderStore extends ChangeNotifier {
 
   List<String> _idsWithStatus(OrderStatus status) {
     final Set<String> ids = <String>{};
+    final Set<String> hiddenIds = _emptyOrderIds();
     for (final OrderSummary entry in _feed) {
+      if (hiddenIds.contains(entry.orderId)) continue;
       if ((_activeStatus[entry.orderId] ?? entry.status) == status) {
         ids.add(entry.orderId);
       }
     }
     for (final Order order in orders) {
+      if (!isCountableOrder(order)) continue;
       if ((_activeStatus[order.orderId] ?? order.status) == status) {
         ids.add(order.orderId);
       }
@@ -983,9 +1004,8 @@ class OrderStore extends ChangeNotifier {
         order.deliveredAt ?? _activeDeliveryTimes[order.orderId];
 
     // Completed/delivered orders must always show the actual completion time.
-    // Prefer deliveredAt even if status resolution is stale.
-    if (effective == OrderStatus.delivered || deliveredAt != null) {
-      return deliveredAt ?? statusTime;
+    if (effective == OrderStatus.delivered) {
+      return deliveredAt ?? statusTime ?? order.updatedAt ?? order.createdAt;
     }
     if (effective == OrderStatus.pending) {
       return order.createdAt ?? statusTime;

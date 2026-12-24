@@ -152,7 +152,7 @@ void main() {
     // The delete icon only exists in edit mode on a selected chip.
     await tester.tap(find.descendant(
       of: chip('Spinach'),
-      matching: find.byType(Icon),
+      matching: find.byIcon(Icons.close),
     ));
     await tester.pump();
 
@@ -225,9 +225,9 @@ void main() {
     expect(SellerProfileStore.instance.crops,
         SellerProfileStore.defaultCrops);
 
-    await tester.ensureVisible(find.text('Save changes'));
+    await tester.ensureVisible(find.text('Save Changes'));
     await tester.pump();
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Save Changes'));
     await tester.pump();
 
     // The success message follows a save that really ran.

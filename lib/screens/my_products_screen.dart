@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/order_store.dart';
 import '../data/product_store.dart';
 import '../data/seller_product_repository.dart';
 import '../l10n/app_strings.dart';
@@ -99,6 +100,31 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
     }
   }
 
+  /// Hardcoded local demo/test products should never appear in My Products.
+  bool _isHardcodedDemoProduct(Product product) {
+    const Set<String> demoNames = <String>{'Tomatoes', 'Spinach', 'Carrots'};
+    final bool localDemoId = RegExp(r'^P\d+$').hasMatch(product.id);
+    final bool noRemoteImages = product.imageUrls.isEmpty;
+    final bool noOwner = product.userId.trim().isEmpty;
+    return localDemoId && noRemoteImages && noOwner && demoNames.contains(product.name);
+  }
+
+  int _totalSoldForProduct(Product product) {
+    final String id = product.id.trim();
+    final String name = product.name.trim().toLowerCase();
+    int units = 0;
+    for (final Order order in OrderStore.instance.orders) {
+      if (order.status != OrderStatus.delivered) continue;
+      for (final OrderItem item in order.items) {
+        final bool sameId = id.isNotEmpty && item.productId.toString() == id;
+        final bool sameName =
+            name.isNotEmpty && item.productName.trim().toLowerCase() == name;
+        if (sameId || sameName) units += item.quantity;
+      }
+    }
+    return units;
+  }
+
   List<Product> _visibleProducts(List<Product> products) {
     return _visibleProductsFor(products, _filter);
   }
@@ -107,7 +133,8 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
     final query = _query.trim().toLowerCase();
     return [
       for (final product in products)
-        if (filter.matches(product) &&
+        if (!_isHardcodedDemoProduct(product) &&
+            filter.matches(product) &&
             (query.isEmpty ||
                 product.name.toLowerCase().contains(query) ||
                 product.category.toLowerCase().contains(query)))
@@ -118,7 +145,10 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: ProductStore.instance,
+      animation: Listenable.merge(<Listenable>[
+        ProductStore.instance,
+        OrderStore.instance,
+      ]),
       builder: (context, _) {
         final allProducts = ProductStore.instance.products;
         final products = _visibleProducts(allProducts);
@@ -218,6 +248,9 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
                                                         .productRowPitch,
                                                 child: _ProductRow(
                                                   product: pageProducts[i],
+                                                  totalSold: _totalSoldForProduct(
+                                                    pageProducts[i],
+                                                  ),
                                                 ),
                                               ),
                                         ],
@@ -544,9 +577,10 @@ class _EmptyProductsState extends StatelessWidget {
 }
 
 class _ProductRow extends StatelessWidget {
-  const _ProductRow({required this.product});
+  const _ProductRow({required this.product, required this.totalSold});
 
   final Product product;
+  final int totalSold;
 
   /// Quick actions for the listing. Tapping the row opens the details page,
   /// so the ⋮ button is what offers Edit — kept as a bottom sheet so more
@@ -714,7 +748,7 @@ class _ProductRow extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  AppStrings.trOf(context, 'This week'),
+                                  AppStrings.trOf(context, 'Total sold'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -725,7 +759,7 @@ class _ProductRow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  AppStrings.trOf(context, '0 sold'),
+                                  '$totalSold ${AppStrings.trOf(context, 'sold')}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(

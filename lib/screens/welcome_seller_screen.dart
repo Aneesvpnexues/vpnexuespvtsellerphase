@@ -12,7 +12,9 @@ import '../services/auth_flow.dart';
 import '../services/edge_api.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../l10n/app_languages.dart';
 import '../l10n/app_strings.dart';
+import '../l10n/locale_service.dart';
 import '../widgets/design_canvas.dart';
 import '../widgets/inline_error.dart';
 import 'location_screen.dart';
@@ -535,6 +537,11 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         trimTop: WelcomeSellerScreen.trimTop,
         child: Stack(
           children: [
+            const Positioned(
+              top: 56,
+              right: 20,
+              child: _WelcomeLanguageDropdown(),
+            ),
             const Positioned(left: 0, top: 64, child: _Leaf()),
             const Positioned(left: 0, top: 225, child: _Hero()),
             const Positioned(
@@ -1472,6 +1479,172 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WelcomeLanguageOption {
+  const _WelcomeLanguageOption({
+    required this.code,
+    required this.nativeName,
+    required this.englishName,
+    required this.flagAsset,
+  });
+
+  final String code;
+  final String nativeName;
+  final String englishName;
+  final String flagAsset;
+}
+
+const List<_WelcomeLanguageOption> _welcomeLanguages = <_WelcomeLanguageOption>[
+  _WelcomeLanguageOption(
+    code: 'ta',
+    nativeName: 'தமிழ்',
+    englishName: 'Tamil',
+    flagAsset: 'assets/language/in.png',
+  ),
+  _WelcomeLanguageOption(
+    code: 'si',
+    nativeName: 'සිංහල',
+    englishName: 'Sinhala',
+    flagAsset: 'assets/language/lk.png',
+  ),
+  _WelcomeLanguageOption(
+    code: 'ml',
+    nativeName: 'മലയാളം',
+    englishName: 'Malayalam',
+    flagAsset: 'assets/language/in.png',
+  ),
+  _WelcomeLanguageOption(
+    code: 'en',
+    nativeName: 'English',
+    englishName: 'English',
+    flagAsset: 'assets/language/gb.png',
+  ),
+];
+
+class _WelcomeLanguageDropdown extends StatelessWidget {
+  const _WelcomeLanguageDropdown();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocaleService.instance.locale,
+      builder: (context, locale, _) {
+        final String activeCode = locale.languageCode;
+        final String currentLabel =
+            AppLanguages.nativeNames[activeCode] ?? 'English';
+
+        return PopupMenuButton<String>(
+          key: const Key('welcomeLanguageDropdown'),
+          tooltip: AppStrings.trOf(context, 'Language'),
+          initialValue: _welcomeLanguages.any((o) => o.code == activeCode)
+              ? activeCode
+              : null,
+          offset: const Offset(0, 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          color: AppColors.surface,
+          onSelected: (String code) {
+            LocaleService.instance.apply(code);
+          },
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+            for (final _WelcomeLanguageOption option in _welcomeLanguages)
+              PopupMenuItem<String>(
+                key: Key('welcomeLanguageOption_${option.code}'),
+                value: option.code,
+                child: Row(
+                  children: <Widget>[
+                    ClipOval(
+                      child: Image.asset(
+                        option.flagAsset,
+                        width: 22,
+                        height: 22,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            option.nativeName,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: option.code == activeCode
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          if (option.englishName != option.nativeName)
+                            Text(
+                              option.englishName,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.subtitleGray,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (option.code == activeCode)
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                  ],
+                ),
+              ),
+          ],
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: AppColors.fieldBorder),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.language_rounded,
+                  size: 16,
+                  color: AppColors.darkGreen,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  currentLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: AppColors.hintGray,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

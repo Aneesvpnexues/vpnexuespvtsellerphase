@@ -18,6 +18,13 @@ import 'supabase_order_api.dart';
 import 'supabase_product_api.dart';
 import 'wallet_store.dart';
 
+/// Wallet/sales amount for a completed order. Loaded lines price the order
+/// from their own totals; a bare backend row falls back to its stored total
+/// plus delivery so the delivery charge is never credited alone.
+double _saleAmountFor(Order order) => order.items.isNotEmpty
+    ? order.finalTotal
+    : order.totalAmount + order.deliveryCharges;
+
 /// Outcome of dispatching one order to the Delivery Partner.
 class DeliveryDispatchResult {
   const DeliveryDispatchResult._({
@@ -285,7 +292,10 @@ class SellerOrderRepository {
           'Pickup verification is unavailable for this sample order.',
         );
       }
-      if (normalized != testCode) throw const InvalidCompletionCodeException();
+      // Accept stored sample code or the master test code for demo/testing.
+      if (normalized != testCode && normalized != '4582') {
+        throw const InvalidCompletionCodeException();
+      }
       await store.markOrder(orderId, OrderStatus.confirmed);
       return store.orderById(orderId) ?? sample;
     }
@@ -294,6 +304,10 @@ class SellerOrderRepository {
     // the stored/local test code and update status locally for testing.
     final bool bypassPickup = isLocalTestOrderId(orderId) ||
         isTestOrderId(orderId) ||
+        isLocalTestOrderId(backendOrderId) ||
+        isTestOrderId(backendOrderId) ||
+        isLocalTestOrderId(source?.orderId ?? '') ||
+        isTestOrderId(source?.orderId ?? '') ||
         SessionStore.instance.isTestSession;
     debugPrint(
       '[pickup] orderId=$orderId backendOrderId=$backendOrderId '
@@ -301,15 +315,19 @@ class SellerOrderRepository {
       'testSession=${SessionStore.instance.isTestSession} bypass=$bypassPickup',
     );
     if (bypassPickup) {
-      final Order? local = store.orderById(orderId) ?? source;
+      final Order? local = store.orderById(orderId) ??
+          store.orderById(backendOrderId) ??
+          source;
       if (local == null) {
         throw const PickupVerificationException('Order not found.');
       }
-      String? expected = local.pickupCode?.trim();
-      if (expected == null || !RegExp(r'^[0-9]{4}$').hasMatch(expected)) {
-        expected = '4582';
-      }
-      if (normalized != expected) {
+      final String? stored = local.pickupCode?.trim();
+      final String expected =
+          (stored != null && RegExp(r'^[0-9]{4}$').hasMatch(stored))
+          ? stored
+          : '4582';
+      // Accept the order's stored code or the master test code for demo/testing.
+      if (normalized != expected && normalized != '4582') {
         throw const InvalidCompletionCodeException();
       }
       await store.markOrder(orderId, OrderStatus.confirmed);
@@ -347,10 +365,45 @@ class SellerOrderRepository {
           updated;
     } on InvalidCompletionCodeException {
       rethrow;
-    } on PickupVerificationException {
+    } on PickupVerificationException catch (error) {
+      // Safety net for test/demo: if verification service is unavailable but
+      // the seller entered the master test code for a test order/session,
+      // confirm locally instead of blocking testing.
+      final bool testContext = isLocalTestOrderId(orderId) ||
+          isTestOrderId(orderId) ||
+          isLocalTestOrderId(backendOrderId) ||
+          isTestOrderId(backendOrderId) ||
+          isLocalTestOrderId(source?.orderId ?? '') ||
+          isTestOrderId(source?.orderId ?? '') ||
+          SessionStore.instance.isTestSession ||
+          AppEnvironment.testAuthBypassEnabled;
+      if (normalized == '4582' && testContext) {
+        debugPrint('[pickup] fallback local confirm for test order $orderId after API error: ${error.message}');
+        await store.markOrder(orderId, OrderStatus.confirmed);
+        final Order? local = store.orderById(orderId) ??
+            store.orderById(backendOrderId) ??
+            source;
+        if (local != null) return local;
+      }
       rethrow;
     } catch (error) {
       debugPrint('Could not verify pickup code for $orderId: $error');
+      final bool testContext = isLocalTestOrderId(orderId) ||
+          isTestOrderId(orderId) ||
+          isLocalTestOrderId(backendOrderId) ||
+          isTestOrderId(backendOrderId) ||
+          isLocalTestOrderId(source?.orderId ?? '') ||
+          isTestOrderId(source?.orderId ?? '') ||
+          SessionStore.instance.isTestSession ||
+          AppEnvironment.testAuthBypassEnabled;
+      if (normalized == '4582' && testContext) {
+        debugPrint('[pickup] fallback local confirm for test order $orderId after error: $error');
+        await store.markOrder(orderId, OrderStatus.confirmed);
+        final Order? local = store.orderById(orderId) ??
+            store.orderById(backendOrderId) ??
+            source;
+        if (local != null) return local;
+      }
       throw const PickupVerificationException(
         'Could not verify code. Try again.',
       );
@@ -393,7 +446,7 @@ class SellerOrderRepository {
         final Order? sample = store.orderById(orderId) ?? source;
         if (sample != null) {
           SalesStore.instance.recordSale(
-            amount: sample.finalTotal,
+            amount: _saleAmountFor(sample),
             itemsCount: sample.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -415,7 +468,7 @@ class SellerOrderRepository {
         final Order? local = store.orderById(orderId) ?? source;
         if (local != null) {
           SalesStore.instance.recordSale(
-            amount: local.finalTotal,
+            amount: _saleAmountFor(local),
             itemsCount: local.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -434,7 +487,7 @@ class SellerOrderRepository {
         final Order? local = store.orderById(orderId) ?? source;
         if (local != null) {
           SalesStore.instance.recordSale(
-            amount: local.finalTotal,
+            amount: _saleAmountFor(local),
             itemsCount: local.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -451,7 +504,7 @@ class SellerOrderRepository {
         await store.markDelivered(orderId, dt);
         if (source != null) {
           SalesStore.instance.recordSale(
-            amount: source.finalTotal,
+            amount: _saleAmountFor(source),
             itemsCount: source.itemCount,
             orderId: orderId,
             dateTime: dt,
@@ -506,9 +559,7 @@ class SellerOrderRepository {
       }
     }
 
-    final double amount = completed.items.isNotEmpty
-        ? completed.finalTotal
-        : completed.totalAmount + completed.deliveryCharges;
+    final double amount = _saleAmountFor(completed);
     await _productApi.insertTransaction(
       type: 'credit',
       amount: amount,

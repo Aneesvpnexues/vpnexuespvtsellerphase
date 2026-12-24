@@ -153,7 +153,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _syncOrdersToStore() {
     OrderStore.instance.setFeed(<OrderSummary>[
       for (final _Order order in _orders)
-        OrderSummary(orderId: order.orderId, status: _statusOf(order)),
+        if (!_isBrokenEmptyOrder(order))
+          OrderSummary(orderId: order.orderId, status: _statusOf(order)),
     ]);
   }
 
@@ -349,7 +350,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       buyerNote: 'Sample test order created from the seller app.',
       buyerName: 'Test Customer',
       buyerLocation: 'Anna Nagar, Chennai',
-      buyerPhone: '+916383086471',
+      buyerPhone: '+919876543210',
       buyerLatitude: 13.0850,
       buyerLongitude: 80.2101,
       pickupCode: pickupCode == '1234' ? '4582' : pickupCode,
@@ -748,7 +749,8 @@ class _Order {
     return date.isNotEmpty ? base : (thumbImages.isEmpty ? 90 : 132);
   }
 
-  String get store => '+91 63830 86471';
+  String get store =>
+      (order.buyerName?.isNotEmpty ?? false) ? order.buyerName! : order.buyerId;
 
   String get orderId => order.orderId;
 

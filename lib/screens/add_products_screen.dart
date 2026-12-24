@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -549,7 +549,7 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
       } else {
         // Photos upload to Cloudinary (via the product-image Edge Function)
         // and the row goes to the `sellers_products` table, keyed by this
-        // seller's Firebase UID — that is what makes the listing reappear on
+        // seller's Firebase UID â€” that is what makes the listing reappear on
         // any other device.
         // When the backend is unreachable the repository keeps the product
         // on the device instead, which `saved.isLocal` reports below.
@@ -838,164 +838,136 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                                    // 3. Pricing & quantity card.
                                   SizedBox(
                                     width: 364,
-                                    height: langCode == 'si' ? 290 : 244,
                                     child: Stack(
                                       children: [
-                                        const Positioned.fill(
-                                          child: _CardBackground(),
-                                        ),
-                                        const Positioned(
-                                          left: 16,
-                                          top: 20,
-                                          child: _SectionIcon(
-                                            icon: Icons.currency_rupee,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 72,
-                                          right: 16,
-                                          top: 24,
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(
-                                              AppStrings.trOf(
-                                                context,
-                                                'Pricing & Quantity',
+                                        const Positioned.fill(child: _CardBackground()),
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const _SectionIcon(icon: Icons.currency_rupee),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        FittedBox(
+                                                          fit: BoxFit.scaleDown,
+                                                          alignment: Alignment.centerLeft,
+                                                          child: Text(
+                                                            AppStrings.trOf(context, 'Pricing & Quantity'),
+                                                            maxLines: 1,
+                                                            softWrap: false,
+                                                            style: AppTextStyles.sectionHeader,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 6),
+                                                        Text(
+                                                          AppStrings.trOf(
+                                                            context,
+                                                            'Set your price and available quantity',
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: AppTextStyles.dashboardSubtitle.copyWith(height: 1.3),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              style: AppTextStyles.sectionHeader,
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 72,
-                                          top: 50,
-                                          right: 16,
-                                          child: Text(
-                                            AppStrings.trOf(
-                                              context,
-                                              'Set your price and available quantity',
-                                            ),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTextStyles.dashboardSubtitle
-                                                .copyWith(height: 1.3),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 16,
-                                          top: 90 + (langCode == 'si' ? 20 : 0),
-                                          child: Text(
-                                            AppStrings.trOf(
-                                              context,
-                                              'Price per unit',
-                                            ),
-                                            style: AppTextStyles.fieldLabelSoft,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          right: 13,
-                                          top: 92 + (langCode == 'si' ? 20 : 0),
-                                          width: 83,
-                                          child: Center(
-                                            child: () {
-                                              final bool isSi = langCode == 'si';
-                                              final text = Text(
-                                                AppStrings.trOf(context, 'Unit'),
+                                              SizedBox(height: 16 + (langCode == 'si' ? 20 : 0)),
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.end,
+                                                children: [
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          AppStrings.trOf(context, 'Price per unit'),
+                                                          style: AppTextStyles.fieldLabelSoft,
+                                                        ),
+                                                        const SizedBox(height: 8),
+                                                        _InputField(
+                                                          icon: Icons.currency_rupee,
+                                                          hint: AppStrings.trOf(context, 'e.g. 48'),
+                                                          width: 242,
+                                                          controller: _price,
+                                                          focusNode: _priceFocus,
+                                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                                          inputFormatters: [
+                                                            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                                                          ],
+                                                          textInputAction: TextInputAction.next,
+                                                          onSubmitted: (_) => _descriptionFocus.requestFocus(),
+                                                          fieldKey: const ValueKey('product-price'),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  SizedBox(
+                                                    width: 83,
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        FittedBox(
+                                                          fit: BoxFit.scaleDown,
+                                                          child: Text(
+                                                            AppStrings.trOf(context, 'Unit'),
+                                                            style: AppTextStyles.fieldLabelSoft,
+                                                            textAlign: TextAlign.center,
+                                                            maxLines: 1,
+                                                            softWrap: false,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 8),
+                                                        _UnitSelector(
+                                                          selectedUnit: _selectedUnit,
+                                                          units: _units,
+                                                          onSelected: (unit) {
+                                                            setState(() => _selectedUnit = unit);
+                                                          },
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 16),
+                                              Text(
+                                                AppStrings.trOf(context, 'Available Quantity'),
                                                 style: AppTextStyles.fieldLabelSoft,
-                                                textAlign: TextAlign.center,
-                                                maxLines: 1,
-                                                overflow: isSi
-                                                    ? TextOverflow.visible
-                                                    : TextOverflow.ellipsis,
-                                                softWrap: false,
-                                              );
-                                              return isSi
-                                                  ? FittedBox(
-                                                      fit: BoxFit.scaleDown,
-                                                      child: text,
-                                                    )
-                                                  : text;
-                                            }(),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 16,
-                                          top: 114 + (langCode == 'si' ? 20 : 0),
-                                          child: _InputField(
-                                            icon: Icons.currency_rupee,
-                                            hint: AppStrings.trOf(context, 'e.g. 48'),
-                                            width: 242,
-                                            controller: _price,
-                                            focusNode: _priceFocus,
-                                            keyboardType:
-                                                const TextInputType.numberWithOptions(
-                                                  decimal: true,
-                                                ),
-                                            inputFormatters: [
-                                              FilteringTextInputFormatter.allow(
-                                                RegExp(r'^\d*\.?\d{0,2}'),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              _QtyStepper(
+                                                quantity: _quantity,
+                                                unit: _selectedUnit,
+                                                onTapValue: _editQuantityDialog,
+                                                onDecrement: () => setState(() { if (_quantity > 0) _quantity--; }),
+                                                onIncrement: () => setState(() => _quantity++),
                                               ),
                                             ],
-                                            textInputAction: TextInputAction.next,
-                                            onSubmitted: (_) =>
-                                                _descriptionFocus.requestFocus(),
-                                            fieldKey: const ValueKey('product-price'),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          right: 13,
-                                          top: 114 + (langCode == 'si' ? 20 : 0),
-                                          child: _UnitSelector(
-                                            selectedUnit: _selectedUnit,
-                                            units: _units,
-                                            onSelected: (unit) {
-                                              setState(() => _selectedUnit = unit);
-                                            },
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 16,
-                                          top: 174 + (langCode == 'si' ? 20 : 0),
-                                          child: Text(
-                                            AppStrings.trOf(
-                                              context,
-                                              'Available Quantity',
-                                            ),
-                                            style: AppTextStyles.fieldLabelSoft,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 16,
-                                          top: 195 + (langCode == 'si' ? 20 : 0),
-                                          child: _QtyStepper(
-                                            quantity: _quantity,
-                                            unit: _selectedUnit,
-                                            onTapValue: _editQuantityDialog,
-                                            onDecrement: () => setState(() {
-                                              if (_quantity > 0) _quantity--;
-                                            }),
-                                            onIncrement: () =>
-                                                setState(() => _quantity++),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // 4. Description card.
-                          Positioned(
-                            left: 24,
-                            top: 976 + taShift * 2 + 24 + categoryWrapExtra + siExtra,
-                            child: SizedBox(
-                              width: 364,
-                              height: 234 + (isTa ? 24 : 0) + (isMl ? 24 : 0),
-                              child: Stack(
+                                  const SizedBox(height: 16),
+                                  // 4. Description card.
+                                  SizedBox(
+                                    width: 364,
+                                    height: 234 + (isTa ? 24 : 0) + (isMl ? 24 : 0),
+                                    child: Stack(
                                 children: [
                                   const Positioned.fill(
                                     child: _CardBackground(),
@@ -1111,23 +1083,12 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                 ],
                               ),
                             ),
-                          ),
-                          // 5. Status card (Fixed vertical overlap: starts at 1144 instead of 1122).
-                          Positioned(
-                            left: 24,
-                            top:
-                                1224 +
-                                taShift * 2 +
-                                24 +
-                                (isTa ? 24 : 0) +
-                                mlShift +
-                                (isMl ? 24 : 0) +
-                                categoryWrapExtra +
-                                siExtra,
-                            child: SizedBox(
-                              width: 364,
-                              height: 136 + (isTa ? 72 : 0) + (isMl ? 72 : 0),
-                              child: Stack(
+                                  const SizedBox(height: 16),
+                                  // 5. Status card.
+                                  SizedBox(
+                                    width: 364,
+                                    height: 152 + (isTa ? 72 : 0) + (isMl ? 72 : 0),
+                                    child: Stack(
                                 children: [
                                   const Positioned.fill(
                                     child: _CardBackground(),
@@ -1270,24 +1231,11 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                 ],
                               ),
                             ),
-                          ),
-                          // Delivery Options card.
-                          Positioned(
-                            left: 24,
-                            top:
-                                1376 +
-                                taShift * 2 +
-                                24 +
-                                (isTa ? 24 : 0) +
-                                (isTa ? 72 : 0) +
-                                mlShift +
-                                (isMl ? 24 : 0) +
-                                (isMl ? 72 : 0) +
-                                categoryWrapExtra +
-                                 siExtra,
-                            child: SizedBox(
-                              width: 364,
-                              child: Container(
+                                  const SizedBox(height: 16),
+                                  // Delivery Options card.
+                                  SizedBox(
+                                    width: 364,
+                                    child: Container(
                                 decoration: BoxDecoration(
                                   color: AppColors.cardWhite,
                                   borderRadius: BorderRadius.circular(20),
@@ -1389,6 +1337,10 @@ class _AddProductsScreenState extends State<AddProductsScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                            ),
+                                  const SizedBox(height: 120),
+                                ],
                               ),
                             ),
                           ),

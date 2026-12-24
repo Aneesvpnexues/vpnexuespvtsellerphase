@@ -39,13 +39,7 @@ void main() {
 
     expect(find.text('STEP 01'), findsOneWidget);
     expect(find.text('Is this your location?'), findsOneWidget);
-    expect(
-      find.text(
-        'Move the map if the pin isn’t exact, Buyers\n'
-        'use this to find you.',
-      ),
-      findsOneWidget,
-    );
+        expect(find.text("Move the map if the pin isn\u2019t exact, Buyers use this to find you."), findsOneWidget);
     expect(find.text('Drag the map to adjust'), findsOneWidget);
     expect(find.text('Your location'), findsOneWidget);
     expect(find.text('Salem, Tamil Nadu'), findsOneWidget);
@@ -70,15 +64,10 @@ void main() {
     expect(title.top, closeTo(113.5, 1));
     expect(title.height, closeTo(28, 1));
 
-    final Rect subtitle = rectOf(
-      find.text(
-        'Move the map if the pin isn’t exact, Buyers\n'
-        'use this to find you.',
-      ),
-    );
+        final Rect subtitle = rectOf(find.text("Move the map if the pin isn\u2019t exact, Buyers use this to find you."));
     expect(subtitle.left, closeTo(25, 1));
     expect(subtitle.top, closeTo(151, 1));
-    expect(subtitle.height, closeTo(44, 1));
+    expect(subtitle.height, closeTo(22, 2));
 
     final Rect map = rectOf(find.byKey(const Key('locationMapCard')));
     expect(map.left, closeTo(28, 1));

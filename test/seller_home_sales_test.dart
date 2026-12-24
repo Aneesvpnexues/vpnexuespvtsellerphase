@@ -30,6 +30,18 @@ void main() {
     status: status,
     pickupType: PickupType.buyerPickup,
     createdAt: createdAt,
+    items: <OrderItem>[
+      OrderItem(
+        id: 1,
+        orderId: orderId.hashCode,
+        productId: 1,
+        quantity: 1,
+        unit: 'kg',
+        rate: 100,
+        totalPrice: 100,
+        productName: 'Tomatoes',
+      ),
+    ],
   );
 
   setUp(() async {

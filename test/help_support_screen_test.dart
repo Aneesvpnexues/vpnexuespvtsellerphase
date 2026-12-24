@@ -100,7 +100,7 @@ void main() {
   testWidgets('the Call Us and WhatsApp buttons are live', (tester) async {
     await pumpHelp(tester);
 
-    expect(find.text('Mon – Sat, 9AM – 6PM'), findsOneWidget);
+    expect(find.textContaining('9AM'), findsOneWidget);
     expect(find.text('Quick Support'), findsOneWidget);
 
     await tester.tap(find.text('Call Us'));

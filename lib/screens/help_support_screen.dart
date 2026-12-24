@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 import '../widgets/help_widgets.dart';
 import '../widgets/hover_press.dart';
 import '../widgets/page_header.dart';
@@ -61,22 +60,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   static const TextStyle _questionTitle = TextStyle(
     fontFamily: 'Inter',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle _tabSelected = TextStyle(
     fontFamily: 'Inter',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.w700,
     color: _tabSelectedText,
   );
 
   static const TextStyle _tabIdle = TextStyle(
     fontFamily: 'Inter',
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
     color: _tabIdleText,
   );
 
@@ -244,7 +243,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       Expanded(
                         child: Text(
                           _tr('All Help Topics & FAQs'),
-                          style: AppTextStyles.sectionHeader,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF121212),
+                          ),
                         ),
                       ),
                       IconButton(
@@ -311,7 +315,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   Expanded(
                     child: Text(
                       _tr('Browse Topics'),
-                      style: AppTextStyles.sectionHeader,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF121212),
+                      ),
                     ),
                   ),
                   InkWell(
@@ -390,7 +399,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             _tr('No results found'),
             style: const TextStyle(
               fontFamily: 'Inter',
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Colors.black,
             ),
@@ -560,7 +569,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       softWrap: false,
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
                         color: Colors.white,
@@ -572,8 +581,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     _tr('Search answers or get in touch\nwith our support team.'),
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 12,
-                      height: 1.4,
+                      fontSize: 13,
+                      height: 1.38,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFFE3EDE5),
                     ),
@@ -792,7 +801,7 @@ class _OnlineBadge extends StatelessWidget {
             label,
             style: const TextStyle(
               fontFamily: 'Inter',
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: Color(0xFFF2F7F3),
             ),
@@ -863,7 +872,7 @@ class _SearchField extends StatelessWidget {
   static const TextStyle _textStyle = TextStyle(
     fontFamily: 'Inter',
     fontSize: 13,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: Colors.white,
   );
 
@@ -972,7 +981,7 @@ class _HeroContactButton extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: primary
                             ? const Color(0xFF0D391E)
@@ -990,7 +999,7 @@ class _HeroContactButton extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: primary ? FontWeight.w500 : FontWeight.w400,
                     color: primary
                         ? const Color(0xFF1B4A2B)
@@ -1065,7 +1074,7 @@ class _TopicRow extends StatelessWidget {
                   style: entry.titleStyle ??
                       const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
@@ -1171,7 +1180,7 @@ class _RaiseTicketBanner extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF123620),
                       ),

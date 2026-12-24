@@ -34,14 +34,14 @@ void main() {
     expect(AppEnvironment.testAuthBypassEnabled, isTrue);
   });
 
-  test('a normal debug build defaults to the local test environment', () {
+  test('a normal debug build defaults to the real Firebase OTP flow', () {
     AppEnvironment.debugForceTestAuthBypass = null;
     AppEnvironment.debugForceTestOrderReads = null;
     AppEnvironment.debugForceTestDataWrites = null;
 
-    expect(AppEnvironment.testAuthBypassEnabled, isTrue);
-    expect(AppEnvironment.testOrderReadsEnabled, isTrue);
-    expect(AppEnvironment.testDataWritesEnabled, isTrue);
+    expect(AppEnvironment.testAuthBypassEnabled, isFalse);
+    expect(AppEnvironment.testOrderReadsEnabled, isFalse);
+    expect(AppEnvironment.testDataWritesEnabled, isFalse);
   });
 
   test('debug OTP verification creates no Firebase identity', () async {
@@ -50,7 +50,7 @@ void main() {
 
     expect(
       await flow.verifyOtp('000000'),
-      'Incorrect OTP. Check the code and try again.',
+      'Request a new code and try again.',
     );
     expect(flow.verified, isFalse);
     expect(flow.firebaseUid, isNull);

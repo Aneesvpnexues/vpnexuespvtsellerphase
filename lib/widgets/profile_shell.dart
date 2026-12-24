@@ -1114,6 +1114,7 @@ class _StatsRow extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatCard(
+                  key: const Key('profile-orders-stat'),
                   value: '${OrderStore.instance.dashboardCountsForPeriod(store.period).total}',
                   label: AppStrings.trOf(context, 'Orders'),
                 ),
@@ -1146,6 +1147,7 @@ class _StatsRow extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    super.key,
     this.width,
     required this.value,
     required this.label,
