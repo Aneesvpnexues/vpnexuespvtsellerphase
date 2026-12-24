@@ -99,6 +99,7 @@ const Map<String, String> urStrings = <String, String>{
       'Set': 'مقرر کریں',
       'Login': 'لاگ اِن کریں',
       'Sign Up': 'رجسٹر کریں',
+      'Sign up': 'رجسٹر کریں',
       'Name': 'نام',
       'E-Mail': 'ای میل',
       'Password': 'پاس ورڈ',
@@ -113,6 +114,7 @@ const Map<String, String> urStrings = <String, String>{
       'Enter your phone number to proceed':
           'آگے بڑھنے کے لیے فون نمبر درج کریں',
       'Phone Number': 'فون نمبر',
+      'Phone number': 'فون نمبر',
       'Mobile number': 'موبائل نمبر',
       'Send OTP': 'OTP بھیجیں',
       'By continuing, you agree to ': 'جاری رکھنے سے آپ ان سے اتفاق کرتے ہیں: ',

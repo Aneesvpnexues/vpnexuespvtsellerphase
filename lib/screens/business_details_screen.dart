@@ -255,7 +255,7 @@ class _Step03BusinessDetailsScreenState
                         Wrap(
                           spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(AppStrings.trOf(context, 'Business Details'), style: AppTextStyles.sectionTitle),
+                            Text(AppStrings.trOf(context, 'Business details'), style: AppTextStyles.sectionTitle),
                             _PillNote(),
                           ],
                         ),
@@ -297,7 +297,7 @@ class _Step03BusinessDetailsScreenState
                     fieldKey: const Key('businessFarm'),
                     width: 299,
                     controller: _business,
-                    hint: AppStrings.trOf(context, 'Enter Business name'),
+                    hint: AppStrings.trOf(context, 'Enter business name'),
                   ),
                 ),
                 Positioned(left: 22, top: 533.5 + taShift, child: _TilePhone()),
@@ -450,7 +450,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Business Details'), style: AppTextStyles.sectionTitle);
+    return Text(AppStrings.trOf(context, 'Business details'), style: AppTextStyles.sectionTitle);
   }
 }
 
@@ -784,7 +784,7 @@ class _LabelBusiness extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Business / Farm Name'), style: AppTextStyles.fieldLabel);
+    return Text(AppStrings.trOf(context, 'Business / farm name'), style: AppTextStyles.fieldLabel);
   }
 }
 
@@ -803,7 +803,7 @@ class _LabelLocation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      AppStrings.trOf(context, 'Business Location'),
+      AppStrings.trOf(context, 'Business location'),
       style: AppTextStyles.fieldLabelMuted,
     );
   }
@@ -814,7 +814,7 @@ class _LabelAddress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(AppStrings.trOf(context, 'Business Address'), style: AppTextStyles.fieldLabel);
+    return Text(AppStrings.trOf(context, 'Business address'), style: AppTextStyles.fieldLabel);
   }
 }
 

@@ -152,8 +152,8 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
                           runSpacing: 12,
                           children: [
                             _SellerTypePill(icon: Icons.spa, label: AppStrings.trOf(context, 'Farmer'), selected: _selectedIndex == 0, onTap: () => _select(0)),
-                            _SellerTypePill(icon: Icons.storefront, label: AppStrings.trOf(context, 'Shop Owner'), selected: _selectedIndex == 1, onTap: () => _select(1)),
-                            _SellerTypePill(icon: Icons.local_dining, label: AppStrings.trOf(context, 'Restaurant Supplier'), selected: _selectedIndex == 2, onTap: () => _select(2)),
+                            _SellerTypePill(icon: Icons.storefront, label: AppStrings.trOf(context, 'Shop owner'), selected: _selectedIndex == 1, onTap: () => _select(1)),
+                            _SellerTypePill(icon: Icons.local_dining, label: AppStrings.trOf(context, 'Restaurant supplier'), selected: _selectedIndex == 2, onTap: () => _select(2)),
                             _SellerTypePill(icon: Icons.inventory_2, label: AppStrings.trOf(context, 'Wholesaler'), selected: _selectedIndex == 3, onTap: () => _select(3)),
                             _SellerTypePill(icon: Icons.apartment, label: AppStrings.trOf(context, 'Business seller'), selected: _selectedIndex == 4, onTap: () => _select(4)),
                           ],
