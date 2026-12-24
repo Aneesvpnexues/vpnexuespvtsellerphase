@@ -334,6 +334,7 @@ class _Step03BusinessDetailsScreenState
                     fieldKey: const Key('businessLocation'),
                     width: 240,
                     controller: _location,
+                    ellipsis: true,
                     onChanged: (value) {
                       SellerProfileStore.instance.setPickedLocation(
                         label: value,
@@ -690,6 +691,7 @@ class _FieldInput extends StatelessWidget {
     this.hint,
     this.keyboardType,
     this.onChanged,
+    this.ellipsis = false,
   });
 
   final Key fieldKey;
@@ -699,9 +701,12 @@ class _FieldInput extends StatelessWidget {
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
 
+  /// Ends a long value with "..." while the field is not being edited.
+  final bool ellipsis;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final Widget field = SizedBox(
       width: width,
       child: TextField(
         key: fieldKey,
@@ -719,6 +724,56 @@ class _FieldInput extends StatelessWidget {
           filled: false,
           contentPadding: EdgeInsets.zero,
         ),
+      ),
+    );
+    if (!ellipsis) return field;
+    return _EllipsisWhenIdle(text: controller.text, width: width, child: field);
+  }
+}
+
+class _EllipsisWhenIdle extends StatefulWidget {
+  const _EllipsisWhenIdle({
+    required this.text,
+    required this.width,
+    required this.child,
+  });
+
+  final String text;
+  final double width;
+  final Widget child;
+
+  @override
+  State<_EllipsisWhenIdle> createState() => _EllipsisWhenIdleState();
+}
+
+class _EllipsisWhenIdleState extends State<_EllipsisWhenIdle> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool idle = !_focused && widget.text.isNotEmpty;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (bool focused) => setState(() => _focused = focused),
+      child: Stack(
+        children: [
+          // Stays in the tree (and tappable) so a tap starts editing.
+          Opacity(opacity: idle ? 0 : 1, child: widget.child),
+          if (idle)
+            IgnorePointer(
+              child: SizedBox(
+                width: widget.width,
+                child: Text(
+                  widget.text,
+                  style: AppTextStyles.fieldValue,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
