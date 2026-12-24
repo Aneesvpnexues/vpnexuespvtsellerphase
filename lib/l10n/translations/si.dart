@@ -237,7 +237,7 @@ const Map<String, String> siStrings = <String, String>{
       'Edit product': 'නිෂ්පාදනය සංස්කරණය කරන්න',
       'Edit the stock': 'තොගය සංස්කරණය කරන්න',
       'Email': 'ඊමේල්',
-      'Enter 11-character IFSC code': 'අංක 11ක කේතය ඇතුළත් කරන්න',
+      'Enter 11-character IFSC code': 'අක්ෂර 11ක IFSC කේතය ඇතුළත් කරන්න',
       'Enter business name': 'ව්‍යාපාරයේ නම ඇතුළත් කරන්න',
       'Enter a valid 11-character IFSC code.':
           'වලංගු අක්ෂර 11ක IFSC කේතයක් ඇතුළත් කරන්න.',

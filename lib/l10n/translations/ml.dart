@@ -237,7 +237,7 @@ const Map<String, String> mlStrings = <String, String>{
       'Edit product': 'ഉൽപ്പന്നം തിരുത്തുക',
       'Edit the stock': 'സ്റ്റോക്ക് തിരുത്തുക',
       'Email': 'ഇമെയിൽ',
-      'Enter 11-character IFSC code': '11 അക്ക കോഡ് നൽകുക',
+      'Enter 11-character IFSC code': '11 പ്രതീക IFSC കോഡ് നൽകുക',
       'Enter business name': 'ബിസിനസിന്റെ പേര് നൽകുക',
       'Enter a valid 11-character IFSC code.':
           'സാധുവായ 11 പ്രതീക IFSC കോഡ് നൽകുക.',

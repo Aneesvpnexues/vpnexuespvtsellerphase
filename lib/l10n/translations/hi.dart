@@ -245,7 +245,7 @@ const Map<String, String> hiStrings = <String, String>{
       'Edit product': 'उत्पाद संपादित करें',
       'Edit the stock': 'स्टॉक में बदलाव करें',
       'Email': 'ईमेल',
-      'Enter 11-character IFSC code': '11 अंकों का कोड दर्ज करें',
+      'Enter 11-character IFSC code': '11 वर्णों वाला IFSC कोड दर्ज करें',
       'Enter business name': 'कारोबार का नाम दर्ज करें',
       'Enter a valid 11-character IFSC code.':
           'मान्य 11 वर्णों वाला IFSC कोड दर्ज करें।',
