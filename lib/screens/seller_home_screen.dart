@@ -1037,7 +1037,7 @@ class _ProductCardState extends State<_ProductCard> with SingleTickerProviderSta
           onTap: () => goToProductDetails(context, product: widget.product),
           child: HoverPress.button(
             child: Container(
-              width: 144,
+              width: 172,
               height: 204,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
