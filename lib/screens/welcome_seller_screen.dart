@@ -742,7 +742,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
             const Positioned(
               left: 16,
               right: 16,
-              top: 859,
+              top: 828,
               child: _Footer(),
             ),
           ],
