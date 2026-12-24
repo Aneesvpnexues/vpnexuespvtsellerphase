@@ -4,7 +4,6 @@ import '../data/seller_profile_store.dart';
 import '../data/supabase_product_api.dart';
 import '../services/auth_flow.dart';
 import '../l10n/app_strings.dart';
-import '../services/auth_flow.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/design_canvas.dart';

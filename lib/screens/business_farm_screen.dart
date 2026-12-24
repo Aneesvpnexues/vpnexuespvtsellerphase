@@ -39,12 +39,20 @@ const TextStyle _tsHeader = TextStyle(
   fontSize: 18,
   fontWeight: FontWeight.w700,
 );
+/*
 const TextStyle _tsHeroTitle = TextStyle(
   color: Colors.white,
   fontSize: 19,
   fontWeight: FontWeight.w800,
   height: 1.1,
 );
+
+const TextStyle _tsSave = TextStyle(
+  color: Colors.white,
+  fontSize: 14,
+  fontWeight: FontWeight.w700,
+);
+*/
 const TextStyle _tsHeroPill = TextStyle(
   color: Colors.white,
   fontSize: 11.5,
@@ -73,11 +81,22 @@ const TextStyle _tsChipOff = TextStyle(
   color: Color(0xFF2F3A33),
   fontSize: 12.5,
 );
-const TextStyle _tsSave = TextStyle(
-  color: Colors.white,
-  fontSize: 14.5,
-  fontWeight: FontWeight.w700,
-);
+// const TextStyle _tsSave = TextStyle(
+//  color: Colors.white,
+//  fontSize: 14.5,
+//  fontWeight: FontWeight.w700,
+// );
+//
+// const Widget _buildHeader = SizedBox.shrink();
+//
+// Widget _buildHeader() {
+//  return Row(
+//  children: [
+//  Material(
+//  color: Colors.white,
+//  shape: const CircleBorder(),
+//  elevation: 1.5,
+//  shadowColor: const Color(0x33000000),
 const TextStyle _tsAddress = TextStyle(
   color: _bfInk,
   fontSize: 12,
