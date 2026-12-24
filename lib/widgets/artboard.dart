@@ -87,9 +87,12 @@ class Artboard extends StatelessWidget {
         // These screens were drawn against Roboto; the rest of the app uses
         // Inter, so the typeface is scoped to the artboard instead of the
         // global theme.
-        child: DefaultTextStyle.merge(
-          style: const TextStyle(fontFamily: 'Roboto'),
-          child: child,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1,
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(fontFamily: 'Roboto'),
+            child: child,
+          ),
         ),
       ),
     ),

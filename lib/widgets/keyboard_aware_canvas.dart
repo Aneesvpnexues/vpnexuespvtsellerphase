@@ -85,7 +85,10 @@ class KeyboardAwareCanvas extends StatelessWidget {
                       child: SizedBox(
                         width: designWidth,
                         height: open ? openHeight : designHeight,
-                        child: child,
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1,
+                          child: child,
+                        ),
                       ),
                     ),
                   ),

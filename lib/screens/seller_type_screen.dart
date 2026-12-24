@@ -123,8 +123,9 @@ class _Step02SellerTypeScreenState extends State<Step02SellerTypeScreen> {
             keyboardBottomInset: ContinueButton.keyboardInset,
             child: Stack(
               children: [
-                const Positioned(right: 25, top: 84.2, child: _StepLabel()),
                 const Positioned(left: 40, top: 97, child: _Illustration()),
+                // Painted after the artwork so it is never covered by it.
+                const Positioned(right: 25, top: 84.2, child: _StepLabel()),
                   if (Localizations.localeOf(context).languageCode == 'ta') ...[
                     Positioned(
                       left: 22, right: 22, top: 441.5,

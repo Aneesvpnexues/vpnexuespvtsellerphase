@@ -543,6 +543,7 @@ class _WelcomeSellerScreenState extends State<WelcomeSellerScreen> {
         designWidth: WelcomeSellerScreen.designWidth,
         designHeight: WelcomeSellerScreen.designHeight,
         trimTop: WelcomeSellerScreen.trimTop,
+        fitContentHeight: 810,
         child: Stack(
           children: [
             const Positioned(

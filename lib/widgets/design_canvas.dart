@@ -17,7 +17,12 @@ class DesignCanvas extends StatelessWidget {
     required this.designHeight,
     required this.trimTop,
     required this.child,
+    this.fitContentHeight,
   });
+
+  /// Design height that must be visible without scrolling. Short screens
+  /// scale down to fit it; the keyboard does not change the scale.
+  final double? fitContentHeight;
 
   final double designWidth;
   final double designHeight;
@@ -29,10 +34,18 @@ class DesignCanvas extends StatelessWidget {
     return FocusRevealHost(
       child: LayoutBuilder(
         builder: (context, constraints) {
-        final double scale = (constraints.maxWidth / designWidth).clamp(
+        double scale = (constraints.maxWidth / designWidth).clamp(
           0.4,
           Artboard.defaultMaxScale,
         );
+        final double? fit = fitContentHeight;
+        if (fit != null) {
+          final view = View.of(context);
+          final double fullHeight = constraints.maxHeight +
+              view.viewInsets.bottom / view.devicePixelRatio;
+          final double heightScale = fullHeight / fit;
+          if (heightScale < scale) scale = heightScale;
+        }
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Center(
@@ -53,7 +66,10 @@ class DesignCanvas extends StatelessWidget {
                         top: -trimTop,
                         width: designWidth,
                         height: designHeight,
-                        child: child,
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1,
+                          child: child,
+                        ),
                       ),
                     ],
                   ),
