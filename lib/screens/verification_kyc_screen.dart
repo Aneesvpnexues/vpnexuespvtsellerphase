@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../data/kyc_document.dart';
 import '../data/kyc_store.dart';
+import '../data/seller_profile_store.dart';
 import '../l10n/app_strings.dart';
 import '../services/backend_service.dart';
 import '../services/kyc_document_validator.dart';
@@ -223,8 +224,13 @@ class _VerificationKycScreenState extends State<VerificationKycScreen>
         title = _panCardTitle(context);
         message = 'View your PAN document or replace it when needed.';
       case KycDocumentSlot.business:
-        title = AppStrings.trOf(context, 'Farm Ownership Certificate');
-        message = 'View your farm proof or replace it when needed.';
+        final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
+        title = isLk
+            ? 'BR (Business Registration)'
+            : AppStrings.trOf(context, 'Farm Ownership Certificate');
+        message = isLk
+            ? 'View your BR document or replace it when needed.'
+            : 'View your farm proof or replace it when needed.';
       case KycDocumentSlot.nic:
         title = AppStrings.trOf(context, 'NIC (National Identity Card)');
         message = 'View your NIC document or replace it when needed.';
@@ -949,11 +955,16 @@ class _DocumentsCard extends StatelessWidget {
           key: const ValueKey('kyc-doc-pan'),
         );
       case KycDocumentSlot.business:
+        final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
         return _row(
           slot: slot,
-          title: AppStrings.trOf(context, 'Farm Ownership Certificate'),
+          title: isLk
+              ? 'BR (Business Registration)'
+              : AppStrings.trOf(context, 'Farm Ownership Certificate'),
           glyph: _KycGlyph.tractor,
-          subtitle: AppStrings.trOf(context, 'Proof of farm ownership or cultivation'),
+          subtitle: isLk
+              ? 'Upload your BR certificate (if available)'
+              : AppStrings.trOf(context, 'Proof of farm ownership or cultivation'),
           tileColor: AppColors.kycAmberTile,
           glyphColor: _kycTractorBrown,
           key: const ValueKey('kyc-doc-farm'),

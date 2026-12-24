@@ -717,10 +717,12 @@ class _VerifyDetaileScreenState extends State<VerifyDetaileScreen> {
                   top: 686.49,
                   width: _subtitleWidth(_statusOf(_DocumentSlot.business)),
                   child: _DocSubtitle(
-                    defaultText: AppStrings.trOf(
-                      context,
-                      'FSSAI / Udyam / GST (if available)',
-                    ),
+                    defaultText: SellerProfileStore.instance.countryCode == 'LK'
+                        ? 'BR certificate (if available)'
+                        : AppStrings.trOf(
+                            context,
+                            'FSSAI / Udyam / GST (if available)',
+                          ),
                     text: _fileNameOf(_DocumentSlot.business),
                   ),
                 ),
@@ -1299,8 +1301,11 @@ class _TitleBusiness extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isLk = SellerProfileStore.instance.countryCode == 'LK';
     return Text(
-      AppStrings.trOf(context, 'Business Registration'),
+      isLk
+          ? 'BR (Business Registration)'
+          : AppStrings.trOf(context, 'Business Registration'),
       style: AppTextStyles.docCardTitle,
     );
   }
