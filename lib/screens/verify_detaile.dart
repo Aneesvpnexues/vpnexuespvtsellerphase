@@ -1384,7 +1384,7 @@ class _DocStatusBadge extends StatelessWidget {
 
     return Container(
       height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: bg,
         border: Border.all(color: ink, width: 1),
